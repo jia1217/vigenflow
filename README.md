@@ -58,13 +58,7 @@ Each editing model uses the same download as its text-to-image model.
 
 **About the times:** these are Beta 7 times for one 1024 × 1024 image on a Ryzen AI 9 HX 370 with Ubuntu. Unless noted, each is the middle result of three runs. Windows times may differ. The times don't include model loading. Except for MOSS, they don't use a LoRA. Editing times use one input image. See [performance details](docs/performance.md) for how we measure them.
 
-**Model licenses:** check [MODEL_LICENSES.md](MODEL_LICENSES.md) before using a model commercially. The downloader asks you to accept the terms for these three models:
-
-- **FLUX.3 image klein:** non-commercial use. You can use generated images commercially only if you and your affiliates have less than USD 5 million in annual revenue. See the [FLUX Kommunity License](https://bfl.ai/licensing).
-- **Krea 2 Turbo:** limited commercial use. See the [Krea 2 Community License](https://www.krea.ai/krea-2-licensing).
-- **Qwen Image 2.1 Turbo:** research and evaluation only. Commercial use needs a separate license.
-
-The other models use Apache-2.0.
+**Licenses:** some models limit commercial use. See [License](#-license) before you choose one.
 
 ### Compared with AMD Ryzen AI Software 1.8
 
@@ -287,3 +281,13 @@ Powered by [VigenFlow](https://github.com/jia1217/vigenflow)
 ## 📄 License
 
 VigenFlow's source code uses the [Apache License 2.0](LICENSE). **Model weights and LoRAs have their own licenses**, including the BFP16 weights; see [MODEL_LICENSES.md](MODEL_LICENSES.md). Third-party libraries are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+### Model licenses
+
+Check [MODEL_LICENSES.md](MODEL_LICENSES.md) before using a model commercially. The downloader asks you to accept the terms for these three models:
+
+- **FLUX.3 image klein:** non-commercial use. You can use generated images commercially only if you and your affiliates have less than USD 5 million in annual revenue. See the [FLUX Kommunity License](https://bfl.ai/licensing).
+- **Krea 2 Turbo:** limited commercial use. See the [Krea 2 Community License](https://www.krea.ai/krea-2-licensing).
+- **Qwen Image 2.1 Turbo:** research and evaluation only. Commercial use needs a separate license.
+
+The other models use Apache-2.0.
