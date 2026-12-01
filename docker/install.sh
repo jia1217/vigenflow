@@ -104,7 +104,8 @@ fi
 D="${DOCKER[*]}"  # for the commands printed at the end
 
 # --- Models -------------------------------------------------------------------------------------------
-ALL_MODELS=(flux2_klein_4B z_image_turbo krea2_turbo flux1_schnell qwen_image_2_1_turbo flux3_image_klein seedvr2)
+ALL_MODELS=(flux2_klein_4B z_image_turbo krea2_turbo flux1_schnell qwen_image_2_1_turbo flux3_image_klein seedvr2
+            moss_image_sft)
 MODELS="${VIGENFLOW_MODELS:-}"
 if [ -z "$MODELS" ]; then
     if [ -n "$TTY" ]; then
@@ -118,13 +119,14 @@ Which models do you want to download?
   5) Qwen Image 2.1 Turbo  19.6 GB   text-to-image and editing; asks you to accept its license
   6) FLUX.3 image klein  11.4 GB   text-to-image and editing; asks you to accept its license
   7) SeedVR2-3B         4.7 GB   upscales an image (not a text-to-image model)
-  a) all seven         about 102 GB
+  8) MOSS-Image-SFT      16 GB   text-to-image; its default LoRA adds 1.2 GB on first use
+  a) all eight         about 118 GB
 EOF
     fi
     MODELS=""
     for choice in $(ask 'Type the numbers separated by spaces [1]:' 1); do
         case "$choice" in
-            1|2|3|4|5|6|7) MODELS="$MODELS,${ALL_MODELS[choice - 1]}" ;;
+            1|2|3|4|5|6|7|8) MODELS="$MODELS,${ALL_MODELS[choice - 1]}" ;;
             a|A|all) MODELS=all ;;
             *) die "Unknown choice: $choice" ;;
         esac

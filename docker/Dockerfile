@@ -1,5 +1,5 @@
 # VigenFlow server image: the published Ubuntu release package (vgf-serve with its built-in browser UI,
-# the nine NPU image model workers and the SeedVR2-3B upscaler, their NPU files and the weight
+# the ten NPU image model workers and the SeedVR2-3B upscaler, their NPU files and the weight
 # downloader) on Ubuntu 24.04 with XRT.
 # The model weights are not in the image; `prepare` downloads them into a volume mounted at
 # /opt/vigenflow/all_model_weights. The host needs only the amdxdna driver: XRT is in the image.
@@ -15,9 +15,9 @@ ARG BASE_IMAGE=ubuntu:24.04
 FROM ${BASE_IMAGE} AS package
 
 ARG XRT_PPA=ppa:lemonade-team/stable
-ARG VIGENFLOW_VERSION=0.2.0-beta.6
+ARG VIGENFLOW_VERSION=0.2.0-beta.7
 ARG PACKAGE_URL=https://github.com/jia1217/vigenflow/releases/download/v${VIGENFLOW_VERSION}/vgf_${VIGENFLOW_VERSION}_ubuntu_amd64.zip
-ARG PACKAGE_SHA256=e09fb1035499b13a73498243447e51de37ba0c14dd42185ce4119de1af68cd4d
+ARG PACKAGE_SHA256=fa716957722272d2cc0e378e03c31c15ab8c8c8c0a6d0dd55d7ff357d26b24d9
 ENV DEBIAN_FRONTEND=noninteractive
 
 # The XRT PPA is added here so that the runtime stage can copy its apt source.
@@ -42,7 +42,7 @@ RUN set -eu; \
 FROM ${BASE_IMAGE}
 
 LABEL org.opencontainers.image.title="VigenFlow"
-LABEL org.opencontainers.image.description="FLUX, Z-Image, Krea 2 and Qwen Image generation and editing and SeedVR2 upscaling on the AMD Ryzen AI NPU, with a built-in browser UI and an OpenAI-compatible API"
+LABEL org.opencontainers.image.description="FLUX, MOSS, Z-Image, Krea 2 and Qwen Image generation and editing and SeedVR2 upscaling on the AMD Ryzen AI NPU, with a built-in browser UI and an OpenAI-compatible API"
 LABEL org.opencontainers.image.source="https://github.com/jia1217/vigenflow"
 LABEL org.opencontainers.image.licenses="Apache-2.0"
 
@@ -93,9 +93,10 @@ RUN set -eu; \
     fi; \
     test ! -e server_running/lib; \
     for task in base edit; do \
-        test -d "all_npu_files/qwen_image/$task"; \
+        test -d "all_npu_files/qwen_image_21/$task"; \
         test -d "all_npu_files/flux3_image_klein/$task"; \
-    done
+    done; \
+    test -d all_npu_files/moss_image_sft
 
 WORKDIR /opt/vigenflow/app/server_running
 EXPOSE 11283

@@ -13,7 +13,8 @@ QWEN = 'qwen_image_2_1_turbo'
 KREA = 'krea2_turbo'
 FLUX3 = 'flux3_image_klein'
 SEEDVR2 = 'seedvr2'
-ALL = {'flux2_klein_4B', 'z_image_turbo', 'flux1_schnell', KREA, QWEN, FLUX3, SEEDVR2}
+MOSS = 'moss_image_sft'
+ALL = {'flux2_klein_4B', 'z_image_turbo', 'flux1_schnell', KREA, QWEN, FLUX3, SEEDVR2, MOSS}
 
 FAKE_DOCKER = r'''
 import json, os, pathlib, sys
@@ -99,7 +100,7 @@ class InstallerTest(unittest.TestCase):
         result, _, prepares, starts = self.run_installer('all', krea=True, qwen=True, flux3=True)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual({args[1] for args in prepares}, ALL)
-        self.assertEqual(len(prepares), 7)
+        self.assertEqual(len(prepares), 8)
         self.assertEqual({args[1] for args in prepares if '--accept_license' in args},
                          {KREA, QWEN, FLUX3})
         self.assertEqual(starts, [['--model', 'z-image-turbo']])
@@ -146,6 +147,12 @@ class InstallerTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual(prepares, [['--only', FLUX3, '--accept_license']])
         self.assertEqual(starts, [['--model', 'flux3-image-klein']])
+
+    def test_moss_needs_no_acceptance_and_starts_its_model(self):
+        result, _, prepares, starts = self.run_installer(SEEDVR2 + ',' + MOSS)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(prepares, [['--only', SEEDVR2], ['--only', MOSS]])
+        self.assertEqual(starts, [['--model', 'moss-image-sft']])
 
     def test_seedvr2_alone_starts_the_upscaler(self):
         result, _, prepares, starts = self.run_installer(SEEDVR2)

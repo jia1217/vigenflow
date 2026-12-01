@@ -2,7 +2,7 @@
 
 [← Back to VigenFlow](../README.md)
 
-On Ubuntu, the command below installs **Beta 4** with its built-in browser UI. For a Beta 4 package without Docker, use the [Beta 4 release instructions](https://github.com/jia1217/vigenflow/releases/tag/v0.2.0-beta.4).
+On Ubuntu, the command below installs **Beta 7** with its built-in browser UI. For the Beta 7 package without Docker, use the [Beta 7 release instructions](https://github.com/jia1217/vigenflow/releases/tag/v0.2.0-beta.7).
 
 The quickest way to try VigenFlow: one command installs it, downloads the models you choose, and starts it with its built-in web UI. Press Enter at the model question for FLUX.2-klein-4B (8 GB), the fastest. Run the same command again to update VigenFlow or add models.
 
@@ -14,7 +14,7 @@ Install the [NPU driver](../README.md#-install-the-npu-driver-one-time) first. T
 irm https://raw.githubusercontent.com/jia1217/vigenflow/main/install.ps1 | iex
 ```
 
-The installer checks the NPU driver, downloads the latest release, asks for an install folder and which models to download, and starts VigenFlow and OpenWebUI in their own windows. OpenWebUI runs with [uv](https://github.com/astral-sh/uv), so you need neither Docker nor Python; its first start downloads about 2 GB and takes several minutes, then it opens in your browser. If Windows Firewall asks about `vgf-serve.exe`, either answer works for use on this PC. After a restart, start both again from the Start menu, under VigenFlow.
+The installer checks the NPU driver, downloads the latest release, asks for an install folder and which models to download, then starts VigenFlow in its own window and opens its web UI. You can also choose to install OpenWebUI. It runs with [uv](https://github.com/astral-sh/uv), so you need neither Docker nor Python; its first start downloads about 2 GB and takes several minutes, then it opens in your browser. If Windows Firewall asks about `vgf-serve.exe`, either answer works for use on this PC. After a restart, start VigenFlow (and OpenWebUI, if you installed it) again from the Start menu, under VigenFlow.
 
 ## 🐧 Ubuntu (Docker or Podman)
 
