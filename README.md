@@ -56,7 +56,7 @@ Each editing model uses the same download as its text-to-image model.
 
 **Image sizes:** 16 to 2048 pixels per side, in multiples of 16. FLUX.3 starts at 64 pixels. SeedVR2-3B makes square images only.
 
-**About the times:** these are Beta 7 times for one 1024 × 1024 image on a Ryzen AI 9 HX 370 with Ubuntu. Unless noted, each is the middle result of three runs. Windows times may differ. The times don't include model loading. Except for MOSS, they don't use a LoRA. Editing times use one input image. See [performance details](docs/performance.md), including a [comparison with AMD Ryzen AI Software 1.8](docs/performance.md#compared-with-amd-ryzen-ai-software-18).
+**About the times:** these are Beta 7 times for one 1024 × 1024 image on a Ryzen AI 9 HX 370 with Ubuntu. Unless noted, each is the middle result of three runs. Windows times may differ. The times don't include model loading. Except for MOSS, they don't use a LoRA. Editing times use one input image. See [performance details](docs/performance.md) for how we measure them.
 
 **Model licenses:** check [MODEL_LICENSES.md](MODEL_LICENSES.md) before using a model commercially. The downloader asks you to accept the terms for these three models:
 
@@ -65,6 +65,20 @@ Each editing model uses the same download as its text-to-image model.
 - **Qwen Image 2.1 Turbo:** research and evaluation only. Commercial use needs a separate license.
 
 The other models use Apache-2.0.
+
+### Compared with AMD Ryzen AI Software 1.8
+
+AMD's [Ryzen AI Software 1.8](https://ryzenai.docs.amd.com/en/latest/sd_demo.html) runs FLUX.1-schnell and FLUX.2-klein-4B on the NPU as preview demos. On the same Ryzen AI 9 HX 370, VigenFlow is faster with prompts twice as long, and it also runs three models that Ryzen AI 1.8 does not:
+
+| Model | VigenFlow Beta 7 | Ryzen AI Software 1.8 |
+| --- | --- | --- |
+| FLUX.1-schnell | 18.2 s, 512 text tokens | ~23 s, 256 text tokens |
+| FLUX.2-klein-4B | 7.7 s, 512 text tokens | ~10 s, 256 text tokens |
+| FLUX.2-klein-4B Edit | 17.2 s | Not supported |
+| Krea 2 Turbo | 42.4 s | Not supported |
+| Z-Image-Turbo | 16.8 s | Not supported |
+
+All times are for one 1024 × 1024 image, and both FLUX comparisons use 4 steps. In our tests, Ryzen AI 1.8's FLUX demos accept prompts of up to 256 text tokens. VigenFlow uses 512 text tokens so that longer prompts fit.
 
 ---
 
