@@ -2,7 +2,7 @@
 
 The VigenFlow source code is licensed under the [Apache License 2.0](LICENSE). **That license covers the code only, not model weights.** Each model and LoRA adapter stays under the license chosen by its original authors. This includes the BFP16 weights that the VigenFlow release packages contain.
 
-Before you use a model, especially commercially, read its license on the upstream model card. The tables below were checked against Hugging Face on 2026-09-30, the Krea 2 Turbo row on 2026-10-12, the Qwen Image 2.1 Turbo license at upstream revision `fc13ba1986fcb905854dc8de2f52eee395f49b5b` on 2026-10-19, and the FLUX.3 image klein license at upstream revision `09561231f44e41381c461caf53d5452005a60ac9` on 2026-11-20.
+Before you use a model, especially commercially, read its license on the upstream model card. The tables below were checked against Hugging Face on 2026-09-30, the Krea 2 Turbo row on 2026-10-12, the Qwen Image 2.1 Turbo license at upstream revision `fc13ba1986fcb905854dc8de2f52eee395f49b5b` on 2026-10-19, and the FLUX.3 image klein license at upstream revision `09561231f44e41381c461caf53d5452005a60ac9` on 2026-11-20. The `hammershoi`, `turbo4` and `dmd8` LoRA rows were checked on 2026-11-30.
 
 ## Base models
 
@@ -14,11 +14,14 @@ These weights are available through the preparation catalog; Qwen and SeedVR2 ar
 | FLUX.2-klein-4B (text-to-image and editing) | [black-forest-labs/FLUX.2-klein-4B](https://huggingface.co/black-forest-labs/FLUX.2-klein-4B) | Apache-2.0 | Allowed |
 | FLUX.3 image klein (text-to-image and editing) | [black-forest-labs/flux-3-image-klein](https://huggingface.co/black-forest-labs/flux-3-image-klein) | [FLUX Kommunity License v.1.0](model_licenses/flux3_image_klein/LICENSE) | Limited: the model itself may be used for non-commercial purposes only. Outputs may be used commercially only by a Qualifying User (you and your affiliates below USD 5 million gross annualized revenue). Other commercial use needs a license from Black Forest Labs. |
 | Z-Image-Turbo | [Tongyi-MAI/Z-Image-Turbo](https://huggingface.co/Tongyi-MAI/Z-Image-Turbo) | Apache-2.0 | Allowed |
+| MOSS-Image-SFT (text-to-image; Beta 7 package) | [OpenMOSS-Team/MOSS-Image-SFT](https://huggingface.co/OpenMOSS-Team/MOSS-Image-SFT), with the [Qwen3.5-9B](https://huggingface.co/Qwen/Qwen3.5-9B) text encoder and the [FLUX.2-small-decoder](https://huggingface.co/black-forest-labs/FLUX.2-small-decoder) | Apache-2.0 | Allowed |
 | Krea 2 Turbo | [krea/Krea-2-Turbo](https://huggingface.co/krea/Krea-2-Turbo) | [Krea 2 Community License](https://www.krea.ai/krea-2-licensing) | Limited: only while total company revenue, including affiliates, is below USD 1 million over the past twelve months. Above that, a separate Krea enterprise license is required. |
 | SeedVR2-3B (image upscaling; opt-in weight preparation) | [ByteDance-Seed/SeedVR2-3B](https://huggingface.co/ByteDance-Seed/SeedVR2-3B) | Apache-2.0 | Allowed |
 | Qwen Image 2.1 Turbo (text-to-image and editing; opt-in weight preparation) | [Qwen/Qwen-Image-2.1-Turbo](https://huggingface.co/Qwen/Qwen-Image-2.1-Turbo) | [Qwen RESEARCH LICENSE AGREEMENT](model_licenses/qwen_image_2_1_turbo/LICENSE) | Research/evaluation only under this agreement; commercial use requires a separate upstream license. |
 
 The text encoders and VAEs are the ones distributed in the upstream repositories above.
+
+MOSS-Image-SFT weights are downloaded with the Beta 7 package's `prepare_base.exe --only moss_image_sft`. It unpacks `LICENSE`, `LICENSE-Qwen3.5-9B` (text encoder) and `Notice` into `all_model_weights/moss_image_sft/`. Keep those files with any copy you make.
 
 SeedVR2-3B weights are downloaded with `prepare_base.exe --only seedvr2`, which saves the upstream `LICENSE` and a `Notice` with them. Keep those files with any copy you make.
 
@@ -65,6 +68,16 @@ The LoRA catalogs (`src/server_unified/*_lora_models.jsonc`) list adapters that 
 | wolfer45_nsfwv2-zit | Z-Image-Turbo | [wolfer45/nsfwv2-zit](https://huggingface.co/wolfer45/nsfwv2-zit) | None declared |
 
 "None declared" means the model card states no license. Such an adapter grants no reuse rights beyond what its author gives you directly.
+
+### LoRAs added in the Beta 7 package
+
+The Beta 7 package lists these adapters in `server_running/exe_models/<worker>/loras.jsonc`. They are not included in the package; each one is downloaded the first time you use it. The base model's license also applies.
+
+| LoRA | Base model | Upstream | License |
+| --- | --- | --- | --- |
+| turbo4 | MOSS-Image-SFT | [akhaliq/MOSS-Image-SFT-4-steps](https://huggingface.co/akhaliq/MOSS-Image-SFT-4-steps) | Apache-2.0 |
+| dmd8 | MOSS-Image-SFT | [lodestones/MOSS-Image-SFT-8-steps-dmd](https://huggingface.co/lodestones/MOSS-Image-SFT-8-steps-dmd) | Apache-2.0 |
+| hammershoi | FLUX.3 image klein (text-to-image and editing) | [jejunepixels/Hammershoi-Flux3-LoRA](https://huggingface.co/jejunepixels/Hammershoi-Flux3-LoRA) | FLUX Kommunity License, the same license name as the base model. Non-commercial use; see the FLUX.3 terms above and the `LICENSE.md` and `NOTICE.md` on the source page. |
 
 ## Adding a model or LoRA
 

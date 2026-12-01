@@ -30,7 +30,7 @@ function Install-VigenFlow {
     $apiPort = 11283
     $webuiVersion = '0.11.4'  # the OpenWebUI version VigenFlow is tested with
     $allModels = @('flux2_klein_4B', 'z_image_turbo', 'krea2_turbo', 'flux1_schnell', 'qwen_image_2_1_turbo', 'seedvr2',
-                   'flux3_image_klein')
+                   'flux3_image_klein', 'moss_image_sft')
     $interactive = [Environment]::UserInteractive -and -not [Console]::IsInputRedirected
 
     function Say([string]$text) { Write-Host "`n==> $text" -ForegroundColor Cyan }
@@ -117,7 +117,7 @@ function Install-VigenFlow {
     if (Test-Path -LiteralPath $stateFile) { $defaultRoot = (Get-Content -LiteralPath $stateFile -Raw).Trim() }
     $root = $env:VIGENFLOW_DIR
     if (-not $root) {
-        Write-Host "`nThe install folder needs room for the model weights: 5 to 101 GB, depending on the models."
+        Write-Host "`nThe install folder needs room for the model weights: 5 to 117 GB, depending on the models."
         $root = Ask "Install folder [$defaultRoot]" $defaultRoot
     }
     New-Item -ItemType Directory -Force -Path $root | Out-Null
@@ -191,13 +191,14 @@ Which models do you want to download?
   6) SeedVR2-3B             4.7 GB   upscales an image (not a text-to-image model)
   7) FLUX.3 image klein    11.4 GB   also edits images (up to 10 references); FLUX Kommunity License
                                      (non-commercial), which you are asked to accept. Needs Beta 6 or later
-  a) all seven        about 101 GB
+  8) MOSS-Image-SFT         16 GB   its default LoRA adds 1.2 GB on first use. Needs Beta 7 or later
+  a) all eight        about 117 GB
 Models you already have are only updated.
 '@
         $chosen = @()
         foreach ($choice in ((Ask 'Type the numbers separated by spaces [1]' '1') -split '[\s,]+')) {
             if ($choice -in @('a', 'all')) { $chosen = @('all'); break }
-            if ($choice -match '^[1-7]$') { $chosen += $allModels[[int]$choice - 1] }
+            if ($choice -match '^[1-8]$') { $chosen += $allModels[[int]$choice - 1] }
             elseif ($choice) { throw "Unknown choice: $choice" }
         }
         $models = @($chosen | Select-Object -Unique) -join ','
@@ -216,14 +217,14 @@ Models you already have are only updated.
     }
 
     Say 'Downloading the model weights (the first time takes a while; an interrupted download resumes)'
-    # One run per model: prepare_base.exe leaves Qwen, SeedVR2 and FLUX.3 out unless they are named, and
+    # One run per model, with each model named (older releases leave some out otherwise):
     # --accept_license accepts every license in its run, so each acceptance stays with its own model.
     $selected = $allModels
     if ($models -ne 'all') { $selected = @($models -split ',') }
     $prepareOk = $true
     $catalog = Get-Content -LiteralPath (Join-Path (Join-Path $package 'prepare') 'prepare_models.jsonc') -Raw
     foreach ($m in $selected) {
-        # A model newer than this release (FLUX.3 before Beta 6) is not in its catalog.
+        # A model newer than this release (FLUX.3 before Beta 6, MOSS before Beta 7) is not in its catalog.
         if ($catalog -notmatch ('"id"\s*:\s*"' + [regex]::Escape($m) + '"')) {
             if ($models -ne 'all') {
                 Write-Host "  $m is not in VigenFlow $($release.tag_name); it needs a newer release. Skipped."
