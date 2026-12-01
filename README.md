@@ -21,7 +21,7 @@ VigenFlow runs on your CPU and NPU, with a browser UI built in. Your prompts and
 - **LoRA styles for FLUX.3 image klein**, for text-to-image and editing.
 - **FLUX.1-schnell fix.** The same prompt, seed and settings could sometimes give a different image. If you use FLUX.1-schnell, we recommend upgrading.
 
-See the [Beta 7 release notes](https://github.com/jia1217/vigenflow/releases/tag/v0.2.0-beta.7) for details, or [all releases](https://github.com/jia1217/vigenflow/releases) for earlier versions.
+See the [Beta 7 release notes](https://github.com/jia1217/vigenflow/releases/tag/v0.2.0-beta.7) for details, or the [update logs](docs/updated_logs.md) for changes in every version.
 
 ---
 

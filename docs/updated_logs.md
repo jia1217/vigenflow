@@ -1,0 +1,68 @@
+# Update Logs
+
+[← Back to VigenFlow](../README.md)
+
+The main changes in each VigenFlow release, newest first. Select a version to see its full release notes and downloads. Times are approximate, for one 1024 × 1024 image on the Ryzen AI 9 HX 370.
+
+## [v0.2.0 Beta 7](https://github.com/jia1217/vigenflow/releases/tag/v0.2.0-beta.7) (2026-12-01)
+
+- **New:** MOSS-Image-SFT, a text-to-image model. It takes about 13 s with its default 4-step LoRA.
+- **New:** LoRA styles for FLUX.3 image klein, for text-to-image and editing.
+- **Faster:** most models take up to 8% less time at 1024 × 1024. FLUX.3 Edit takes about 12% less.
+- **Fixed:** FLUX.1-schnell could sometimes make a different image from the same prompt, seed and settings. We only confirmed this bug in FLUX.1-schnell, but added the same protection to every model.
+
+## [v0.2.0 Beta 6](https://github.com/jia1217/vigenflow/releases/tag/v0.2.0-beta.6) (2026-11-23)
+
+- **New:** FLUX.3 image klein, for text-to-image and for editing with up to 10 reference images.
+- **New:** [ComfyUI nodes](https://github.com/jia1217/ComfyUI-vigenflow) for text-to-image, editing and upscaling, with workflow templates.
+- **Improved:** **Generation details** shows the VAE encoder time for editing models.
+
+## [v0.2.0 Beta 5](https://github.com/jia1217/vigenflow/releases/tag/v0.2.0-beta.5) (2026-11-19)
+
+- **New:** editing with several reference images: up to 4 for FLUX.2-klein-4B Edit and up to 10 for Qwen Image 2.1 Turbo Edit.
+- **New:** SeedVR2-3B upscaler, for square images up to 2048 × 2048.
+- **New:** Vigen Studio web UI, designed by [@olwaht](https://github.com/olwaht), with saved prompts, **@** image mentions, and light and dark themes.
+- **Faster:** Qwen Image Edit is about 15% faster than in Beta 4. FLUX.2-klein-4B and Qwen Image are 6–8% faster.
+- **Improved:** each model's memory is freed after every image.
+
+## [v0.2.0 Beta 4](https://github.com/jia1217/vigenflow/releases/tag/v0.2.0-beta.4) (2026-11-02)
+
+- **New:** built-in web UI, with a before/after slider for editing.
+- **New:** custom image sizes from 16 to 2048 pixels per side, in steps of 16, for all seven models.
+- **New:** LoRA styles that download the first time you use them. You can also add your own.
+- **Improved:** FLUX.2 and Qwen editing accept one reference image of any size.
+
+## [v0.2.0 Beta 3](https://github.com/jia1217/vigenflow/releases/tag/v0.2.0-beta.3) (2026-10-21)
+
+- **New:** Qwen Image 2.1 Turbo, for text-to-image and editing. Both use the same weights.
+- **New:** one-command install on Windows, and on Ubuntu 24.04 with Docker.
+- **Improved:** OpenWebUI keeps images in your chats after VigenFlow restarts.
+- **Faster:** on Windows, Krea 2 Turbo's final image-decoding step takes 1.85 s instead of 2.24 s.
+
+## [v0.2.0 Beta 2](https://github.com/jia1217/vigenflow/releases/tag/v0.2.0-beta.2) (2026-10-12)
+
+- **New:** Krea 2 Turbo, a text-to-image model.
+- **Changed:** weights are now saved in `all_model_weights` beside the package, so different versions can share them. The release notes explain how to move Beta 1 weights.
+- **Fixed on Windows:** slow first FLUX.1-schnell images, leftover worker files, and a missing runtime file that could stop four model workers from starting.
+
+## [v0.2.0 Beta 1](https://github.com/jia1217/vigenflow/releases/tag/v0.2.0-beta.1) (2026-10-02)
+
+- **New:** FLUX.1-schnell, a text-to-image model.
+- **Changed:** all models use BFP16 weights, which are downloaded separately from the package.
+- **Changed:** some model IDs have new names. See the release notes before updating scripts or OpenWebUI settings.
+- **Improved:** image editing is available in the OpenWebUI model list, including follow-up edits.
+- **Removed:** LoRA and GGUF models. LoRA styles returned in Beta 4.
+
+## [v0.1.2](https://github.com/jia1217/vigenflow/releases/tag/v0.1.2) (2026-06-24)
+
+- **Improved:** switch text-to-image and LoRA models in OpenWebUI without restarting `vgf-serve`.
+
+## [v0.1.1](https://github.com/jia1217/vigenflow/releases/tag/v0.1.1) (2026-06-21)
+
+- **New:** LoRA support for Z-Image-Turbo and FLUX.2-klein-4B.
+- **New:** GGUF weight support.
+- **New:** automatic model downloads and setup from Hugging Face.
+
+## [v0.1.0](https://github.com/jia1217/vigenflow/releases/tag/v0.1.0) (2026-05-20)
+
+- **First release:** Z-Image-Turbo and FLUX.2-klein-4B on AMD NPUs, for Windows and Linux.
