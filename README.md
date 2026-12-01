@@ -27,30 +27,30 @@ See the [Beta 7 release notes](https://github.com/jia1217/vigenflow/releases/tag
 
 ## 🧠 Supported Models
 
-Use the **download name** with `--only` and the **model ID** in the browser or API.
+Use the **model ID** in the browser or API. To download a model, see [Getting Started](#-getting-started).
 
 ### Text-to-Image
 
-| Model | Model ID | Download name | Download size | Steps | Time | Windows | Ubuntu |
-| --- | --- | --- | ---: | ---: | ---: | :---: | :---: |
-| **FLUX.1-schnell** | `flux1-schnell` | `flux1_schnell` | 27 GB | 4 | 18.2 s | ✅ | ✅ |
-| **FLUX.2-klein-4B** | `flux2-klein-4B` | `flux2_klein_4B` | 8.6 GB | 4 | 7.7 s | ✅ | ✅ |
-| **FLUX.3 image klein** | `flux3-image-klein` | `flux3_image_klein` | 11.4 GB | 16 | 29.4 s | ✅ | ✅ |
-| **Krea 2 Turbo** | `krea2-turbo` | `krea2_turbo` | 20.3 GB | 8 | 42.4 s | ✅ | ✅ |
-| **MOSS-Image-SFT** | `moss-image-sft` | `moss_image_sft` | 16 GB + LoRA | 4 | 12.6 s | ✅ | ✅ |
-| **Qwen Image 2.1 Turbo** | `qwen-image-2.1-turbo` | `qwen_image_2_1_turbo` | 19.6 GB | 8 | 30.1 s | ✅ | ✅ |
-| **Z-Image-Turbo** | `z-image-turbo` | `z_image_turbo` | 12 GB | 4 or 8 | 16.8 s (4 steps) | ✅ | ✅ |
+| Model | Model ID | Download size | Steps | Time | Windows | Ubuntu |
+| --- | --- | ---: | ---: | ---: | :---: | :---: |
+| **FLUX.1-schnell** | `flux1-schnell` | 27 GB | 4 | 18.2 s | ✅ | ✅ |
+| **FLUX.2-klein-4B** | `flux2-klein-4B` | 8.6 GB | 4 | 7.7 s | ✅ | ✅ |
+| **FLUX.3 image klein** | `flux3-image-klein` | 11.4 GB | 16 | 29.4 s | ✅ | ✅ |
+| **Krea 2 Turbo** | `krea2-turbo` | 20.3 GB | 8 | 42.4 s | ✅ | ✅ |
+| **MOSS-Image-SFT** | `moss-image-sft` | 16 GB + LoRA | 4 | 12.6 s | ✅ | ✅ |
+| **Qwen Image 2.1 Turbo** | `qwen-image-2.1-turbo` | 19.6 GB | 8 | 30.1 s | ✅ | ✅ |
+| **Z-Image-Turbo** | `z-image-turbo` | 12 GB | 4 or 8 | 16.8 s (4 steps) | ✅ | ✅ |
 
 The MOSS row uses its default `turbo4` LoRA. The `dmd8` LoRA uses 8 steps and takes about 23.6 s (one run). Use one or the other, not both. Each is a 1.2 GB download the first time you use it. Without either LoRA, MOSS uses 50 steps and takes about 4.5 minutes.
 
 ### Editing and Upscaling
 
-| Model | Model ID | Download name | Input images | Steps | Time | Windows | Ubuntu |
-| --- | --- | --- | ---: | ---: | ---: | :---: | :---: |
-| **FLUX.2-klein-4B Edit** | `flux2-klein-4B-edit` | `flux2_klein_4B` | 1–4 | 4 | 17.2 s | ✅ | ✅ |
-| **FLUX.3 image klein Edit** | `flux3-image-klein-edit` | `flux3_image_klein` | 1–10 | 16 | 65.8 s | ✅ | ✅ |
-| **Qwen Image 2.1 Turbo Edit** | `qwen-image-2.1-turbo-edit` | `qwen_image_2_1_turbo` | 1–10 | 8 | 41.6 s | ✅ | ✅ |
-| **SeedVR2-3B** (upscaling) | `seedvr2-3B` | `seedvr2` (4.7 GB) | 1 | 1 | 5.3 s | ✅ | ✅ |
+| Model | Model ID | Input images | Steps | Time | Windows | Ubuntu |
+| --- | --- | ---: | ---: | ---: | :---: | :---: |
+| **FLUX.2-klein-4B Edit** | `flux2-klein-4B-edit` | 1–4 | 4 | 17.2 s | ✅ | ✅ |
+| **FLUX.3 image klein Edit** | `flux3-image-klein-edit` | 1–10 | 16 | 65.8 s | ✅ | ✅ |
+| **Qwen Image 2.1 Turbo Edit** | `qwen-image-2.1-turbo-edit` | 1–10 | 8 | 41.6 s | ✅ | ✅ |
+| **SeedVR2-3B** (upscaling) | `seedvr2-3B` | 1 | 1 | 5.3 s | ✅ | ✅ |
 
 Each editing model uses the same download as its text-to-image model.
 
@@ -122,6 +122,12 @@ prepare/prepare_base.exe --only flux2_klein_4B
 Open **http://127.0.0.1:11285/**.
 
 > **Use `--only` to choose a model.** Without it, the command downloads every model (about 118 GB).
+
+To download a different model, use one of these names with `--only`:
+
+- **Text-to-image:** `flux1_schnell`, `krea2_turbo`, `moss_image_sft`, `z_image_turbo`
+- **Text-to-image and editing:** `flux2_klein_4B`, `flux3_image_klein`, `qwen_image_2_1_turbo`
+- **Upscaling:** `seedvr2` (4.7 GB)
 
 ### 3. Make an image
 
