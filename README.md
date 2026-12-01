@@ -4,7 +4,7 @@
 
 VigenFlow runs on your CPU and NPU, with a browser UI built in. Your prompts and images stay on your PC. The packages need no Python or Docker.
 
-**[Download for Windows](https://github.com/jia1217/vigenflow/releases/download/v0.2.0-beta.7/vgf_0.2.0-beta.7_windows_amd64.zip)** · **[Download for Ubuntu](https://github.com/jia1217/vigenflow/releases/download/v0.2.0-beta.7/vgf_0.2.0-beta.7_ubuntu_amd64.zip)** · **[Get started](#-getting-started)** · **[Models](#-supported-models)** · **[Gallery](#-gallery)**
+**[Download for Windows](https://github.com/jia1217/vigenflow/releases/download/v0.2.0-beta.7/vgf_0.2.0-beta.7_windows_amd64.zip)** · **[Download for Ubuntu](https://github.com/jia1217/vigenflow/releases/download/v0.2.0-beta.7/vgf_0.2.0-beta.7_ubuntu_amd64.zip)** · **[Get started](#-getting-started)** · **[Models](#-supported-models)** · **[Gallery](#-gallery)** · **[ComfyUI nodes](https://github.com/jia1217/ComfyUI-vigenflow)**
 
 ---
 
@@ -22,6 +22,49 @@ See the [Beta 7 release notes](https://github.com/jia1217/vigenflow/releases/tag
     <td align="center" valign="top"><a href="assets/examples/beta5/qwen-edit-multi-reference.png"><img src="assets/examples/beta5/qwen-edit-multi-reference.png" width="100%" alt="VigenFlow Studio with Qwen Image 2.1 Turbo Edit and three reference images: a cartoon rabbit, a duck in a brown jacket, and a duck wearing sunglasses. The before/after view shows the rabbit wearing the brown jacket and black sunglasses"></a><br><sub><b>Qwen Image 2.1 Turbo Edit · 3 reference images</b><br>1024 × 1024 · 93 s<br>The rabbit from image 1 wears the outfit from image 2 and the sunglasses from image 3.</sub></td>
   </tr>
 </table>
+
+---
+
+## 🧠 Supported Models
+
+Use the **download name** with `--only` and the **model ID** in the browser or API.
+
+### Text-to-Image
+
+| Model | Model ID | Download name | Download size | Steps | Time | Windows | Ubuntu |
+| --- | --- | --- | ---: | ---: | ---: | :---: | :---: |
+| **FLUX.1-schnell** | `flux1-schnell` | `flux1_schnell` | 27 GB | 4 | 18.2 s | ✅ | ✅ |
+| **FLUX.2-klein-4B** | `flux2-klein-4B` | `flux2_klein_4B` | 8.6 GB | 4 | 7.7 s | ✅ | ✅ |
+| **FLUX.3 image klein** | `flux3-image-klein` | `flux3_image_klein` | 11.4 GB | 16 | 29.4 s | ✅ | ✅ |
+| **Krea 2 Turbo** | `krea2-turbo` | `krea2_turbo` | 20.3 GB | 8 | 42.4 s | ✅ | ✅ |
+| **MOSS-Image-SFT** | `moss-image-sft` | `moss_image_sft` | 16 GB + LoRA | 4 | 12.6 s | ✅ | ✅ |
+| **Qwen Image 2.1 Turbo** | `qwen-image-2.1-turbo` | `qwen_image_2_1_turbo` | 19.6 GB | 8 | 30.1 s | ✅ | ✅ |
+| **Z-Image-Turbo** | `z-image-turbo` | `z_image_turbo` | 12 GB | 4 or 8 | 16.8 s (4 steps) | ✅ | ✅ |
+
+The MOSS row uses its default `turbo4` LoRA. The `dmd8` LoRA uses 8 steps and takes about 23.6 s (one run). Use one or the other, not both. Each is a 1.2 GB download the first time you use it. Without either LoRA, MOSS uses 50 steps and takes about 4.5 minutes.
+
+### Editing and Upscaling
+
+| Model | Model ID | Download name | Input images | Steps | Time | Windows | Ubuntu |
+| --- | --- | --- | ---: | ---: | ---: | :---: | :---: |
+| **FLUX.2-klein-4B Edit** | `flux2-klein-4B-edit` | `flux2_klein_4B` | 1–4 | 4 | 17.2 s | ✅ | ✅ |
+| **FLUX.3 image klein Edit** | `flux3-image-klein-edit` | `flux3_image_klein` | 1–10 | 16 | 65.8 s | ✅ | ✅ |
+| **Qwen Image 2.1 Turbo Edit** | `qwen-image-2.1-turbo-edit` | `qwen_image_2_1_turbo` | 1–10 | 8 | 41.6 s | ✅ | ✅ |
+| **SeedVR2-3B** (upscaling) | `seedvr2-3B` | `seedvr2` (4.7 GB) | 1 | 1 | 5.3 s | ✅ | ✅ |
+
+Each editing model uses the same download as its text-to-image model.
+
+**Image sizes:** 16 to 2048 pixels per side, in multiples of 16. FLUX.3 starts at 64 pixels. SeedVR2-3B makes square images only.
+
+**About the times:** these are Beta 7 times for one 1024 × 1024 image on a Ryzen AI 9 HX 370 with Ubuntu. Unless noted, each is the middle result of three runs. Windows times may differ. The times don't include model loading. Except for MOSS, they don't use a LoRA. Editing times use one input image. See [performance details](docs/performance.md), including a [comparison with AMD Ryzen AI Software 1.8](docs/performance.md#compared-with-amd-ryzen-ai-software-18).
+
+**Model licenses:** check [MODEL_LICENSES.md](MODEL_LICENSES.md) before using a model commercially. The downloader asks you to accept the terms for these three models:
+
+- **FLUX.3 image klein:** non-commercial use. You can use generated images commercially only if you and your affiliates have less than USD 5 million in annual revenue. See the [FLUX Kommunity License](https://bfl.ai/licensing).
+- **Krea 2 Turbo:** limited commercial use. See the [Krea 2 Community License](https://www.krea.ai/krea-2-licensing).
+- **Qwen Image 2.1 Turbo:** research and evaluation only. Commercial use needs a separate license.
+
+The other models use Apache-2.0.
 
 ---
 
@@ -93,49 +136,6 @@ Press **Ctrl+C** in the terminal to stop VigenFlow.
 - **[ComfyUI nodes](https://github.com/jia1217/ComfyUI-vigenflow):** use VigenFlow in ComfyUI. The nodes use Beta 6 for now, so they don't include MOSS.
 - **[OpenWebUI](docs/openwebui.md) (optional):** connect it to VigenFlow's OpenAI-compatible API. Tested with Open WebUI v0.11.4.
 - **[Beta 3 manual setup](docs/installation.md):** instructions for the older release packages.
-
----
-
-## 🧠 Supported Models
-
-All models work on Windows and Ubuntu. Use the **download name** with `--only` and the **model ID** in the browser or API.
-
-### Text-to-Image
-
-| Model | Model ID | Download name | Download size | Steps | Time |
-| --- | --- | --- | ---: | ---: | ---: |
-| **FLUX.1-schnell** | `flux1-schnell` | `flux1_schnell` | 27 GB | 4 | ~18 s |
-| **FLUX.2-klein-4B** | `flux2-klein-4B` | `flux2_klein_4B` | 8.6 GB | 4 | ~8 s |
-| **FLUX.3 image klein** | `flux3-image-klein` | `flux3_image_klein` | 11.4 GB | 16 | ~30 s |
-| **Krea 2 Turbo** | `krea2-turbo` | `krea2_turbo` | 20.3 GB | 8 | ~42 s |
-| **MOSS-Image-SFT** | `moss-image-sft` | `moss_image_sft` | 16 GB + LoRA | 4 | ~13 s |
-| **Qwen Image 2.1 Turbo** | `qwen-image-2.1-turbo` | `qwen_image_2_1_turbo` | 19.6 GB | 8 | ~30 s |
-| **Z-Image-Turbo** | `z-image-turbo` | `z_image_turbo` | 12 GB | 4 or 8 | ~17 s (4 steps) |
-
-The MOSS row uses its default `turbo4` LoRA. The `dmd8` LoRA uses 8 steps and takes about 24 s. Use one or the other, not both. Each is a 1.2 GB download the first time you use it. Without either LoRA, MOSS uses 50 steps and takes about 4.5 minutes.
-
-### Editing and Upscaling
-
-| Model | Model ID | Download name | Input images | Steps | Time |
-| --- | --- | --- | ---: | ---: | ---: |
-| **FLUX.2-klein-4B Edit** | `flux2-klein-4B-edit` | `flux2_klein_4B` | 1–4 | 4 | ~17 s |
-| **FLUX.3 image klein Edit** | `flux3-image-klein-edit` | `flux3_image_klein` | 1–10 | 16 | ~66 s |
-| **Qwen Image 2.1 Turbo Edit** | `qwen-image-2.1-turbo-edit` | `qwen_image_2_1_turbo` | 1–10 | 8 | ~42 s |
-| **SeedVR2-3B** (upscaling) | `seedvr2-3B` | `seedvr2` (4.7 GB) | 1 | 1 | ~5 s |
-
-Each editing model uses the same download as its text-to-image model.
-
-**Image sizes:** 16 to 2048 pixels per side, in multiples of 16. FLUX.3 starts at 64 pixels. SeedVR2-3B makes square images only.
-
-**About the times:** these are approximate times for one 1024 × 1024 image on a Ryzen AI 9 HX 370 with Ubuntu. They don't include model loading. Except for MOSS, they don't use a LoRA. Editing times use one input image. See [performance details](docs/performance.md), including a [comparison with AMD Ryzen AI Software 1.8](docs/performance.md#compared-with-amd-ryzen-ai-software-18) that uses earlier VigenFlow times.
-
-**Model licenses:** check [MODEL_LICENSES.md](MODEL_LICENSES.md) before using a model commercially. The downloader asks you to accept the terms for these three models:
-
-- **FLUX.3 image klein:** non-commercial use. You can use generated images commercially only if you and your affiliates have less than USD 5 million in annual revenue. See the [FLUX Kommunity License](https://bfl.ai/licensing).
-- **Krea 2 Turbo:** limited commercial use. See the [Krea 2 Community License](https://www.krea.ai/krea-2-licensing).
-- **Qwen Image 2.1 Turbo:** research and evaluation only. Commercial use needs a separate license.
-
-The other models use Apache-2.0.
 
 ---
 
