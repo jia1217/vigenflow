@@ -6,12 +6,6 @@ VigenFlow runs on your CPU and NPU, with a browser UI built in. Your prompts and
 
 **[Download for Windows](https://github.com/jia1217/vigenflow/releases/download/v0.2.0-beta.7/vgf_0.2.0-beta.7_windows_amd64.zip)** · **[Download for Ubuntu](https://github.com/jia1217/vigenflow/releases/download/v0.2.0-beta.7/vgf_0.2.0-beta.7_ubuntu_amd64.zip)** · **[Get started](#-getting-started)** · **[Models](#-supported-models)** · **[Gallery](#-gallery)**
 
-<table>
-  <tr>
-    <td align="center" valign="top"><a href="assets/examples/beta5/qwen-edit-multi-reference.png"><img src="assets/examples/beta5/qwen-edit-multi-reference.png" width="100%" alt="VigenFlow Studio with Qwen Image 2.1 Turbo Edit and three reference images: a cartoon rabbit, a duck in a brown jacket, and a duck wearing sunglasses. The before/after view shows the rabbit wearing the brown jacket and black sunglasses"></a><br><sub><b>Qwen Image 2.1 Turbo Edit · 3 reference images</b><br>1024 × 1024 · 93 s<br>The rabbit from image 1 wears the outfit from image 2 and the sunglasses from image 3.</sub></td>
-  </tr>
-</table>
-
 ---
 
 ## ✨ What's New in Beta 7
@@ -22,6 +16,12 @@ VigenFlow runs on your CPU and NPU, with a browser UI built in. Your prompts and
 - **FLUX.1-schnell fix.** The same prompt, seed and settings could sometimes give a different image. If you use FLUX.1-schnell, we recommend upgrading.
 
 See the [Beta 7 release notes](https://github.com/jia1217/vigenflow/releases/tag/v0.2.0-beta.7) for details, or the [update logs](docs/updated_logs.md) for changes in every version.
+
+<table>
+  <tr>
+    <td align="center" valign="top"><a href="assets/examples/beta5/qwen-edit-multi-reference.png"><img src="assets/examples/beta5/qwen-edit-multi-reference.png" width="100%" alt="VigenFlow Studio with Qwen Image 2.1 Turbo Edit and three reference images: a cartoon rabbit, a duck in a brown jacket, and a duck wearing sunglasses. The before/after view shows the rabbit wearing the brown jacket and black sunglasses"></a><br><sub><b>Qwen Image 2.1 Turbo Edit · 3 reference images</b><br>1024 × 1024 · 93 s<br>The rabbit from image 1 wears the outfit from image 2 and the sunglasses from image 3.</sub></td>
+  </tr>
+</table>
 
 ---
 
