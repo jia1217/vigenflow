@@ -224,7 +224,7 @@ WorkerResult run_worker(const GenParams& params) {
         }
     }
     exec_args.insert(exec_args.end(), {"--seed", std::to_string(params.seed)});
-    if (!model.upscales && !model.steps_from_loras) exec_args.insert(exec_args.end(), {"--steps", std::to_string(params.steps)});
+    if (!model.upscales) exec_args.insert(exec_args.end(), {"--steps", std::to_string(params.steps)});
     exec_args.insert(exec_args.end(), {"--output", fullpath});
 
     std::cout << "[INFO] Model: " << model.id << "\n";

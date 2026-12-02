@@ -22,27 +22,28 @@ std::array<ModelConfig, 11> models = {{
     // Distilled for 8 steps, so 8 is also its default. Its worker writes PNG whatever the file name.
     {"krea2-turbo", "krea2_turbo", "krea2_turbo", "krea2_turbo", {8}, 42, false, 8, true},
     {"qwen-image-2.1-turbo", "qwen_image_2_1_turbo", "qwen_image_2_1_turbo", "qwen_image_21/base", {8}, 42, false, 8, true, 8},
+    // MOSS-Image-SFT: 50 steps (CFG 3) on its own. Its distilled LoRAs need far fewer (turbo4: 4, 6 or 8 for
+    // larger images; dmd8: 8), so a selected LoRA's "steps" replaces this default. The worker takes the
+    // matching CFG from the same list. Writes the PNG itself; 256 is the smallest side tested.
+    {"moss-image-sft", "moss_image_sft", "moss_image_sft", "moss_image_sft", {4, 6, 8, 25, 50}, 42, false, 50, true, 0, 256},
     // Shares the Flux2 weights; the worker reads base/ and edit/ under its NPU folder.
     // Native references like Qwen edit: 1-4 uploads passed through, each side 16..2048
     // (center-cropped to multiples of 16 by the worker), so at most 4 x 16384 tokens.
-    {kEditModelId, "flux2_klein_4B_edit", "flux2_klein_4B", "flux2_klein_4B", {4}, 42, true, 4, true, 0,
+    {kEditModelId, "flux2_klein_4B_edit", "flux2_klein_4B", "flux2_klein_4B", {4}, 42, true, 4, true, 0, kMinImageSide,
      {}, {}, {}, true, 4, true, 4 * kMaxReferenceTokens},
     // Both Qwen tasks share all five weight stages; each host receives its own bundle root.
-    {"qwen-image-2.1-turbo-edit", "qwen_image_2_1_turbo_edit", "qwen_image_2_1_turbo", "qwen_image_21/edit", {8}, 42, true, 8, true, 8,
+    {"qwen-image-2.1-turbo-edit", "qwen_image_2_1_turbo_edit", "qwen_image_2_1_turbo", "qwen_image_21/edit", {8}, 42, true, 8, true, 8, kMinImageSide,
      {}, {}, {}, true, 10, true, kMaxReferenceTokens},
     // FLUX.3 image klein (distilled, 16-step flow map): own weights folder (dit, text, VAE) and
     // NPU bundle (Flux.2 Klein programs + the FLUX.3 ELF). Sizes 64..2048; writes PNG.
     {"flux3-image-klein", "flux3_image_klein", "flux3_image_klein", "flux3_image_klein/base", {16}, 42, false, 16, true},
-    // MOSS-Image-SFT: its list enables the 4-step turbo4 LoRA; 50 steps with CFG 3 without a step LoRA.
-    {"moss-image-sft", "moss_image_sft", "moss_image_sft", "moss_image_sft", {50}, 42, false, 50, true, 0,
-     {}, {}, {}, true, 1, false, 0, false, "", true},
     // FLUX.3 editing: same weights; the worker reads base/ and, beside it, edit/ (VAE encoder).
     // Native references: 1-10 uploads passed through; the worker prepares them as the official
     // pipeline does (EXIF rotation, Lanczos fit to its pixel budget, padding), no token limit.
-    {"flux3-image-klein-edit", "flux3_image_klein_edit", "flux3_image_klein", "flux3_image_klein/base", {16}, 42, true, 16, true, 0,
+    {"flux3-image-klein-edit", "flux3_image_klein_edit", "flux3_image_klein", "flux3_image_klein/base", {16}, 42, true, 16, true, 0, kMinImageSide,
      {}, {}, {}, true, 10, true, 0, false, "flux3"},
     // SeedVR2-3B upscaler: one Euler step, no prompt; writes PNG for a .png output path.
-    {"seedvr2-3B", "seedvr2_3B", "seedvr2", "seedvr2_3B", {1}, 0, true, 1, true, 1,
+    {"seedvr2-3B", "seedvr2_3B", "seedvr2", "seedvr2_3B", {1}, 0, true, 1, true, 1, kMinImageSide,
      {}, {}, {}, true, 1, false, 0, true},
 }};
 std::string default_model_id = "z-image-turbo";

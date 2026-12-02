@@ -1,6 +1,6 @@
 # vgf-serve with the built-in web UI (Beta 7)
 
-The source of the `vgf-serve` in the
+The `vgf-serve` source for the
 [v0.2.0 Beta 7 release](https://github.com/jia1217/vigenflow/releases/tag/v0.2.0-beta.7): the
 OpenAI-compatible server plus the browser UI it serves at `/` (model picker, prompt, image size,
 LoRA styles, editing with up to 10 reference images and a before/after slider, upscaling, PNG
@@ -11,10 +11,8 @@ It serves 11 models: FLUX.1-schnell, FLUX.2-klein-4B and its editing model, FLUX
 its editing model, Krea 2 Turbo, MOSS-Image-SFT, Qwen Image 2.1 Turbo and its editing model,
 Z-Image-Turbo, and the SeedVR2-3B upscaler. A model appears when its worker is in `exe_models/`.
 
-- **MOSS-Image-SFT** takes its steps from the selected LoRAs (`steps` in its `loras.jsonc`): 4 with
-  `turbo4`, 8 with `dmd8`, 50 without either. It ignores a request's `steps`, is never passed
-  `--steps`, and rejects LoRAs with different step counts (HTTP 400). `GET /v1/models` adds
-  `steps_from_loras`, `base_steps` and each LoRA's `steps`.
+- **MOSS-Image-SFT** uses a selected LoRA's steps unless the request gives `steps`; see
+  [MOSS-Image-SFT](#moss-image-sft).
 - **The editing models** get each uploaded reference as it is (`native_references`): FLUX.2-klein-4B
   Edit takes 1 to 4, FLUX.3 image klein Edit and Qwen Image 2.1 Turbo Edit 1 to 10. FLUX.3 resizes the
   references itself, as the official pipeline does (`reference_preparation: flux3`).
@@ -29,8 +27,31 @@ sudo apt install build-essential libboost-dev libboost-filesystem-dev libpng-dev
 bash build_ubuntu.sh            # -> vigenflow_ubuntu/vgf-serve
 ```
 
-Stripped (`strip`), the result is the same file as `server_running/vgf-serve` in the Beta 7 Ubuntu
-package.
+The Beta 7 Ubuntu package's `vgf-serve` was built from this source before the MOSS step rules below
+were added. In that build, MOSS always takes its steps from the selected LoRAs and is never passed
+`--steps`, and each side can be as small as 16 pixels.
+
+## Build (Windows)
+
+With Visual Studio 2022 and vcpkg (`vcpkg install boost-filesystem libpng nlohmann-json --triplet
+x64-windows`; `VCPKG_ROOT` defaults to `C:\dev\vcpkg`):
+
+```bat
+build_windows.bat               &rem -> vigenflow_win\vgf-serve.exe, libpng16.dll, zlib1.dll
+```
+
+Copy the three files into an extracted Windows package's `server_running\`. Its workers are the
+launchers in `src/exe_models_win` with `src/lib` as `server_running\lib` (see `docs/README_src.md`).
+MSVC allows at most 16380 bytes in one string literal, so `src/web_ui.hpp` keeps the page as adjacent
+raw strings; keep each piece below that size when editing it.
+
+## MOSS-Image-SFT
+
+`moss-image-sft` uses 50 steps (CFG 3) without a LoRA. Its distilled LoRAs set their own step count
+with `"steps"` in the worker's `loras.jsonc` (turbo4: 4, dmd8: 8). A request that selects such a LoRA
+and gives no `steps` uses that count, and the browser UI switches the steps when one is picked.
+Two such LoRAs in one request are refused. `--steps` on the command line overrides them. Each side
+must be at least 256 pixels.
 
 ## Run
 

@@ -67,7 +67,7 @@ int parse_side(std::string_view text) {
 }
 
 // "WIDTHxHEIGHT" for generation and editing; "auto" or no size keeps 1024x1024.
-void parse_size(const json& j, const config::ModelConfig&, GenParams& params) {
+void parse_size(const json& j, const config::ModelConfig& model, GenParams& params) {
     if (!j.contains("size") || j["size"] == "auto") return;
     const std::string size = j["size"].is_string() ? j["size"].get<std::string>() : "";
     const auto x = size.find('x');
@@ -77,6 +77,10 @@ void parse_size(const json& j, const config::ModelConfig&, GenParams& params) {
         throw BadRequest("size must be WIDTHxHEIGHT, each side " + std::to_string(config::kMinImageSide) + ".." +
                          std::to_string(config::kMaxImageSide) + " pixels in multiples of " +
                          std::to_string(config::kImageSideMultiple));
+    }
+    if (width < model.min_side || height < model.min_side) {
+        throw BadRequest(std::string(model.id) + " needs each side at least " + std::to_string(model.min_side) +
+                         " pixels");
     }
     params.width = width;
     params.height = height;
@@ -128,6 +132,23 @@ std::optional<std::vector<std::string>> parse_loras(const json& j, const config:
         }
     }
     return names;
+}
+
+// The step count of the selected step-distilled LoRA, if any. Such LoRAs cannot be combined.
+std::optional<int> lora_steps(const config::ModelConfig& model, const std::optional<std::vector<std::string>>& names) {
+    if (!names || names->empty()) return std::nullopt;
+    const auto list = read_loras(model);
+    if (!list) return std::nullopt;
+    const LoraInfo* chosen = nullptr;
+    for (const auto& entry : *list) {
+        if (!entry.steps || std::find(names->begin(), names->end(), entry.name) == names->end()) continue;
+        if (chosen) {
+            throw BadRequest("LoRAs " + chosen->name + " and " + entry.name +
+                             " are both step-distilled and cannot be combined; choose one");
+        }
+        chosen = &entry;
+    }
+    return chosen ? chosen->steps : std::nullopt;
 }
 
 const config::ModelConfig& require_available(const config::ModelConfig& model) {
@@ -183,10 +204,7 @@ GenerationRequest parse_fields(const json& j, bool edit) {
 
     request.params.seed = get_int_field(j, "seed", request.params.seed);
     // Qwen has a fixed eight-step schedule; even a malformed client steps value is ignored.
-    // MOSS takes its steps from the selected LoRAs (below).
-    if (!model.steps_from_loras) {
-        request.params.steps = model.fixed_steps ? model.fixed_steps : get_int_field(j, "steps", request.params.steps);
-    }
+    request.params.steps = model.fixed_steps ? model.fixed_steps : get_int_field(j, "steps", request.params.steps);
     if (j.contains("response_format")) {
         if (!j["response_format"].is_string()) throw BadRequest("response_format must be a string");
         request.response_format = j["response_format"].get<std::string>();
@@ -199,15 +217,10 @@ GenerationRequest parse_fields(const json& j, bool edit) {
                          " in multiples of " + std::to_string(config::kImageSideMultiple));
     }
     request.params.loras = parse_loras(j, model);
-    if (model.steps_from_loras && request.params.loras) {
-        if (const auto list = read_loras(model)) {
-            try {
-                request.params.steps = steps_for_loras(model, *list, *request.params.loras);
-            } catch (const std::invalid_argument& e) {
-                throw BadRequest(e.what());
-            }
-        }
-    }
+    // Always checked, so two distilled LoRAs are refused even when steps is given.
+    const auto distilled_steps = lora_steps(model, request.params.loras);
+    if (distilled_steps && !j.contains("steps") && !model.fixed_steps && !model.steps_from_cli)
+        request.params.steps = *distilled_steps;
 
     std::string ignored;
     for (const auto& item : j.items()) {
@@ -223,7 +236,7 @@ GenerationRequest parse_fields(const json& j, bool edit) {
                   << ignored << "\n";
     }
 
-    if (!model.steps_from_loras && !config::is_supported_steps(model, request.params.steps)) {
+    if (!config::is_supported_steps(model, request.params.steps)) {
         throw BadRequest(std::string("steps for ") + model.id + " must be one of: " +
                          config::supported_steps_text(model));
     }

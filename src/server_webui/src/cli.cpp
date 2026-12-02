@@ -29,9 +29,9 @@ void print_usage(const char* prog_name) {
               << "  -p, --port <port>              Server port (default: 11283)\n"
               << "  -k <true|false>                Save generated images (default: false)\n"
               << "      --seed <int>               Default model seed (Flux1: 0, others: 42)\n"
-              << "      --steps <int>              Default model steps (default: 4; Krea2 and Qwen: 8)\n"
+              << "      --steps <int>              Default model steps (default: 4; Krea2 and Qwen: 8;\n"
+              << "                                 MOSS: its LoRA's steps, 50 without one)\n"
               << "                                 Qwen always uses 8; supplied steps are ignored.\n"
-              << "                                 MOSS takes its steps from the selected LoRAs.\n"
               << "  -h, --help                     Show this help message\n";
 }
 
@@ -100,7 +100,10 @@ int parse_cli(int argc, char* argv[]) {
     if (npu_files_path) model->npu_files_path = *npu_files_path;
     if (seed) model->default_seed = *seed;
     if (model->fixed_steps) model->default_steps = model->fixed_steps;
-    else if (steps && !model->steps_from_loras) model->default_steps = std::stoi(*steps);
+    else if (steps) {
+        model->default_steps = std::stoi(*steps);
+        model->steps_from_cli = true;
+    }
     if (!config::is_supported_steps(*model, model->default_steps)) {
         std::cerr << "--steps for " << model->id << " must be one of: "
                   << config::supported_steps_text(*model) << "\n";

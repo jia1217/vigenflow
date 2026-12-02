@@ -167,27 +167,20 @@ http::message_generator handle_get_models(unsigned version, bool keep_alive) {
         if (model.upscales) {  // square outputs only
             item["supported_sizes"] = json::array({"512x512", "768x768", "1024x1024", "1536x1536", "2048x2048"});
         }
-        if (model.steps_from_loras) {  // steps without a step LoRA; request steps are ignored
-            item["steps_from_loras"] = true;
-            item["base_steps"] = model.default_steps;
-        }
-        item["size_limits"] = {{"min", config::kMinImageSide}, {"max", config::kMaxImageSide},
+        item["size_limits"] = {{"min", model.min_side}, {"max", config::kMaxImageSide},
                                {"multiple", config::kImageSideMultiple}};
         // Read on every listing, so edits to loras.jsonc show after a refresh.
         try {
             if (const auto loras = read_loras(model)) {
                 item["loras"] = json::array();
-                if (model.steps_from_loras) {
-                    std::vector<std::string> enabled;
-                    for (const auto& lora : *loras) if (lora.enabled) enabled.push_back(lora.name);
-                    item["default_steps"] = steps_for_loras(model, *loras, enabled);
-                    item["supported_steps"] = json::array({item["default_steps"]});
-                }
                 for (const auto& lora : *loras) {
                     item["loras"].push_back({{"name", lora.name}, {"enabled", lora.enabled}, {"scale", lora.scale},
                                              {"trigger", lora.trigger}, {"license", lora.license},
                                              {"file", lora.file}, {"status", lora.status}});
-                    if (model.steps_from_loras && lora.steps) item["loras"].back()["steps"] = *lora.steps;
+                    // The UI selects these steps with the LoRA, unless --steps was given.
+                    if (lora.steps) {
+                        item["loras"].back()["steps"] = model.steps_from_cli ? model.default_steps : *lora.steps;
+                    }
                 }
             }
         } catch (const std::exception& e) {

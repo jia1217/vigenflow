@@ -32,11 +32,12 @@ std::optional<std::vector<LoraInfo>> read_loras(const config::ModelConfig& model
             x.scale = e.value("scale", 1.0f);
             x.trigger = e.value("trigger", std::string());
             x.license = e.value("license", std::string());
-            if (e.contains("steps")) {
-                x.steps = e.at("steps").get<int>();
-                if (*x.steps < 1) throw std::runtime_error("\"steps\" of \"" + x.name + "\" must be at least 1");
-            }
             x.enabled = e.value("enabled", false);
+            if (e.contains("steps")) {
+                if (!e["steps"].is_number_integer() || e["steps"].get<long long>() < 1 || e["steps"].get<long long>() > 1000)
+                    throw std::runtime_error("LoRA \"" + x.name + "\": \"steps\" must be a whole number from 1 to 1000");
+                x.steps = e["steps"].get<int>();
+            }
             std::error_code ec;
             x.status = fs::exists(file, ec) ? "ok" : e.value("source", std::string()).empty() ? "missing" : "download";
             if (x.name.empty() || x.name == "none") {
@@ -51,21 +52,6 @@ std::optional<std::vector<LoraInfo>> read_loras(const config::ModelConfig& model
         throw std::runtime_error(path.string() + ": " + e.what());
     }
     return out;
-}
-
-int steps_for_loras(const config::ModelConfig& model, const std::vector<LoraInfo>& list,
-                    const std::vector<std::string>& names) {
-    const LoraInfo* from = nullptr;
-    for (const auto& entry : list) {
-        if (!entry.steps || std::find(names.begin(), names.end(), entry.name) == names.end()) continue;
-        if (from && *from->steps != *entry.steps) {
-            throw std::invalid_argument("LoRAs " + from->name + " (" + std::to_string(*from->steps) + " steps) and " +
-                                        entry.name + " (" + std::to_string(*entry.steps) +
-                                        " steps) cannot be used together; choose one");
-        }
-        from = &entry;
-    }
-    return from ? *from->steps : model.default_steps;
 }
 
 }  // namespace server

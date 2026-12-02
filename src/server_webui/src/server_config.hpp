@@ -40,6 +40,7 @@ struct ModelConfig {
     int default_steps = 4;
     bool writes_png = false;  // worker saves the final PNG itself; the others save a BMP the server converts
     int fixed_steps = 0;  // nonzero: ignore client/CLI steps and always use this schedule
+    int min_side = kMinImageSide;  // smallest side the worker accepts (MOSS: 256)
     std::string worker_exe;
     std::string weights_path;
     std::string npu_files_path;
@@ -59,9 +60,7 @@ struct ModelConfig {
     // several each fitted to 1 MiB pixels and cropped to the 16-px grid). Lets the UI show
     // the tokens the model really uses.
     const char* reference_preparation = "";
-    // The selected LoRAs set the steps ("steps" in loras.jsonc; default_steps without one) and
-    // the worker also takes their guidance, so --steps is never passed and client steps are ignored.
-    bool steps_from_loras = false;
+    bool steps_from_cli = false;  // --steps was given: it also replaces a LoRA's own step count
 };
 
 // Configured at startup, then read-only while serving requests.

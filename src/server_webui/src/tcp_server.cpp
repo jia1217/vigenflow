@@ -78,7 +78,6 @@ void run_server() {
                   << "  Weights Path: " << model.weights_path << "\n"
                   << "  NPU Files Path: " << model.npu_files_path << "\n"
                   << "  Supported steps: "
-                  << (model.steps_from_loras ? "set by the selected LoRAs, else " : "")
                   << config::supported_steps_text(model) << "\n"
                   << "  Sizes: "
                   << (model.edits_image ? std::to_string(config::kImageWidth) + "x" + std::to_string(config::kImageHeight)
