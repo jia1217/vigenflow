@@ -22,7 +22,7 @@ binary = (Path(args[0]) if args else here.parent / 'vigenflow_ubuntu/vgf-serve')
 with tempfile.TemporaryDirectory(prefix='vgf-balanced-test-') as tmp:
     root = Path(tmp)
     folders = ['z_image_turbo', 'flux1_schnell', 'flux2_klein_4B', 'krea2_turbo',
-               'qwen_image_2_1_turbo', 'flux2_klein_4B_edit', 'qwen_image_2_1_turbo_edit']
+               'qwen_image_2_1_turbo', 'moss_image_sft', 'flux2_klein_4B_edit', 'qwen_image_2_1_turbo_edit']
     script = '''#!/usr/bin/env python3
 import json, os, pathlib, sys, time
 from PIL import Image
@@ -53,6 +53,10 @@ print('E2E runtime: 0.02 s')
         target.chmod(0o755)
     (root / 'flux1_schnell/loras.jsonc').write_text(json.dumps({'loras': [
         {'name': 'a', 'file': 'a.safetensors'}, {'name': 'b', 'file': 'b.safetensors'}]}))
+    # MOSS: step-distilled LoRAs carry their own step count; turbo4 is on by default.
+    (root / 'moss_image_sft/loras.jsonc').write_text(json.dumps({'loras': [
+        {'name': 'turbo4', 'file': 't.safetensors', 'steps': 4, 'enabled': True},
+        {'name': 'dmd8', 'file': 'd.safetensors', 'steps': 8}, {'name': 'style', 'file': 's.safetensors'}]}))
     server_dir = root / 'server_test'
     server_dir.mkdir()
     exe = server_dir / 'vgf-serve'
@@ -120,7 +124,11 @@ print('E2E runtime: 0.02 s')
                     time.sleep(0.05)
             else:
                 raise AssertionError('Server did not start')
-            assert len(models) == 7
+            assert len(models) == 8
+            moss = next(m for m in models if m['id'] == 'moss-image-sft')
+            assert moss['default_steps'] == 50 and moss['size_limits']['min'] == 256, moss
+            assert [l.get('steps') for l in moss['loras']] == [4, 8, None], moss['loras']
+            assert all(m['size_limits']['min'] == 16 for m in models if m is not moss)
             assert all('memory_modes' not in m and 'default_mode' not in m for m in models), models
             assert not launches(), 'Startup must not launch or probe any run.exe'
 
@@ -153,6 +161,21 @@ print('E2E runtime: 0.02 s')
                     assert not {'--worker', '--mode', '--help'} & set(launch['args']), (model, launch)
             edit_inputs = [l['args'][l['args'].index('--input_image')+1] for l in launches() if '--input_image' in l['args']]
             assert len(edit_inputs) == 4 and len(set(edit_inputs)) == 4
+
+            # MOSS: a selected distilled LoRA sets the steps unless the request gives them.
+            def moss_steps(**extra):
+                generate(model='moss-image-sft', **extra)
+                args = last_launch_is_one_shot('moss_image_sft')['args']
+                return int(args[args.index('--steps')+1]), args[args.index('--lora')+1]
+            assert moss_steps() == (4, 'turbo4')
+            assert moss_steps(loras=['dmd8']) == (8, 'dmd8')
+            assert moss_steps(loras=['style']) == (50, 'style')
+            assert moss_steps(loras=[]) == (50, 'none')
+            assert moss_steps(loras=['turbo4'], steps=6) == (6, 'turbo4')
+            refused = generate(model='moss-image-sft', loras=['turbo4', 'dmd8'], expected=400)
+            assert 'cannot be combined' in refused['error'], refused
+            refused = generate(model='moss-image-sft', size='240x512', expected=400)
+            assert 'at least 256' in refused['error'], refused
             assert all(not Path(path).exists() for path in edit_inputs), 'Edit uploads must be cleaned up'
 
             status, headers, body = post('/v1/chat/completions', json.dumps({

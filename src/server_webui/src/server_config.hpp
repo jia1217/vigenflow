@@ -37,14 +37,16 @@ struct ModelConfig {
     int default_steps = 4;
     bool writes_png = false;  // worker saves the final PNG itself; the others save a BMP the server converts
     int fixed_steps = 0;  // nonzero: ignore client/CLI steps and always use this schedule
+    int min_side = kMinImageSide;  // smallest side the worker accepts (MOSS: 256)
     std::string worker_exe;
     std::string weights_path;
     std::string npu_files_path;
     bool available = true;  // false: no worker found; omitted from listings, requests return 400
+    bool steps_from_cli = false;  // --steps was given: it also replaces a LoRA's own step count
 };
 
 // Configured at startup, then read-only while serving requests.
-extern std::array<ModelConfig, 7> models;
+extern std::array<ModelConfig, 8> models;
 extern std::string default_model_id;
 extern std::string output_dir;
 extern unsigned short port;

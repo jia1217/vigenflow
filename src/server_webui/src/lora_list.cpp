@@ -32,6 +32,11 @@ std::optional<std::vector<LoraInfo>> read_loras(const config::ModelConfig& model
             x.trigger = e.value("trigger", std::string());
             x.license = e.value("license", std::string());
             x.enabled = e.value("enabled", false);
+            if (e.contains("steps")) {
+                if (!e["steps"].is_number_integer() || e["steps"].get<long long>() < 1 || e["steps"].get<long long>() > 1000)
+                    throw std::runtime_error("LoRA \"" + x.name + "\": \"steps\" must be a whole number from 1 to 1000");
+                x.steps = e["steps"].get<int>();
+            }
             std::error_code ec;
             x.status = fs::exists(file, ec) ? "ok" : e.value("source", std::string()).empty() ? "missing" : "download";
             if (x.name.empty() || x.name == "none") {

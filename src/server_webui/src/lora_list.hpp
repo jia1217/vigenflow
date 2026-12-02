@@ -16,6 +16,8 @@ struct LoraInfo {
     std::string trigger, license;
     bool enabled = false;  // used when a request does not choose LoRAs
     std::string status;    // "ok", "download" (fetched from its source on first use) or "missing"
+    // Set for a step-distilled LoRA (MOSS turbo4, dmd8): its step count. Only one of these can be used at a time.
+    std::optional<int> steps;
 };
 
 // The LoRA list beside the model's run.exe; nullopt when the worker has none.
