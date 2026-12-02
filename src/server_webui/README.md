@@ -50,9 +50,8 @@ must be at least 256 pixels.
   output is square (`size` like `2048x2048`) and is passed as `--upscaling_size`. The server crops the
   picture to multiples of 16 and the worker resizes it.
 
-The Ubuntu SeedVR2 worker is `src/exe_models/seedvr2_3B`. The Windows workers for all three are in
-the Windows release package (`exe_models/flux3_image_klein`, `flux3_image_klein_edit`, `seedvr2_3B`),
-not in `src/exe_models_win`. Without a worker, a model is left out of `/v1/models`.
+Their Windows launchers are in `src/exe_models_win` (host DLLs in `src/lib`). On Ubuntu only SeedVR2
+has a worker (`src/exe_models/seedvr2_3B`). Without a worker, a model is left out of `/v1/models`.
 
 ## Run
 

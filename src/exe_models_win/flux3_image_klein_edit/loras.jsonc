@@ -1,0 +1,63 @@
+// Beta7: FLUX.3 image klein edit LoRAs. Optional styles are off by default; selecting one downloads its missing weights.
+// LoRAs this run.exe can turn on by name. Run from this directory.
+//
+//   ./run.exe --list_loras
+//   ./run.exe --lora consistency -i photo.png -p "Turn this into a watercolor painting"
+//   ./run.exe --lora "/path/to/lora.safetensors" --lora_scale 0.8
+//   ./run.exe --lora none
+//
+// With no --lora, entries whose "enabled" is true are merged. The merge happens in memory
+// while the packed BFP16 weights are read; the files on disk stay as they are.
+// FLUX.3 LoRAs in ComfyUI / original naming and in diffusers naming both work. With reference
+// images the reference (image_cond) blocks take the LoRA too; without, those modules are skipped.
+{
+    // Paste your Civitai API key here. CIVITAI_TOKEN takes precedence when set.
+    "civitai_token": "",
+    "loras": [
+        {
+            "name": "consistency",
+            "file": "../../../../all_model_weights/flux3_image_klein/loras/flux-3-image-klein-consistency.safetensors",
+            "scale": 1.0,
+            "trigger": "",
+            "source": "https://huggingface.co/ausboss/FLUX-3-Image-Klein-Consistency-LoRA/resolve/main/flux-3-image-klein-consistency.safetensors",
+            "license": "flux-kommunity-license",
+            "enabled": false
+        },
+        {
+            "name": "outpaint",
+            "file": "../../../../all_model_weights/flux3_image_klein/loras/flux-3-image-klein-outpaint.safetensors",
+            "scale": 1.5,
+            "trigger": "Outpaint the image: replace the solid gray areas with a seamless continuation of the scene, keeping the existing picture unchanged.",
+            "source": "https://huggingface.co/ausboss/FLUX-3-Image-Klein-Outpaint-LoRA/resolve/main/flux-3-image-klein-outpaint.safetensors",
+            "license": "flux-kommunity-license",
+            "enabled": false
+        },
+        {
+            "name": "true_relight",
+            "file": "../../../../all_model_weights/flux3_image_klein/loras/true_relight.safetensors",
+            "scale": 1.0,
+            "trigger": "Relight <ref_image_0>: ... Keep the subject, framing, composition, and all details unchanged.",
+            "source": "https://huggingface.co/pandacooming/FLUX-3-Image-Klein-TrueRelight-LoRA/resolve/main/pytorch_lora_weights.safetensors",
+            "license": "flux-kommunity-license",
+            "enabled": false
+        },
+        {
+            "name": "angles",
+            "file": "../../../../all_model_weights/flux3_image_klein/loras/angles.safetensors",
+            "scale": 1.0,
+            "trigger": "<mva> right side view, elevated shot",
+            "source": "https://huggingface.co/akhaliq/flux-3-image-klein-angles-lora/resolve/main/pytorch_lora_weights.safetensors",
+            "license": "flux-kommunity-license",
+            "enabled": false
+        },
+        {
+            "name": "monet_oil",
+            "file": "../../../../all_model_weights/flux3_image_klein/loras/mnt_oil_klein3.safetensors",
+            "scale": 1.0,
+            "trigger": "mnt_oil",
+            "source": "https://huggingface.co/pjecuacion/flux3-klein-mnt-oil-monet-lora/resolve/main/mnt_oil_klein3.safetensors",
+            "license": "flux-kommunity-license",
+            "enabled": false
+        }
+    ]
+}
