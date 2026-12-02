@@ -80,9 +80,9 @@ jobs:
             "${{ steps.image.outputs.name }}" \
             bash -lc '
               set -euo pipefail
-              # Workers built from src/models (seven embedded hosts). Other run.exe files under
+              # Workers built from src/models (eight embedded hosts). Other run.exe files under
               # src/exe_models, such as seedvr2_3B, are prebuilt and are not checked here.
-              models="flux1_schnell flux2_klein_4B flux2_klein_4B_edit z_image_turbo krea2_turbo qwen_image_2_1_turbo qwen_image_2_1_turbo_edit"
+              models="flux1_schnell flux2_klein_4B flux2_klein_4B_edit z_image_turbo krea2_turbo qwen_image_2_1_turbo qwen_image_2_1_turbo_edit moss_image_sft"
               for m in $models; do
                 make -C "src/models/$m" clean all
               done
