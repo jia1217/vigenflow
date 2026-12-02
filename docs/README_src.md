@@ -174,8 +174,7 @@ under the NPU bundle root. See [server setup](../src/server_unified/README.md#qw
 
 ## Compile Model Worker Launchers on Windows
 
-Windows uses the same launcher sources for seven models; MOSS-Image-SFT has no
-Windows host library here yet. On Windows they
+Windows uses the same launcher sources for all eight models. On Windows they
 call the host DLL instead of embedding the host runtime. Their prebuilt host
 libraries are in `src/lib` next to the Ubuntu ones:
 `host_<model>.dll` with its import library `host_<model>.lib`, and the runtime
@@ -187,7 +186,7 @@ installed:
 
 ```bat
 cd vigenflow\src\models
-build_windows.bat                    &rem all seven launchers
+build_windows.bat                    &rem all eight launchers
 build_windows.bat flux2_klein_4B     &rem or only some
 ..\exe_models_win\flux2_klein_4B\run.exe --help
 ```
@@ -206,6 +205,10 @@ If the DLL is missing, `run.exe` exits with code 127 and names the folder it
 looked in. The launchers need no DLLs of their own: they use the static C
 runtime.
 
+`src/exe_models_win/moss_image_sft/` also has the Windows package's
+`loras.jsonc`, which turns on the `turbo4` LoRA (4 steps) by default, as in
+the Beta 7 package. Copy it with the launcher.
+
 `check_windows.ps1` checks the result without the NPU: each launcher imports
 only `KERNEL32` and its host DLL, each host DLL exports its entry point, and
 `src/lib` has every DLL they need that is not part of Windows (so a package
@@ -219,8 +222,9 @@ powershell -ExecutionPolicy Bypass -File check_windows.ps1
 
 The host DLLs are built outside the repository from each model's Windows host
 build (for Qwen, the `NPU_qwen_turbo` and `NPU_qwen_image` builds that their
-`README_WINDOWS.md` describes), with the same compiler options as its `run.exe`,
-and export `<model>_host_main`.
+`README_WINDOWS.md` describes; for MOSS-Image-SFT, its `MOSS_RELEASE=ON`
+package build), with the same compiler options as its `run.exe`, and export
+`<model>_host_main`.
 
 ## Optional CMake Build for a Model Launcher
 
