@@ -65,7 +65,7 @@ int parse_side(std::string_view text) {
 }
 
 // "WIDTHxHEIGHT" for generation and editing; "auto" or no size keeps 1024x1024.
-void parse_size(const json& j, const config::ModelConfig&, GenParams& params) {
+void parse_size(const json& j, const config::ModelConfig& model, GenParams& params) {
     if (!j.contains("size") || j["size"] == "auto") return;
     const std::string size = j["size"].is_string() ? j["size"].get<std::string>() : "";
     const auto x = size.find('x');
@@ -75,6 +75,10 @@ void parse_size(const json& j, const config::ModelConfig&, GenParams& params) {
         throw BadRequest("size must be WIDTHxHEIGHT, each side " + std::to_string(config::kMinImageSide) + ".." +
                          std::to_string(config::kMaxImageSide) + " pixels in multiples of " +
                          std::to_string(config::kImageSideMultiple));
+    }
+    if (width < model.min_side || height < model.min_side) {
+        throw BadRequest(std::string(model.id) + " needs each side at least " + std::to_string(model.min_side) +
+                         " pixels");
     }
     params.width = width;
     params.height = height;
@@ -128,6 +132,23 @@ std::optional<std::vector<std::string>> parse_loras(const json& j, const config:
     return names;
 }
 
+// The step count of the selected step-distilled LoRA, if any. Such LoRAs cannot be combined.
+std::optional<int> lora_steps(const config::ModelConfig& model, const std::optional<std::vector<std::string>>& names) {
+    if (!names || names->empty()) return std::nullopt;
+    const auto list = read_loras(model);
+    if (!list) return std::nullopt;
+    const LoraInfo* chosen = nullptr;
+    for (const auto& entry : *list) {
+        if (!entry.steps || std::find(names->begin(), names->end(), entry.name) == names->end()) continue;
+        if (chosen) {
+            throw BadRequest("LoRAs " + chosen->name + " and " + entry.name +
+                             " are both step-distilled and cannot be combined; choose one");
+        }
+        chosen = &entry;
+    }
+    return chosen ? chosen->steps : std::nullopt;
+}
+
 const config::ModelConfig& require_available(const config::ModelConfig& model) {
     if (!model.available) {
         throw BadRequest(std::string(model.id) + " is not served here (worker not built); see GET /v1/models");
@@ -179,6 +200,10 @@ GenerationRequest parse_fields(const json& j, bool edit) {
     if (get_int_field(j, "n", 1) != 1) throw BadRequest("n must be 1");
     parse_size(j, model, request.params);
     request.params.loras = parse_loras(j, model);
+    // Always checked, so two distilled LoRAs are refused even when steps is given.
+    const auto distilled_steps = lora_steps(model, request.params.loras);
+    if (distilled_steps && !j.contains("steps") && !model.fixed_steps && !model.steps_from_cli)
+        request.params.steps = *distilled_steps;
 
     std::string ignored;
     for (const auto& item : j.items()) {

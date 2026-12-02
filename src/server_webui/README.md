@@ -18,6 +18,28 @@ bash build_ubuntu.sh            # -> vigenflow_ubuntu/vgf-serve
 Stripped (`strip`), the result is the same file as `server_running/vgf-serve` in the Beta 4 Ubuntu
 package.
 
+## Build (Windows)
+
+With Visual Studio 2022 and vcpkg (`vcpkg install boost-filesystem libpng nlohmann-json --triplet
+x64-windows`; `VCPKG_ROOT` defaults to `C:\dev\vcpkg`):
+
+```bat
+build_windows.bat               &rem -> vigenflow_win\vgf-serve.exe, libpng16.dll, zlib1.dll
+```
+
+Copy the three files into an extracted Windows package's `server_running\`. Its workers are the
+launchers in `src/exe_models_win` with `src/lib` as `server_running\lib` (see `docs/README_src.md`).
+MSVC allows at most 16380 bytes in one string literal, so `src/web_ui.hpp` keeps the page as adjacent
+raw strings; keep each piece below that size when editing it.
+
+## MOSS-Image-SFT
+
+`moss-image-sft` uses 50 steps (CFG 3) without a LoRA. Its distilled LoRAs set their own step count
+with `"steps"` in the worker's `loras.jsonc` (turbo4: 4, dmd8: 8). A request that selects such a LoRA
+and gives no `steps` uses that count, and the browser UI switches the steps when one is picked.
+Two such LoRAs in one request are refused. `--steps` on the command line overrides them. Each side
+must be at least 256 pixels.
+
 ## Run
 
 `vgf-serve` finds the workers in `exe_models/<model>/` next to itself, the NPU files in

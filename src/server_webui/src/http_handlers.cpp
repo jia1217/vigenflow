@@ -154,7 +154,7 @@ http::message_generator handle_get_models(unsigned version, bool keep_alive) {
                      {"is_default", config::default_model_id == model.id}};
         // All workers accept these output dimensions, including image editing.
         item["supported_sizes"] = config::kSizePresets;
-        item["size_limits"] = {{"min", config::kMinImageSide}, {"max", config::kMaxImageSide},
+        item["size_limits"] = {{"min", model.min_side}, {"max", config::kMaxImageSide},
                                {"multiple", config::kImageSideMultiple}};
         // Read on every listing, so edits to loras.jsonc show after a refresh.
         try {
@@ -164,6 +164,10 @@ http::message_generator handle_get_models(unsigned version, bool keep_alive) {
                     item["loras"].push_back({{"name", lora.name}, {"enabled", lora.enabled}, {"scale", lora.scale},
                                              {"trigger", lora.trigger}, {"license", lora.license},
                                              {"file", lora.file}, {"status", lora.status}});
+                    // The UI selects these steps with the LoRA, unless --steps was given.
+                    if (lora.steps) {
+                        item["loras"].back()["steps"] = model.steps_from_cli ? model.default_steps : *lora.steps;
+                    }
                 }
             }
         } catch (const std::exception& e) {

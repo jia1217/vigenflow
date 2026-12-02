@@ -4,6 +4,8 @@ namespace server {
 
 // Embedded so the browser UI travels with vgf-serve on Ubuntu and Windows.
 // No web server, JavaScript build, or external assets are required.
+// MSVC allows at most 16380 bytes in one string literal, so the page is split into adjacent
+// raw strings ()VGFHTML" R"VGFHTML(); keep each piece below that when editing.
 inline constexpr char kWebUi[] = R"VGFHTML(<!doctype html>
 <html lang="en">
 <head>
@@ -253,7 +255,8 @@ input::file-selector-button {
 
 :root[data-theme=light]{color-scheme:light}
 .header-status{display:flex;gap:8px}
-#theme-toggle{width:42px;min-height:0;padding:2px;border-radius:20px;background:var(--line)}
+)VGFHTML"
+R"VGFHTML(#theme-toggle{width:42px;min-height:0;padding:2px;border-radius:20px;background:var(--line)}
 #theme-toggle::before{content:'☾';display:block;width:16px;height:16px;border-radius:50%;background:var(--ink);color:var(--bg);font:12px/16px sans-serif;transition:transform .18s}
 #theme-toggle[aria-checked=true]{background:var(--accent)}
 #theme-toggle[aria-checked=true]::before{content:"☀";transform:translateX(20px);background:#fff;color:var(--accent)}
@@ -491,7 +494,8 @@ body[data-task="upscale"] #sending-info { display:none; }
           </div>
         </div>
         <div id="comparison-control" class="comparison-control" hidden>
-          <label for="compare-position">Slide to compare</label>
+)VGFHTML"
+R"VGFHTML(          <label for="compare-position">Slide to compare</label>
           <input id="compare-position" type="range" min="0" max="100" value="50" aria-describedby="comparison-help">
           <small id="comparison-help" class="help">Drag the divider or use the arrow keys.</small>
         </div>
@@ -819,7 +823,8 @@ body[data-task="upscale"] #sending-info { display:none; }
       updateSendingSize();
     }
     for (const side of ['width', 'height']) $(side).readOnly = edit && $('source-size').checked;
-    const custom = edit ? ready : $('size').value === 'custom';
+)VGFHTML"
+R"VGFHTML(    const custom = edit ? ready : $('size').value === 'custom';
     $('custom-size').hidden = !custom;
     $('width').disabled = $('height').disabled = !custom;
   }
@@ -833,6 +838,30 @@ body[data-task="upscale"] #sending-info { display:none; }
     }
     if (model.upscales && sides[0] !== sides[1]) throw new Error('Upscaling output is square: use the same width and height.');
     return `${sides[0]}x${sides[1]}`;
+  }
+
+  // A step-distilled LoRA (MOSS turbo4, dmd8) comes with its own step count.
+  function chosenLoras(model) {
+    const names = new Set([...$('lora-list').querySelectorAll('input:checked')].map(box => box.value));
+    return (model.loras || []).filter(lora => names.has(lora.name));
+  }
+
+  function recommendedSteps(model) {
+    const steps = chosenLoras(model).find(lora => lora.steps)?.steps;
+    return model.supported_steps.includes(steps) ? steps : model.default_steps;
+  }
+
+  // Only one distilled LoRA at a time, with its steps. Other LoRAs leave the steps alone.
+  function loraChanged(model, lora, box) {
+    if (!lora.steps) return;
+    if (box.checked) {
+      for (const other of $('lora-list').querySelectorAll('input:checked')) {
+        if (other !== box && model.loras.find(entry => entry.name === other.value)?.steps) other.checked = false;
+      }
+    }
+    const steps = recommendedSteps(model);
+    $('steps').value = String(steps);
+    status(`${box.checked ? `${lora.name} selected` : `${lora.name} off`}. Generation steps set to ${steps}.`);
   }
 
   function fillLoras(model) {
@@ -856,6 +885,7 @@ body[data-task="upscale"] #sending-info { display:none; }
       box.value = lora.name;
       box.checked = lora.enabled && lora.status !== 'missing';
       box.disabled = lora.status === 'missing';
+      box.addEventListener('change', () => loraChanged(model, lora, box));
       name.className = 'lora-name';
       name.textContent = lora.name;
       availability.className = 'badge';
@@ -888,6 +918,7 @@ body[data-task="upscale"] #sending-info { display:none; }
           box.checked = true;
           $('prompt').focus();
           status(`${lora.name} selected.`);
+          loraChanged(model, lora, box);
         });
         info.append(trigger);
         row.append(add);
@@ -897,7 +928,9 @@ body[data-task="upscale"] #sending-info { display:none; }
       summary.textContent = 'Details';
       summary.setAttribute('aria-label', `${lora.name} details`);
       details.append(summary, info);
-      for (const line of [`File: ${lora.file}`, `Strength: ${Number(lora.scale).toFixed(2)}`, `License: ${lora.license || 'Not specified'}`]) {
+      const lines = [`File: ${lora.file}`, `Strength: ${Number(lora.scale).toFixed(2)}`, `License: ${lora.license || 'Not specified'}`];
+      if (lora.steps) lines.unshift(`Steps: ${lora.steps} (choose only one LoRA of this kind)`);
+      for (const line of lines) {
         const small = document.createElement('small');
         small.textContent = line;
         info.append(small);
@@ -920,10 +953,6 @@ body[data-task="upscale"] #sending-info { display:none; }
       ? new Set([...$('lora-list').querySelectorAll('input:checked')].map(box => box.value))
       : new Set();
     const previousSteps = Number($('steps').value);
-    const steps = preserve && model.supported_steps.includes(previousSteps) ? previousSteps : model.default_steps;
-    fillOptions($('steps'), model.supported_steps, steps);
-    $('steps').disabled = model.supported_steps.length < 2;
-    $('steps-help').hidden = model.supported_steps.length > 1;
     fillSizes(model);
     fillLoras(model);
     if (preserve) {
@@ -931,6 +960,11 @@ body[data-task="upscale"] #sending-info { display:none; }
         box.checked = !box.disabled && styles.has(box.value);
       }
     }
+    // After the LoRAs: a distilled one that is on by default sets the steps.
+    const steps = preserve && model.supported_steps.includes(previousSteps) ? previousSteps : recommendedSteps(model);
+    fillOptions($('steps'), model.supported_steps, steps);
+    $('steps').disabled = model.supported_steps.length < 2;
+    $('steps-help').hidden = model.supported_steps.length > 1;
     const count = model.loras?.length || 0;
     $('style-count').textContent = count ? `(${count})` : '';
     if (!preserve) $('seed').value = model.default_seed;
@@ -1119,7 +1153,8 @@ body[data-task="upscale"] #sending-info { display:none; }
       $('preview-hint').textContent = 'Loading the model may take a moment.';
     }
     status(`${words.busy} your image…`);
-    const progress = () => { $('preview-state').textContent = `${words.busy} · ${elapsed().toFixed(0)} s`; };
+)VGFHTML"
+R"VGFHTML(    const progress = () => { $('preview-state').textContent = `${words.busy} · ${elapsed().toFixed(0)} s`; };
     progress();
     const timer = setInterval(progress, 1000);
     let nextUrl = '';
@@ -1463,7 +1498,8 @@ body[data-task="upscale"] #sending-info { display:none; }
     draggedReferenceIndex = null;
     const list = $('reference-list');
     list.querySelector('[data-dragging]')?.removeAttribute('data-dragging');
-    list.querySelector('[data-drop-position]')?.removeAttribute('data-drop-position');
+)VGFHTML"
+R"VGFHTML(    list.querySelector('[data-drop-position]')?.removeAttribute('data-drop-position');
   }
 
   function addReferenceDragHandle(card, heading, index, tag) {
@@ -1802,7 +1838,8 @@ body[data-task="upscale"] #sending-info { display:none; }
   function savePrompts(change) {
     readPrompts();
     if (storageError) {
-      $(presetDialog.open ? 'preset-status' : 'library-status').textContent = storageError;
+)VGFHTML"
+R"VGFHTML(      $(presetDialog.open ? 'preset-status' : 'library-status').textContent = storageError;
       return false;
     }
     try {

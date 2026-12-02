@@ -15,13 +15,17 @@ constexpr const char* kDevWorker = "run.exe";
 #endif
 constexpr const char* kPackagedWorker = "run.exe";
 
-std::array<ModelConfig, 7> models = {{
+std::array<ModelConfig, 8> models = {{
     {"z-image-turbo", "z_image_turbo", "z_image_turbo", "z_image_turbo", {4, 8}, 42},
     {"flux1-schnell", "flux1_schnell", "flux1_schnell", "flux1_schnell", {4}, 0},
     {"flux2-klein-4B", "flux2_klein_4B", "flux2_klein_4B", "flux2_klein_4B/base", {4}, 42},
     // Distilled for 8 steps, so 8 is also its default. Its worker writes PNG whatever the file name.
     {"krea2-turbo", "krea2_turbo", "krea2_turbo", "krea2_turbo", {8}, 42, false, 8, true},
     {"qwen-image-2.1-turbo", "qwen_image_2_1_turbo", "qwen_image_2_1_turbo", "qwen_image_21/base", {8}, 42, false, 8, true, 8},
+    // MOSS-Image-SFT: 50 steps (CFG 3) on its own. Its distilled LoRAs need far fewer (turbo4: 4, 6 or 8 for
+    // larger images; dmd8: 8), so a selected LoRA's "steps" replaces this default. The worker takes the
+    // matching CFG from the same list. Writes the PNG itself; 256 is the smallest side tested.
+    {"moss-image-sft", "moss_image_sft", "moss_image_sft", "moss_image_sft", {4, 6, 8, 25, 50}, 42, false, 50, true, 0, 256},
     // Shares the Flux2 weights; the worker reads base/ and edit/ under its NPU folder.
     {kEditModelId, "flux2_klein_4B_edit", "flux2_klein_4B", "flux2_klein_4B", {4}, 42, true, 4, true},
     // Both Qwen tasks share all five weight stages; each host receives its own bundle root.

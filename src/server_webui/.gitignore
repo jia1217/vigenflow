@@ -1,2 +1,4 @@
 vigenflow_ubuntu/
 __pycache__/
+vigenflow_win/
+build-windows/

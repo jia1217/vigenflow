@@ -1,0 +1,46 @@
+// Beta7: MOSS-Image-SFT. turbo4 (4 steps) is on by default; its file (about 1.2 GB) downloads on first use.
+// LoRAs this run.exe can turn on by name. Run from this directory.
+//
+//   ./run.exe --list_loras
+//   ./run.exe --lora turbo4 -p "your prompt"            (4 steps, CFG 1, set by its entry)
+//   ./run.exe --lora turbo4 --steps 6 -p "your prompt"  (6 steps, still CFG 1)
+//   ./run.exe --lora "/path/to/lora.safetensors" --lora_scale 0.8
+//   ./run.exe --lora none
+//
+// With no --lora, entries whose "enabled" is true are merged. Repeat --lora for several. The merge happens
+// in memory while the weights are read; the files on disk stay as they are. A missing file is downloaded
+// from "source" when it is selected. "file" is relative to this file's folder. "license" is for information.
+// Optional "steps" and "guidance" are the settings a LoRA was made for. They are used when it is selected by
+// name or enabled (not when its file is given with --lora); --steps and --guidance override them one by one.
+// JSON with // comments; no comma after the last item of a list.
+//
+// turbo4 (4 steps) and dmd8 (8 steps) are distillations, not styles, both with CFG 1. Use one, not both. For
+// larger images turbo4's card suggests --steps 6 at about 1536 wide and --steps 8 at 2048x2048.
+// Their changes are far smaller than a BFP16 step, so MOSS merges with stochastic rounding by default
+// (repeatable). FLUX_LORA_ROUNDING=nearest would drop nearly all of them (dmd8 then gave a blurry image).
+{
+    "loras": [
+        {
+            "name": "dmd8",
+            "file": "../../../../all_model_weights/moss_image_sft/loras/moss_image_sft_8step_dmd.safetensors",
+            "scale": 0.7,
+            "steps": 8,
+            "guidance": 1,
+            "trigger": "",
+            "source": "https://huggingface.co/lodestones/MOSS-Image-SFT-8-steps-dmd/resolve/f95df83b5e90ae91ea412434b3f9b7f1c8c6314f/lora_latest.safetensors",
+            "license": "apache-2.0",
+            "enabled": false
+        },
+        {
+            "name": "turbo4",
+            "file": "../../../../all_model_weights/moss_image_sft/loras/moss_image_sft_4step_v2.0.safetensors",
+            "scale": 1.0,
+            "steps": 4,
+            "guidance": 1,
+            "trigger": "",
+            "source": "https://huggingface.co/akhaliq/MOSS-Image-SFT-4-steps/resolve/2ded95c37a029360245926fe72e475e30039bbfb/moss_image_sft_4step_v2.0.safetensors",
+            "license": "apache-2.0",
+            "enabled": true
+        }
+    ]
+}
