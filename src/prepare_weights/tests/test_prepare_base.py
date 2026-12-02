@@ -284,6 +284,53 @@ def main():
             assert (installed / "LICENSE").read_bytes() == (qwen_notices / "LICENSE").read_bytes()
             print("PASS: Qwen source detection, missing/empty notices rejected, existing installation preserved", flush=True)
 
+            # FLUX.3 image klein: the FLUX Kommunity License prompt, and LICENSE and Notice kept like Qwen's.
+            flux3 = dict(id="flux3_image_klein", recipe="flux3_image_klein", source="black-forest-labs/flux-3-image-klein",
+                         packed_repo="fixture/flux3", packed_revision="main", packed_path="", enabled=True)
+            write_config([flux3])
+            f3_source_root = root / "flux3 source"
+            f3_source = f3_source_root / flux3["id"]
+            for stage_name in ("dit", "text_encoder", "vae_decoder"):
+                (f3_source / stage_name).mkdir(parents=True)
+                (f3_source / stage_name / "w_BFP.bin").write_bytes(bytes(range(256)) * 2 + stage_name.encode())
+            (f3_source / "LICENSE").write_text("FLUX Kommunity License fixture", encoding="utf-8")
+            (f3_source / "Notice").write_text("FLUX.3 conversion notice fixture", encoding="utf-8")
+            (f3_source / "prepare_manifest.json").write_text(json.dumps({
+                "id": flux3["id"], "recipe": flux3["recipe"], "recipe_version": 1,
+                "source": flux3["source"], "commit": "d" * 40,
+            }), encoding="utf-8")
+            f3_packed = root / "flux3 packed"
+            run("--pack", "--only", flux3["id"], "--weights_root", f3_source_root,
+                "--pack_dir", f3_packed, "--shard_gb", "0.000001")
+            repos["fixture/flux3"] = {p.name: p.read_bytes() for p in (f3_packed / flux3["id"]).iterdir() if p.is_file()}
+            f3_root = root / "flux3 installed"
+            log = run("--weights_root", f3_root, expected=1)
+            assert "FLUX Kommunity License" in log and "https://bfl.ai/licensing" in log, log
+            assert "https://huggingface.co/fixture/flux3/blob/main/LICENSE" in log, log
+            assert "not accepted" in log and not (f3_root / flux3["id"]).exists(), log
+            run("--weights_root", f3_root, stdin_text="I agree\n")
+            f3_installed = f3_root / flux3["id"]
+            for original in f3_source.rglob("*"):
+                if original.is_file() and original.name != "prepare_manifest.json":
+                    assert original.read_bytes() == (f3_installed / original.relative_to(f3_source)).read_bytes(), original
+            log = run("--weights_root", f3_root)
+            assert "up to date" in log and "type I agree" not in log, log
+            shutil.rmtree(f3_installed)
+            assert "accepted with --accept_license" in run("--weights_root", f3_root, "--accept_license")
+            original_index = repos["fixture/flux3"]["model.safetensors.index.json"]
+            invalid_index = json.loads(original_index)
+            del invalid_index["weight_map"]["Notice"]
+            repos["fixture/flux3"]["model.safetensors.index.json"] = json.dumps(invalid_index).encode()
+            log = run("--weights_root", f3_root, "--force", "--accept_license", expected=1)
+            assert "FLUX.3 image klein packed index must include Notice" in log, log
+            assert (f3_installed / "Notice").is_file()
+            repos["fixture/flux3"]["model.safetensors.index.json"] = original_index
+            (f3_source / "Notice").unlink()
+            log = run("--pack", "--only", flux3["id"], "--weights_root", f3_source_root,
+                      "--pack_dir", root / "invalid pack", expected=1)
+            assert "missing or empty Notice; FLUX.3 image klein" in log, log
+            print("PASS: FLUX.3 license prompt and acceptance, all stages, notices required", flush=True)
+
             # SeedVR2: opt-in, Apache 2.0 (no prompt), LICENSE and Notice required like Qwen's.
             seedvr2 = dict(id="seedvr2", recipe="seedvr2", source="ByteDance-Seed/SeedVR2-3B",
                            packed_repo="fixture/seedvr2", packed_revision="main", packed_path="", enabled=False)
