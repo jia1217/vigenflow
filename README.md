@@ -19,7 +19,8 @@ See the [Beta 7 release notes](https://github.com/jia1217/vigenflow/releases/tag
 
 <table>
   <tr>
-    <td align="center" valign="top"><a href="assets/examples/beta5/qwen-edit-multi-reference.png"><img src="assets/examples/beta5/qwen-edit-multi-reference.png" width="100%" alt="VigenFlow Studio with Qwen Image 2.1 Turbo Edit and three reference images: a cartoon rabbit, a duck in a brown jacket, and a duck wearing sunglasses. The before/after view shows the rabbit wearing the brown jacket and black sunglasses"></a><br><sub><b>Qwen Image 2.1 Turbo Edit · 3 reference images</b><br>1024 × 1024 · 93 s<br>The rabbit from image 1 wears the outfit from image 2 and the sunglasses from image 3.</sub></td>
+    <td width="50%" align="center" valign="top"><a href="assets/examples/beta7/flux2-edit-multi-reference.png"><img src="assets/examples/beta7/flux2-edit-multi-reference.png" width="100%" alt="VigenFlow Studio with FLUX.2-klein-4B Edit and three reference images: a cartoon rabbit, a duck in a brown jacket, and a duck wearing sunglasses. The before/after view shows the rabbit wearing the brown jacket and black sunglasses"></a><br><sub><b>FLUX.2-klein-4B Edit · 3 reference images</b><br>1024 × 1024 · 65 s</sub></td>
+    <td width="50%" align="center" valign="top"><a href="assets/examples/beta7/qwen-edit-multi-reference.png"><img src="assets/examples/beta7/qwen-edit-multi-reference.png" width="100%" alt="VigenFlow Studio with Qwen Image 2.1 Turbo Edit and the same three reference images. The before/after view shows the rabbit wearing the brown jacket and black sunglasses"></a><br><sub><b>Qwen Image 2.1 Turbo Edit · 3 reference images</b><br>1024 × 1024 · 84 s (Beta 6: 93 s)</sub></td>
   </tr>
 </table>
 
