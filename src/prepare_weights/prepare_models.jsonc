@@ -1,8 +1,8 @@
 // The models the prepare tools put under weights_root, one folder per model id:
 //   prepare.exe       downloads the upstream checkpoint ("source") and converts it to the NPU layout
 //   prepare_base.exe  downloads the pre-packed NPU folder ("packed_repo") as is: no conversion;
-//                     the four enabled packed repos are public, so they need no Hugging Face login;
-//                     Krea and Qwen show their model license and ask you to type I agree
+//                     the packed repos are public, so they need no Hugging Face login;
+//                     Krea, Qwen and FLUX.3 show their model license and ask you to type I agree
 //
 // weights_root: where the model folders go, relative to this file. ../../all_model_weights is
 // two levels above prepare/, matching vgf-serve; the server passes each model path to its worker.
@@ -85,6 +85,32 @@
       "recipe": "qwen_image_2_1_turbo",
       "source": "Qwen/Qwen-Image-2.1-Turbo",
       "revision": "main",
+      "enabled": true,
+      "keep_sources": false
+    },
+    // Pre-packed only, shared by FLUX.3 text-to-image and image editing. FLUX Kommunity License
+    // (non-commercial; commercial use of Outputs only for Qualifying Users): prepare_base.exe prints the
+    // license link and downloads only after you type I agree (--accept_license answers for unattended
+    // runs). LICENSE and Notice must be inside the shards and are kept in the model folder.
+    {
+      "id": "flux3_image_klein",
+      "packed_repo": "Kelsey1217/FLUX.3-image-klein-NPU-BFP16",
+      "packed_path": "",
+      "recipe": "flux3_image_klein",
+      "source": "black-forest-labs/flux-3-image-klein",
+      "revision": "09561231f44e41381c461caf53d5452005a60ac9",
+      "enabled": true,
+      "keep_sources": false
+    },
+    // Pre-packed only. Apache License 2.0: LICENSE, LICENSE-Qwen3.5-9B (text encoder) and Notice are
+    // unpacked into the model folder. The LoRAs are not part of it: the worker downloads them on first use.
+    {
+      "id": "moss_image_sft",
+      "packed_repo": "Kelsey1217/MOSS-Image-SFT-NPU-BFP16",
+      "packed_path": "",
+      "recipe": "moss_image_sft",
+      "source": "OpenMOSS-Team/MOSS-Image-SFT",
+      "revision": "f972bd4b4b9e3852133cc5da954d87bc32cd8fb9",
       "enabled": true,
       "keep_sources": false
     },

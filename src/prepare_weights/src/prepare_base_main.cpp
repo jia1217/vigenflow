@@ -47,7 +47,8 @@ void usage() {
                  "  --connections N      parallel connections per shard download (default: 8)\n"
                  "  --force              download even if the folder is up to date or was not made by these tools\n"
                  "  --keep_sources       keep the downloaded shards after unpacking (default: delete them)\n"
-                 "  --accept_license     accept model-specific terms (Krea 2 / Qwen Image 2.1 Turbo) instead of\n"
+                 "  --accept_license     accept model-specific terms (Krea 2 / Qwen Image 2.1 Turbo /\n"
+                 "                       FLUX.3 image klein) instead of\n"
                  "                       typing I agree at the prompt, for unattended runs\n"
                  "  --pack               pack <weights_root>/<id> into <pack_dir>/<packed_path> for uploading\n"
                  "  --pack_dir DIR       default: <weights_root>/../packed_weights\n"
@@ -83,14 +84,20 @@ bool is_qwen_image_turbo(const ModelEntry& m) {
            m.source == "Qwen/Qwen-Image-2.1-Turbo";
 }
 
+bool is_flux3_image_klein(const ModelEntry& m) {
+    return m.id == "flux3_image_klein" || m.recipe == "flux3_image_klein" ||
+           m.source == "black-forest-labs/flux-3-image-klein";
+}
+
 bool is_seedvr2(const ModelEntry& m) {
     return m.id == "seedvr2" || m.recipe == "seedvr2" || m.source == "ByteDance-Seed/SeedVR2-3B";
 }
 
-// Models whose LICENSE and Notice must travel with the weights: Qwen's research license, and SeedVR2's
-// Apache 2.0 (section 4 asks redistributions to keep the license and the NOTICE text).
+// Models whose LICENSE and Notice must travel with the weights: Qwen's research license, the FLUX Kommunity
+// License, and SeedVR2's Apache 2.0 (section 4 asks redistributions to keep the license and the NOTICE text).
 const char* notices_model(const ModelEntry& m) {
     if (is_qwen_image_turbo(m)) return "Qwen";
+    if (is_flux3_image_klein(m)) return "FLUX.3 image klein";
     if (is_seedvr2(m)) return "SeedVR2";
     return nullptr;
 }
@@ -129,6 +136,10 @@ std::string own_license(const ModelEntry& m) {
         return "Qwen RESEARCH LICENSE AGREEMENT (" + packed_url + "LICENSE). "
                "Research/evaluation only; commercial use requires a separate license from "
                "model-business@notice.qwencloud.com. Retain LICENSE and Notice with redistributed weights.";
+    if (is_flux3_image_klein(m))
+        return "FLUX Kommunity License v.1.0 (" + packed_url + "LICENSE) from Black Forest Labs Inc.: "
+               "non-commercial use; commercial use of Outputs only for Qualifying Users (under US$5M annual "
+               "revenue), see https://bfl.ai/licensing. Retain LICENSE and Notice with redistributed weights.";
     if (m.recipe == "krea2_turbo" || m.source.starts_with("krea/"))
         return "Krea 2 Community License Agreement (" + packed_url +
                "LICENSE.pdf) and Krea Acceptable Use Policy (https://www.krea.ai/krea-2-use-policy)";

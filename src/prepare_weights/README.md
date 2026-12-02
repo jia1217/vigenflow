@@ -50,8 +50,8 @@ python tests\test_prepare_base.py vigenflow_win\prepare_base.exe   # Windows
 
 The check runs the real tool against a local fake Hugging Face server (no network, models or login):
 packing, a resumed multi-shard download with parallel byte ranges, a byte-exact unpack, cleanup,
-Unicode paths and packed filenames, config found from the exe's folder, Krea and Qwen license prompts,
-Qwen's five-stage package and notices, SeedVR2's opt-in download without a prompt and its notices,
+Unicode paths and packed filenames, config found from the exe's folder, Krea, Qwen and FLUX.3 license
+prompts, Qwen's five-stage package and notices, FLUX.3's notices, SeedVR2's opt-in download without a prompt and its notices,
 disabled-model selection, rejection of missing notices, and the one-run-per-weights-root lock.
 
 `curl` (8.3 or newer) does the downloads. Paths do not depend on the current directory:
@@ -69,10 +69,17 @@ relative to the current directory as usual.
 | `krea2_turbo` | [Kelsey1217/Krea-2-Turbo-NPU-BFP16](https://huggingface.co/Kelsey1217/Krea-2-Turbo-NPU-BFP16) | 19 GB |
 | `z_image_turbo` | [Kelsey1217/Z-Image-Turbo-NPU-BFP16](https://huggingface.co/Kelsey1217/Z-Image-Turbo-NPU-BFP16) | 12 GB |
 | `qwen_image_2_1_turbo` | [Kelsey1217/Qwen-Image-2.1-Turbo-NPU-BFP16](https://huggingface.co/Kelsey1217/Qwen-Image-2.1-Turbo-NPU-BFP16) | 19.59 GB / 18.24 GiB |
+| `flux3_image_klein` | [Kelsey1217/FLUX.3-image-klein-NPU-BFP16](https://huggingface.co/Kelsey1217/FLUX.3-image-klein-NPU-BFP16) | 11.4 GB |
+| `moss_image_sft` | [Kelsey1217/MOSS-Image-SFT-NPU-BFP16](https://huggingface.co/Kelsey1217/MOSS-Image-SFT-NPU-BFP16) | 16 GB |
 | `seedvr2` (opt-in) | [Kelsey1217/SeedVR2-3B-NPU-BFP16](https://huggingface.co/Kelsey1217/SeedVR2-3B-NPU-BFP16) | 4.72 GB / 4.39 GiB |
 
-All six repositories are public. The first five are enabled by default (Qwen since Beta 4); SeedVR2 is
-opt-in (see below). FLUX.2 text-to-image and image editing share the `flux2_klein_4B` weights.
+All eight repositories are public. The first seven are enabled by default (Qwen since Beta 4, FLUX.3 and
+MOSS-Image-SFT since Beta 7); SeedVR2 is opt-in (see below). FLUX.2 text-to-image and image editing share
+the `flux2_klein_4B` weights, and FLUX.3 text-to-image and image editing the `flux3_image_klein` weights.
+
+FLUX.3 image klein's weights are under the FLUX Kommunity License: `prepare_base.exe` prints its link and
+waits for `I agree` (or `--accept_license`), and keeps `LICENSE` and `Notice` in the model folder.
+MOSS-Image-SFT is Apache 2.0, with no prompt; its LoRAs are not in the package and download on first use.
 
 The Krea 2 Turbo weights are under the Krea 2 Community License (not Apache 2.0), so before downloading
 them `prepare_base.exe` prints the license and use-policy links and waits for you to type `I agree`:
