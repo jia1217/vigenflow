@@ -19,6 +19,8 @@ namespace server {
 
 namespace {
 
+bool parse_bool_field(const json& value, const char* key);
+
 bool is_blank(const std::string& body) {
     return body.find_first_not_of(" \t\r\n") == std::string::npos;
 }
@@ -165,27 +167,54 @@ GenerationRequest parse_fields(const json& j, bool edit) {
         if (request.params.prompt.size() > 16 * 1024) {
             throw BadRequest("prompt must be at most 16384 UTF-8 bytes");
         }
-    } else if (edit) {
+    } else if (edit && !model.upscales) {
         throw BadRequest("prompt is required for image edits");
+    }
+    if (model.upscales) request.params.prompt.clear();  // the upscaler has no prompt
+
+    if (j.contains("resize_references")) {
+        const bool resize = parse_bool_field(j["resize_references"], "resize_references");
+        // The Beta 5 Qwen edit worker has no resize option: references must fit before upload.
+        if (resize) {
+            throw BadRequest(std::string(model.id) + " does not resize reference images; resize them before uploading");
+        }
+        request.params.resize_references = resize;
     }
 
     request.params.seed = get_int_field(j, "seed", request.params.seed);
     // Qwen has a fixed eight-step schedule; even a malformed client steps value is ignored.
-    request.params.steps = model.fixed_steps ? model.fixed_steps : get_int_field(j, "steps", request.params.steps);
+    // MOSS takes its steps from the selected LoRAs (below).
+    if (!model.steps_from_loras) {
+        request.params.steps = model.fixed_steps ? model.fixed_steps : get_int_field(j, "steps", request.params.steps);
+    }
     if (j.contains("response_format")) {
         if (!j["response_format"].is_string()) throw BadRequest("response_format must be a string");
         request.response_format = j["response_format"].get<std::string>();
     }
     if (get_int_field(j, "n", 1) != 1) throw BadRequest("n must be 1");
     parse_size(j, model, request.params);
+    if (model.upscales && request.params.width != request.params.height) {
+        throw BadRequest(std::string(model.id) + " upscales to a square: size must be NxN, " +
+                         std::to_string(config::kMinImageSide) + ".." + std::to_string(config::kMaxImageSide) +
+                         " in multiples of " + std::to_string(config::kImageSideMultiple));
+    }
     request.params.loras = parse_loras(j, model);
+    if (model.steps_from_loras && request.params.loras) {
+        if (const auto list = read_loras(model)) {
+            try {
+                request.params.steps = steps_for_loras(model, *list, *request.params.loras);
+            } catch (const std::invalid_argument& e) {
+                throw BadRequest(e.what());
+            }
+        }
+    }
 
     std::string ignored;
     for (const auto& item : j.items()) {
         if (item.key() != "seed" && item.key() != "steps" &&
             item.key() != "response_format" && item.key() != "prompt" &&
             item.key() != "model" && item.key() != "n" && item.key() != "size" &&
-            item.key() != "loras") {
+            item.key() != "loras" && item.key() != "resize_references") {
             ignored += (ignored.empty() ? "" : ", ") + item.key();
         }
     }
@@ -194,7 +223,7 @@ GenerationRequest parse_fields(const json& j, bool edit) {
                   << ignored << "\n";
     }
 
-    if (!config::is_supported_steps(model, request.params.steps)) {
+    if (!model.steps_from_loras && !config::is_supported_steps(model, request.params.steps)) {
         throw BadRequest(std::string("steps for ") + model.id + " must be one of: " +
                          config::supported_steps_text(model));
     }
@@ -272,6 +301,41 @@ std::vector<FormPart> parse_multipart(const std::string& content_type, const std
     }
 }
 
+bool parse_bool_field(const json& value, const char* key) {
+    if (value.is_boolean()) return value.get<bool>();
+    if (value.is_number_integer()) {
+        const int number = value.get<int>();
+        if (number == 0 || number == 1) return number == 1;
+    }
+    if (value.is_string()) {
+        const std::string text = to_lower(value.get<std::string>());
+        if (text == "true" || text == "1" || text == "on" || text == "yes") return true;
+        if (text == "false" || text == "0" || text == "off" || text == "no" || text.empty()) return false;
+    }
+    throw BadRequest(std::string(key) + " must be true or false");
+}
+
+// Keep every reference the worker can accept. One-image editors still use the first.
+void attach_images(GenerationRequest& request, std::vector<std::string> images) {
+    const int limit = std::max(1, request.params.model->max_references);
+    if (images.empty()) throw BadRequest("image edits need an input image");
+    for (const auto& image : images) {
+        if (image.empty()) throw BadRequest("input image is empty");
+    }
+    if (static_cast<int>(images.size()) > limit) {
+        if (request.params.model->native_references) {
+            throw BadRequest(std::string(request.params.model->id) + " accepts 1 to " +
+                             std::to_string(limit) + " reference images");
+        }
+        std::cout << "[INFO] Received " << images.size() << " input images; editing the first\n";
+        images.resize(1);
+    } else if (images.size() > 1) {
+        std::cout << "[INFO] Received " << images.size() << " reference images, in this order\n";
+    }
+    request.image = images.front();
+    request.images = std::move(images);
+}
+
 // Multipart fields arrive as text; convert the integer ones for parse_fields.
 json form_value(const std::string& key, const std::string& value) {
     if (key != "n" && key != "seed" && key != "steps") return value;
@@ -318,13 +382,13 @@ GenerationRequest parse_generation_request(const std::string& body) {
 
 GenerationRequest parse_edit_request(const std::string& content_type, const std::string& body) {
     json fields = json::object();
-    std::string image;
-    int image_count = 0;
-    if (to_lower(content_type).rfind("multipart/form-data", 0) == 0) {
+    std::vector<std::string> images;
+    json image_value;
+    const bool multipart = to_lower(content_type).rfind("multipart/form-data", 0) == 0;
+    if (multipart) {
         for (auto& part : parse_multipart(content_type, body)) {
             if (part.name == "image" || part.name == "image[]") {
-                // Open WebUI lists the newest image first; the NPU pipeline takes one.
-                if (image_count++ == 0) image = std::move(part.data);
+                images.push_back(std::move(part.data));
             } else if (!part.name.empty()) {
                 // Resolve the model after reading the whole form, including fields after steps.
                 fields[part.name] = part.name == "steps" ? json(part.data) : form_value(part.name, part.data);
@@ -336,28 +400,42 @@ GenerationRequest parse_edit_request(const std::string& content_type, const std:
     } else {
         fields = parse_json_object(body);
         if (fields.contains("image")) {
-            json value = fields["image"];
-            if (value.is_array() && !value.empty()) {
-                image_count = static_cast<int>(value.size());
-                value = value[0];
-            } else {
-                image_count = 1;
-            }
-            if (!value.is_string()) throw BadRequest("image must be a base64 string or data URL");
-            image = decode_image_data(value.get<std::string>());
+            image_value = std::move(fields["image"]);
             fields.erase("image");
         }
     }
-    if (image_count == 0) throw BadRequest("image edits need an input image");
-    if (image_count > 1) {
-        std::cout << "[INFO] Received " << image_count << " input images; editing the first\n";
+
+    GenerationRequest request = parse_fields(fields, true);
+    if (!multipart) {
+        const int limit = std::max(1, request.params.model->max_references);
+        if (image_value.is_array()) {
+            if (image_value.empty()) throw BadRequest("image edits need an input image");
+            if (static_cast<int>(image_value.size()) > limit && request.params.model->native_references) {
+                throw BadRequest(std::string(request.params.model->id) + " accepts 1 to " +
+                                 std::to_string(limit) + " reference images");
+            }
+            if (!request.params.model->native_references && image_value.size() > 1) {
+                std::cout << "[INFO] Received " << image_value.size() << " input images; editing the first\n";
+            }
+            const std::size_t keep = request.params.model->native_references ? image_value.size() : 1;
+            for (std::size_t i = 0; i < keep; ++i) {
+                if (!image_value[i].is_string()) throw BadRequest("image must be a base64 string or data URL");
+                images.push_back(decode_image_data(image_value[i].get<std::string>()));
+            }
+        } else if (image_value.is_string()) {
+            images.push_back(decode_image_data(image_value.get<std::string>()));
+        } else if (!image_value.is_null()) {
+            throw BadRequest("image must be a base64 string or data URL");
+        }
     }
-    return parse_edit_request(fields, std::move(image));
+    attach_images(request, std::move(images));
+    return request;
 }
 
 GenerationRequest parse_edit_request(const json& body, std::string image) {
     if (image.empty()) throw BadRequest("input image is empty");
     GenerationRequest request = parse_fields(body, true);
+    request.images.push_back(image);
     request.image = std::move(image);
     return request;
 }

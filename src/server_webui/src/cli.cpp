@@ -10,15 +10,18 @@ namespace server {
 
 void print_usage(const char* prog_name) {
     std::cout << "Usage: " << prog_name << " [edit] [options]\n\n"
-              << "Serves five text-to-image workers through POST /v1/images/generations and\n"
-              << "Flux2 and Qwen image-edit workers through POST /v1/images/edits.\n"
+              << "Serves seven text-to-image workers through POST /v1/images/generations and\n"
+              << "FLUX.2, FLUX.3 and Qwen image-edit workers and the SeedVR2 upscaler through POST /v1/images/edits.\n"
               << "Open http://127.0.0.1:11283/ for the built-in browser UI (or your --port).\n"
               << "`edit` is short for --model " << config::kEditModelId << ".\n\n"
               << "Options:\n"
               << "  -m, --model <id>               Default model (default: z-image-turbo)\n"
               << "                                 IDs: z-image-turbo, flux1-schnell, flux2-klein-4B,\n"
               << "                                 krea2-turbo, qwen-image-2.1-turbo,\n"
-              << "                                 " << config::kEditModelId << ", qwen-image-2.1-turbo-edit\n"
+              << "                                 " << config::kEditModelId << ", qwen-image-2.1-turbo-edit,\n"
+              << "                                 flux3-image-klein, flux3-image-klein-edit,\n"
+              << "                                 moss-image-sft,\n"
+              << "                                 seedvr2-3B (upscaler)\n"
               << "  -e, --exe-path <path>          Override the default model worker\n"
               << "  -w, --weights-path <path>      Override the default model weights directory\n"
               << "  -n, --npu-files-path <path>    Override the default model NPU files directory\n"
@@ -28,6 +31,7 @@ void print_usage(const char* prog_name) {
               << "      --seed <int>               Default model seed (Flux1: 0, others: 42)\n"
               << "      --steps <int>              Default model steps (default: 4; Krea2 and Qwen: 8)\n"
               << "                                 Qwen always uses 8; supplied steps are ignored.\n"
+              << "                                 MOSS takes its steps from the selected LoRAs.\n"
               << "  -h, --help                     Show this help message\n";
 }
 
@@ -96,7 +100,7 @@ int parse_cli(int argc, char* argv[]) {
     if (npu_files_path) model->npu_files_path = *npu_files_path;
     if (seed) model->default_seed = *seed;
     if (model->fixed_steps) model->default_steps = model->fixed_steps;
-    else if (steps) model->default_steps = std::stoi(*steps);
+    else if (steps && !model->steps_from_loras) model->default_steps = std::stoi(*steps);
     if (!config::is_supported_steps(*model, model->default_steps)) {
         std::cerr << "--steps for " << model->id << " must be one of: "
                   << config::supported_steps_text(*model) << "\n";

@@ -5,13 +5,15 @@
 #include <nlohmann/json_fwd.hpp>
 #include <stdexcept>
 #include <string>
+#include <vector>
 
 namespace server {
 
 struct GenerationRequest {
     GenParams params;
     std::string response_format = "b64_json";  // or "url"
-    std::string image;  // Edit requests: encoded input image bytes.
+    std::string image;  // Edit requests: first encoded input image.
+    std::vector<std::string> images;  // Edit requests: every encoded input, in order.
 };
 
 // Thrown for request bodies the server should answer with 400 Bad Request.

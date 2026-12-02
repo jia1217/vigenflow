@@ -21,8 +21,10 @@
 #include <atomic>
 #include <chrono>
 #include <cmath>
+#include <cstdlib>
 #include <cstdint>
 #include <filesystem>
+#include <fstream>
 #include <iostream>
 #include <memory>
 #include <stdexcept>
@@ -102,6 +104,33 @@ std::vector<std::uint8_t> center_crop_resize(const std::uint8_t* rgb, int width,
     return out;
 }
 
+std::string make_temp_path(const char* extension) {
+    static std::atomic<unsigned long long> counter{0};
+    const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(
+                        std::chrono::system_clock::now().time_since_epoch())
+                        .count();
+    return (fs::temp_directory_path() /
+            ("vgf-edit-input-" + std::to_string(ms) + "_" + std::to_string(++counter) + extension))
+        .string();
+}
+
+void write_bytes(const std::string& path, const std::string& bytes) {
+    std::ofstream out(path, std::ios::binary);
+    if (!out.write(bytes.data(), static_cast<std::streamsize>(bytes.size()))) {
+        throw std::runtime_error("failed to write input image: " + path);
+    }
+}
+
+bool is_png(const std::string& encoded) {
+    return encoded.size() >= 8 && static_cast<unsigned char>(encoded[0]) == 0x89 && encoded[1] == 'P' &&
+           encoded[2] == 'N' && encoded[3] == 'G';
+}
+
+bool is_jpeg(const std::string& encoded) {
+    return encoded.size() >= 3 && static_cast<unsigned char>(encoded[0]) == 0xFF &&
+           static_cast<unsigned char>(encoded[1]) == 0xD8 && static_cast<unsigned char>(encoded[2]) == 0xFF;
+}
+
 void write_png(const std::string& path, const std::vector<std::uint8_t>& rgb, int width, int height) {
     png_image image{};
     image.version = PNG_IMAGE_VERSION;
@@ -141,12 +170,7 @@ WorkerInputImage::WorkerInputImage(const std::string& encoded, int out_width, in
 
     const auto resized = center_crop_resize(rgb.get(), width, height, out_width, out_height);
 
-    static std::atomic<unsigned long long> counter{0};
-    const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(
-                        std::chrono::system_clock::now().time_since_epoch()).count();
-    path_ = (fs::temp_directory_path() /
-             ("vgf-edit-input-" + std::to_string(ms) + "_" + std::to_string(++counter) + ".png"))
-                .string();
+    path_ = make_temp_path(".png");
     try {
         write_png(path_, resized, out_width, out_height);
     } catch (...) {
@@ -161,7 +185,70 @@ WorkerInputImage::WorkerInputImage(const std::string& encoded, int out_width, in
     std::cout << "\n";
 }
 
+WorkerInputImage::WorkerInputImage(const std::string& encoded, OriginalReference) {
+    const auto* bytes = reinterpret_cast<const stbi_uc*>(encoded.data());
+    const int length = static_cast<int>(std::min<std::size_t>(encoded.size(), INT32_MAX));
+    int width = 0, height = 0, channels = 0;
+    if (!stbi_info_from_memory(bytes, length, &width, &height, &channels)) {
+        throw BadRequest("input image must be a PNG, JPEG, BMP or GIF file");
+    }
+    // stbi_info reports a top-down BMP's height as negative; stbi_load does not.
+    height = std::abs(height);
+    // The Qwen worker's resize path accepts this source budget and then downsizes.
+    if (width > 32768 || height > 32768 ||
+        static_cast<long long>(width) * height > 64LL * 1024 * 1024) {
+        throw BadRequest("input image must be at most 32768 pixels on a side and 64 megapixels");
+    }
+    // The edit worker reads each reference at its original size: every side 16 to 2048 pixels.
+    if (width < config::kMinImageSide || height < config::kMinImageSide ||
+        width > config::kMaxImageSide || height > config::kMaxImageSide) {
+        throw BadRequest("reference image is " + std::to_string(width) + "x" + std::to_string(height) +
+                         "; each side must be " + std::to_string(config::kMinImageSide) + " to " +
+                         std::to_string(config::kMaxImageSide) + " pixels. Resize it before uploading");
+    }
+    width_ = width;
+    height_ = height;
+    // The worker reads 8-bit PNG and RGB/grayscale JPEG: a 16-bit PNG is saved as an 8-bit PNG below.
+    const bool png = is_png(encoded) && !(encoded.size() > 24 && static_cast<unsigned char>(encoded[24]) == 16);
+    const bool jpeg = is_jpeg(encoded);
+    path_ = make_temp_path(jpeg && !png ? ".jpg" : ".png");
+    try {
+        if (png || jpeg) {
+            write_bytes(path_, encoded);
+        } else {
+            std::unique_ptr<stbi_uc, void (*)(void*)> rgb(
+                stbi_load_from_memory(bytes, length, &width, &height, &channels, 3), stbi_image_free);
+            if (!rgb) throw BadRequest(std::string("cannot decode input image: ") + stbi_failure_reason());
+            write_png(path_, std::vector<std::uint8_t>(rgb.get(), rgb.get() + static_cast<std::size_t>(width) * height * 3),
+                      width, height);
+        }
+    } catch (...) {
+        std::error_code ec;
+        fs::remove(path_, ec);
+        throw;
+    }
+    std::cout << "[INFO] Reference image: " << width << "x" << height
+              << (png || jpeg ? " (original file)\n" : " (saved as PNG at the original size)\n");
+}
+
+WorkerInputImage::WorkerInputImage(WorkerInputImage&& other) noexcept
+    : path_(std::move(other.path_)), width_(other.width_), height_(other.height_) {
+    other.path_.clear();
+}
+
+WorkerInputImage& WorkerInputImage::operator=(WorkerInputImage&& other) noexcept {
+    if (this != &other) {
+        std::error_code ec;
+        if (!path_.empty()) fs::remove(path_, ec);
+        path_ = std::move(other.path_);
+        width_ = other.width_; height_ = other.height_;
+        other.path_.clear();
+    }
+    return *this;
+}
+
 WorkerInputImage::~WorkerInputImage() {
+    if (path_.empty()) return;
     std::error_code ec;
     fs::remove(path_, ec);
 }

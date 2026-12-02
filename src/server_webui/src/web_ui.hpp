@@ -860,6 +860,7 @@ body[data-task="upscale"] #sending-info { display:none; }
       name.textContent = lora.name;
       availability.className = 'badge';
       availability.textContent = files[lora.status] || lora.status;
+      box.addEventListener('change', updateLoraSteps);
       label.title = availability.textContent;
       box.setAttribute('aria-label', `${lora.name}: ${availability.textContent}`);
       label.append(box, name);
@@ -886,6 +887,7 @@ body[data-task="upscale"] #sending-info { display:none; }
             prompt.setRangeText((text.trim() ? ', ' : '') + missing.join(', '), text.length, text.length);
           }
           box.checked = true;
+          updateLoraSteps();
           $('prompt').focus();
           status(`${lora.name} selected.`);
         });
@@ -913,6 +915,22 @@ body[data-task="upscale"] #sending-info { display:none; }
     }
   }
 
+  // Models with steps_from_loras (MOSS): the selected LoRAs set the steps; the server does the same.
+  // Returns false when two of them need different steps.
+  function updateLoraSteps() {
+    const model = selectedModel();
+    if (!model?.steps_from_loras) return true;
+    const checked = new Set([...$('lora-list').querySelectorAll('input:checked')].map(box => box.value));
+    const counts = [...new Set((model.loras || []).filter(lora => lora.steps && checked.has(lora.name)).map(lora => lora.steps))];
+    const steps = counts.length ? counts[0] : model.base_steps;
+    fillOptions($('steps'), [steps], steps);
+    $('steps-help').hidden = false;
+    $('steps-help').textContent = counts.length > 1
+      ? 'These styles need different step counts. Choose one.'
+      : counts.length ? 'Set by the selected style.' : 'No step style selected: much slower.';
+    return counts.length < 2;
+  }
+
   function updateModel(preserve = false) {
     const model = selectedModel();
     if (!model) return;
@@ -924,6 +942,7 @@ body[data-task="upscale"] #sending-info { display:none; }
     fillOptions($('steps'), model.supported_steps, steps);
     $('steps').disabled = model.supported_steps.length < 2;
     $('steps-help').hidden = model.supported_steps.length > 1;
+    $('steps-help').textContent = 'Fixed for this model.';
     fillSizes(model);
     fillLoras(model);
     if (preserve) {
@@ -931,6 +950,7 @@ body[data-task="upscale"] #sending-info { display:none; }
         box.checked = !box.disabled && styles.has(box.value);
       }
     }
+    updateLoraSteps();
     const count = model.loras?.length || 0;
     $('style-count').textContent = count ? `(${count})` : '';
     if (!preserve) $('seed').value = model.default_seed;
@@ -1085,6 +1105,10 @@ body[data-task="upscale"] #sending-info { display:none; }
       status('Prompt must be 1–16384 bytes, without NUL.', true);
       return;
     }
+    if (!updateLoraSteps()) {
+      status('The selected styles need different step counts. Choose one.', true);
+      return;
+    }
     let size;
     try { size = chosenSize(model); }
     catch (error) { status(error.message, true); return; }
@@ -1094,6 +1118,7 @@ body[data-task="upscale"] #sending-info { display:none; }
       steps: Number($('steps').value), seed: Number($('seed').value)
     };
     if (!needsPrompt) { delete params.prompt; delete params.steps; }
+    if (model.steps_from_loras) delete params.steps;
     if (model.loras) params.loras = [...$('lora-list').querySelectorAll('input:checked')].map(box => box.value);
     let body;
     let editInput = null;
@@ -1587,8 +1612,7 @@ body[data-task="upscale"] #sending-info { display:none; }
     return plan.reduce((sum, image) => sum + referenceTokens(image), 0);
   }
 
-  // The FLUX.3 worker's own reference preparation (the official FLUX.3 rule, sides capped at
-  // 2048): the size it encodes.
+  // The FLUX.3 worker's own preparation (flux3_reference.hpp): the size it encodes.
   function flux3Prepared(width, height, multi) {
     const maxSide = 2048, grid = 16;
     if (multi) {
@@ -1622,6 +1646,7 @@ body[data-task="upscale"] #sending-info { display:none; }
     }
   }
 
+  // Tokens the model uses for each planned reference.
   // The size the model encodes for each planned reference (null: the size that is sent).
   function modelSizes(plan) {
     if (workerPreparation() !== 'flux3') return plan.map(() => null);

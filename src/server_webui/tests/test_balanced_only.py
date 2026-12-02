@@ -22,7 +22,7 @@ binary = (Path(args[0]) if args else here.parent / 'vigenflow_ubuntu/vgf-serve')
 with tempfile.TemporaryDirectory(prefix='vgf-balanced-test-') as tmp:
     root = Path(tmp)
     folders = ['z_image_turbo', 'flux1_schnell', 'flux2_klein_4B', 'krea2_turbo',
-               'qwen_image_2_1_turbo', 'flux2_klein_4B_edit', 'qwen_image_2_1_turbo_edit']
+               'qwen_image_2_1_turbo', 'flux2_klein_4B_edit', 'qwen_image_2_1_turbo_edit', 'moss_image_sft']
     script = '''#!/usr/bin/env python3
 import json, os, pathlib, sys, time
 from PIL import Image
@@ -37,7 +37,7 @@ seed = int(args[args.index('--seed')+1])
 if '--input_image' in args:
     image = Image.open(args[args.index('--input_image')+1])
     image.load()
-    assert image.size == (256, 256)
+    assert image.size == (320, 192)  # both editors get the uploaded image as it is
 if seed == -1:
     out.write_bytes(b'partial')
     sys.exit(7)
@@ -53,6 +53,10 @@ print('E2E runtime: 0.02 s')
         target.chmod(0o755)
     (root / 'flux1_schnell/loras.jsonc').write_text(json.dumps({'loras': [
         {'name': 'a', 'file': 'a.safetensors'}, {'name': 'b', 'file': 'b.safetensors'}]}))
+    # MOSS takes its steps from the selected LoRA and is never passed --steps.
+    (root / 'moss_image_sft/loras.jsonc').write_text(json.dumps({'loras': [
+        {'name': 'turbo4', 'file': 't.safetensors', 'steps': 4, 'enabled': True},
+        {'name': 'dmd8', 'file': 'd.safetensors', 'steps': 8}]}))
     server_dir = root / 'server_test'
     server_dir.mkdir()
     exe = server_dir / 'vgf-serve'
@@ -120,7 +124,9 @@ print('E2E runtime: 0.02 s')
                     time.sleep(0.05)
             else:
                 raise AssertionError('Server did not start')
-            assert len(models) == 7
+            assert len(models) == 8
+            moss = next(m for m in models if m['id'] == 'moss-image-sft')
+            assert moss['steps_from_loras'] and moss['default_steps'] == 4 and moss['base_steps'] == 50, moss
             assert all('memory_modes' not in m and 'default_mode' not in m for m in models), models
             assert not launches(), 'Startup must not launch or probe any run.exe'
 
@@ -138,6 +144,10 @@ print('E2E runtime: 0.02 s')
             assert launch['args'][launch['args'].index('--lora')+1] == 'a'
             generate(loras=[]); launch = last_launch_is_one_shot()
             assert launch['args'][launch['args'].index('--lora')+1] == 'none'
+
+            generate(model='moss-image-sft', steps=30); launch = last_launch_is_one_shot('moss_image_sft')
+            assert '--steps' not in launch['args'] and launch['args'][launch['args'].index('--lora')+1] == 'turbo4', launch
+            generate(model='moss-image-sft', loras=['turbo4', 'dmd8'], expected=400)
 
             generate(seed=-1, expected=500)
             assert not list((root / 'images').iterdir()), 'Failed image must be removed'
