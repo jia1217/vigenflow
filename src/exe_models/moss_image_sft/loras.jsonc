@@ -1,0 +1,53 @@
+// MOSS-Image-SFT: LoRA list for this package's generation worker.
+// API model: moss-image-sft
+// Edit this file, then click Refresh in the browser to reload the list.
+//
+// turbo4 is on by default: 4 steps, CFG 1. dmd8 uses 8 steps, CFG 1. Use one, not both.
+// Without either, MOSS uses 50 steps and CFG 3, which is much slower.
+// The browser and API always take the steps from the selected LoRAs.
+//
+// From this directory, inspect the list without loading or downloading weights:
+//   ./run.exe --list_loras
+// Add these options to a generation command:
+//   --lora dmd8         select a configured name; repeat --lora for several
+//   --lora none         disable all LoRAs for this request
+//   --lora_scale 0.8    override the scales of every LoRA selected for the request
+// With no --lora option, the CLI uses entries whose "enabled" is true.
+//
+// "file" is relative to this configuration file's directory. The folder is:
+//   ../../../../all_model_weights/moss_image_sft/loras/
+// A missing file is downloaded from "source" when selected for generation (about 1.2 GB each).
+// "steps" and "guidance" (both optional) are the settings a LoRA was made for. They are used when
+// it is selected by name or enabled. On the command line, --steps and --guidance override them.
+// "trigger" contains optional prompt words; "scale" is the configured merge strength.
+// The "license" field records supplied metadata and is not checked by the worker.
+// Civitai authentication: CIVITAI_TOKEN in the environment takes precedence over
+// this file's "civitai_token". Keep credentials private when sharing the package.
+// JSON with // comments is accepted; trailing commas are not.
+{
+  "civitai_token": "",
+  "loras": [
+    {
+      "name": "turbo4",
+      "file": "../../../../all_model_weights/moss_image_sft/loras/moss_image_sft_4step_v2.0.safetensors",
+      "scale": 1.0,
+      "steps": 4,
+      "guidance": 1,
+      "trigger": "",
+      "source": "https://huggingface.co/akhaliq/MOSS-Image-SFT-4-steps/resolve/2ded95c37a029360245926fe72e475e30039bbfb/moss_image_sft_4step_v2.0.safetensors",
+      "license": "apache-2.0",
+      "enabled": true
+    },
+    {
+      "name": "dmd8",
+      "file": "../../../../all_model_weights/moss_image_sft/loras/moss_image_sft_8step_dmd.safetensors",
+      "scale": 0.7,
+      "steps": 8,
+      "guidance": 1,
+      "trigger": "",
+      "source": "https://huggingface.co/lodestones/MOSS-Image-SFT-8-steps-dmd/resolve/f95df83b5e90ae91ea412434b3f9b7f1c8c6314f/lora_latest.safetensors",
+      "license": "apache-2.0",
+      "enabled": false
+    }
+  ]
+}

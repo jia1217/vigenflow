@@ -117,6 +117,7 @@ src/lib/libhost_z_image_turbo.so
 src/lib/libhost_krea2_turbo.so
 src/lib/libhost_qwen_image_2_1_turbo.so
 src/lib/libhost_qwen_image_2_1_turbo_edit.so
+src/lib/libhost_moss_image_sft.so
 ```
 
 Build the workers you need:
@@ -131,6 +132,7 @@ make -C src/models/z_image_turbo check
 make -C src/models/krea2_turbo check
 make -C src/models/qwen_image_2_1_turbo check
 make -C src/models/qwen_image_2_1_turbo_edit check
+make -C src/models/moss_image_sft check
 ```
 
 The generated binaries are written under `src/exe_models`, for example:
@@ -143,9 +145,10 @@ src/exe_models/z_image_turbo/run.exe
 src/exe_models/krea2_turbo/run.exe
 src/exe_models/qwen_image_2_1_turbo/run.exe
 src/exe_models/qwen_image_2_1_turbo_edit/run.exe
+src/exe_models/moss_image_sft/run.exe
 ```
 
-Check all seven executables in isolated folders containing no host libraries:
+Check all eight executables in isolated folders containing no host libraries:
 
 ```bash
 python3 src/models/check_ubuntu.py
@@ -171,7 +174,8 @@ under the NPU bundle root. See [server setup](../src/server_unified/README.md#qw
 
 ## Compile Model Worker Launchers on Windows
 
-Windows uses the same launcher sources for all seven models; on Windows they
+Windows uses the same launcher sources for seven models; MOSS-Image-SFT has no
+Windows host library here yet. On Windows they
 call the host DLL instead of embedding the host runtime. Their prebuilt host
 libraries are in `src/lib` next to the Ubuntu ones:
 `host_<model>.dll` with its import library `host_<model>.lib`, and the runtime
