@@ -11,6 +11,8 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <iterator>
+#include <string>
 #include <vector>
 using nlohmann::json;
 
@@ -57,8 +59,17 @@ int main() {
         json body={{"model",model.id},{"prompt","Change the color."},{"loras","none"}};
         for (const char* size : {"768x1024","1024x768","848x1488","16x2048","2048x16","2048x2048","auto"}) {
             body["size"]=size;
+            const std::string expected=std::string(size)=="auto"?"1024x1024":size;
+            const int w=std::stoi(expected), h=std::stoi(expected.substr(expected.find('x')+1));
+            // Per-model limits: FLUX.3 64 px per side; the upscaler makes square images only.
+            if (w<model.min_side || h<model.min_side || (model.upscales && w!=h)) {
+                bool rejected=false;
+                try { server::parse_edit_request(body,"image bytes"); }
+                catch(const server::BadRequest&) { rejected=true; }
+                assert(rejected);
+                continue;
+            }
             const auto request=server::parse_edit_request(body,"image bytes");
-            const auto expected=std::string(size)=="auto"?"1024x1024":size;
             assert(std::to_string(request.params.width)+"x"+std::to_string(request.params.height)==expected);
         }
         body.erase("size");
@@ -77,5 +88,18 @@ int main() {
     try { server::WorkerInputImage input("not an image",768,1024); }
     catch(const server::BadRequest&) { rejected=true; }
     assert(rejected);
-    std::cout << "PASS: edit dimensions, invalid sizes, defaults, crop pixels, PNG dimensions and temporary-file cleanup.\n";
+    {
+        // FLUX.3 edit: the upload's bytes, unchanged; the upscaler: a crop to multiples of 16 only.
+        const auto png=fixture(300,600,false);
+        server::WorkerInputImage original(png,1024,1024,server::EditInputLayout::original);
+        std::ifstream in(original.path(),std::ios::binary);
+        assert(std::string(std::istreambuf_iterator<char>(in),{})==png);
+        server::WorkerInputImage cropped(png,1024,1024,server::EditInputLayout::reference_size);
+        png_image image{}; image.version=PNG_IMAGE_VERSION;
+        assert(png_image_begin_read_from_file(&image,cropped.path().c_str()));
+        assert(image.width==288 && image.height==592);
+        png_image_free(&image);
+    }
+    std::cout << "PASS: edit dimensions, invalid sizes, defaults, crop pixels, PNG dimensions, original and "
+                 "cropped-only references, and temporary-file cleanup.\n";
 }

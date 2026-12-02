@@ -23,6 +23,7 @@
 #include <cmath>
 #include <cstdint>
 #include <filesystem>
+#include <fstream>
 #include <iostream>
 #include <memory>
 #include <stdexcept>
@@ -119,7 +120,8 @@ void write_png(const std::string& path, const std::vector<std::uint8_t>& rgb, in
 
 }  // namespace
 
-WorkerInputImage::WorkerInputImage(const std::string& encoded, int out_width, int out_height) {
+WorkerInputImage::WorkerInputImage(const std::string& encoded, int out_width, int out_height,
+                                   EditInputLayout layout) {
     for (const int side : {out_width, out_height}) {
         if (side < config::kMinImageSide || side > config::kMaxImageSide || side % config::kImageSideMultiple)
             throw BadRequest("invalid edit input dimensions");
@@ -130,8 +132,39 @@ WorkerInputImage::WorkerInputImage(const std::string& encoded, int out_width, in
     if (!stbi_info_from_memory(bytes, length, &width, &height, &channels)) {
         throw BadRequest("input image must be a PNG, JPEG, BMP or GIF file");
     }
+    // stbi_info can report a top-down BMP height as negative; decoding returns it positive.
+    height = std::abs(height);
     if (static_cast<long long>(width) * height > kMaxInputPixels) {
         throw BadRequest("input image must be at most 40 megapixels");
+    }
+    static std::atomic<unsigned long long> counter{0};
+    if (layout == EditInputLayout::original) {
+        const auto* b = reinterpret_cast<const unsigned char*>(encoded.data());
+        const bool png = encoded.size() > 8 && b[0] == 0x89 && b[1] == 'P' && b[2] == 'N' && b[3] == 'G';
+        const bool jpeg = encoded.size() > 2 && b[0] == 0xFF && b[1] == 0xD8;
+        if (!png && !jpeg) throw BadRequest("reference images for this model must be PNG or JPEG files");
+        const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(
+                            std::chrono::system_clock::now().time_since_epoch()).count();
+        path_ = (fs::temp_directory_path() / ("vgf-edit-input-" + std::to_string(ms) + "_" +
+                 std::to_string(++counter) + (png ? ".png" : ".jpg"))).string();
+        std::ofstream out(fs::path(path_), std::ios::binary);
+        out.write(encoded.data(), static_cast<std::streamsize>(encoded.size()));
+        out.close();
+        if (!out) {
+            std::error_code ec;
+            fs::remove(path_, ec);
+            throw std::runtime_error("failed to write input image: " + path_);
+        }
+        std::cout << "[INFO] Received input image: " << width << "x" << height << " (passed unchanged)\n";
+        return;
+    }
+    if (layout == EditInputLayout::reference_size) {
+        out_width = width / config::kImageSideMultiple * config::kImageSideMultiple;
+        out_height = height / config::kImageSideMultiple * config::kImageSideMultiple;
+        for (const int side : {out_width, out_height}) {
+            if (side < config::kMinImageSide || side > config::kMaxImageSide)
+                throw BadRequest("input image must center-crop to 16..2048 pixels per side");
+        }
     }
     std::unique_ptr<stbi_uc, void (*)(void*)> rgb(
         stbi_load_from_memory(bytes, length, &width, &height, &channels, 3), stbi_image_free);
@@ -139,9 +172,19 @@ WorkerInputImage::WorkerInputImage(const std::string& encoded, int out_width, in
         throw BadRequest(std::string("cannot decode input image: ") + stbi_failure_reason());
     }
 
-    const auto resized = center_crop_resize(rgb.get(), width, height, out_width, out_height);
+    std::vector<std::uint8_t> resized;
+    if (layout == EditInputLayout::reference_size) {
+        // Discard edge pixels without resampling.
+        resized.resize(static_cast<std::size_t>(out_width) * out_height * 3);
+        const int left = (width - out_width) / 2, top = (height - out_height) / 2;
+        for (int y = 0; y < out_height; ++y) {
+            std::copy_n(rgb.get() + (static_cast<std::size_t>(y + top) * width + left) * 3,
+                        out_width * 3, resized.data() + static_cast<std::size_t>(y) * out_width * 3);
+        }
+    } else {
+        resized = center_crop_resize(rgb.get(), width, height, out_width, out_height);
+    }
 
-    static std::atomic<unsigned long long> counter{0};
     const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(
                         std::chrono::system_clock::now().time_since_epoch()).count();
     path_ = (fs::temp_directory_path() /
@@ -156,7 +199,8 @@ WorkerInputImage::WorkerInputImage(const std::string& encoded, int out_width, in
     }
     std::cout << "[INFO] Received input image: " << width << "x" << height;
     if (width != out_width || height != out_height) {
-        std::cout << " (center-cropped and resized to " << out_width << "x" << out_height << ")";
+        std::cout << (layout == EditInputLayout::reference_size ? " (center-cropped to " : " (center-cropped and resized to ")
+                  << out_width << "x" << out_height << ")";
     }
     std::cout << "\n";
 }

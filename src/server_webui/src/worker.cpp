@@ -157,31 +157,41 @@ WorkerResult run_worker(const GenParams& params) {
     if (!model.npu_files_path.empty()) {
         exec_args.insert(exec_args.end(), {"--npu_files_path", model.npu_files_path});
     }
-    if (!params.prompt.empty()) {
-        // One argv element preserves quotes, newlines and leading option-like text.
-        exec_args.push_back("--prompt=" + params.prompt);
-    }
-    if (model.edits_image) {
-        if (params.input_image.empty()) throw std::logic_error("edit request without an input image");
-        exec_args.insert(exec_args.end(), {"--input_image", params.input_image});
-    }
-    // Only other sizes are passed, so a 1024x1024 request also runs on workers without these options.
-    if (params.width != config::kImageWidth || params.height != config::kImageHeight) {
-        exec_args.insert(exec_args.end(), {
-            "--height", std::to_string(params.height), "--width", std::to_string(params.width)});
-    }
     std::string loras;
-    if (params.loras) {
-        if (params.loras->empty()) exec_args.insert(exec_args.end(), {"--lora", "none"});
-        for (const auto& name : *params.loras) {
-            exec_args.insert(exec_args.end(), {"--lora", name});
-            loras += (loras.empty() ? "" : ",") + name;
+    if (model.upscales) {
+        // SeedVR2: the picture, the square output side, the seed and the output path only.
+        if (params.input_images.size() != 1) throw std::logic_error("upscale request needs one input image");
+        exec_args.insert(exec_args.end(), {"--input_image", params.input_images.front(),
+            "--upscaling_size", std::to_string(params.width), "--seed", std::to_string(params.seed),
+            "--output", fullpath});
+    } else {
+        if (!params.prompt.empty()) {
+            // One argv element preserves quotes, newlines and leading option-like text.
+            exec_args.push_back("--prompt=" + params.prompt);
         }
+        if (model.edits_image) {
+            if (params.input_images.empty()) throw std::logic_error("edit request without an input image");
+            // One --input_image followed by every reference, in order.
+            exec_args.push_back("--input_image");
+            exec_args.insert(exec_args.end(), params.input_images.begin(), params.input_images.end());
+        }
+        // Only other sizes are passed, so a 1024x1024 request also runs on workers without these options.
+        if (model.always_pass_size || params.width != config::kImageWidth || params.height != config::kImageHeight) {
+            exec_args.insert(exec_args.end(), {
+                "--height", std::to_string(params.height), "--width", std::to_string(params.width)});
+        }
+        if (params.loras) {
+            if (params.loras->empty()) exec_args.insert(exec_args.end(), {"--lora", "none"});
+            for (const auto& name : *params.loras) {
+                exec_args.insert(exec_args.end(), {"--lora", name});
+                loras += (loras.empty() ? "" : ",") + name;
+            }
+        }
+        exec_args.insert(exec_args.end(), {
+            "--seed", std::to_string(params.seed),
+            "--steps", std::to_string(params.steps),
+            "--output", fullpath});
     }
-    exec_args.insert(exec_args.end(), {
-        "--seed", std::to_string(params.seed),
-        "--steps", std::to_string(params.steps),
-        "--output", fullpath});
 
     std::cout << "[INFO] Model: " << model.id << "\n";
     std::cout << "[INFO] Starting " << model.worker_exe << " (seed=" << params.seed

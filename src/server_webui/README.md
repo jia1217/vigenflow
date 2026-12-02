@@ -40,6 +40,20 @@ and gives no `steps` uses that count, and the browser UI switches the steps when
 Two such LoRAs in one request are refused. `--steps` on the command line overrides them. Each side
 must be at least 256 pixels.
 
+## FLUX.3 Klein and SeedVR2
+
+- `flux3-image-klein` (text to image) and `flux3-image-klein-edit` use 16 steps, and each side must be
+  at least 64 pixels. The edit model takes 1 to 10 reference images (PNG or JPEG) per request. The
+  server passes them to the worker unchanged, because the worker prepares them itself, and always
+  passes the output size. The other edit models use only the first image.
+- `seedvr2-3B` is an upscaler, called through `POST /v1/images/edits` with one image and no prompt. The
+  output is square (`size` like `2048x2048`) and is passed as `--upscaling_size`. The server crops the
+  picture to multiples of 16 and the worker resizes it.
+
+The Ubuntu SeedVR2 worker is `src/exe_models/seedvr2_3B`. The Windows workers for all three are in
+the Windows release package (`exe_models/flux3_image_klein`, `flux3_image_klein_edit`, `seedvr2_3B`),
+not in `src/exe_models_win`. Without a worker, a model is left out of `/v1/models`.
+
 ## Run
 
 `vgf-serve` finds the workers in `exe_models/<model>/` next to itself, the NPU files in

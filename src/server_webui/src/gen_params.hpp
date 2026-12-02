@@ -16,7 +16,7 @@ struct GenParams {
     int width = config::kImageWidth;
     int height = config::kImageHeight;
     std::string prompt;  // Omitted prompt keeps the worker's default.
-    std::string input_image;  // Edit models: prepared 1024x1024 image path.
+    std::vector<std::string> input_images;  // Edit models: prepared reference paths, in order.
     // Names from the worker's loras.jsonc, passed as --lora (empty: --lora none);
     // nullopt when the worker has no LoRA list.
     std::optional<std::vector<std::string>> loras;

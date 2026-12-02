@@ -15,6 +15,7 @@
 #include <filesystem>
 #include <iomanip>
 #include <iostream>
+#include <memory>
 #include <mutex>
 #include <nlohmann/json.hpp>
 #include <optional>
@@ -107,7 +108,8 @@ nlohmann::ordered_json build_generation_info(
 // The line under a chat image: chat clients do not show the response metadata.
 std::string generation_summary(const GenParams& params, const GenerationTimingInfo& timing) {
     std::ostringstream out;
-    out << std::fixed << std::setprecision(2) << '*' << (params.model->edits_image ? "Edited" : "Generated")
+    out << std::fixed << std::setprecision(2) << '*'
+        << (params.model->upscales ? "Upscaled" : params.model->edits_image ? "Edited" : "Generated")
         << " by " << params.model->id;
     if (timing.e2e_runtime_seconds) out << " in " << *timing.e2e_runtime_seconds << " s";
     out << " (" << params.width << "x" << params.height << ", seed " << params.seed << ", " << params.steps
@@ -152,8 +154,15 @@ http::message_generator handle_get_models(unsigned version, bool keep_alive) {
                      {"supported_sizes", json::array({std::to_string(config::kImageWidth) + "x" +
                                                      std::to_string(config::kImageHeight)})},
                      {"is_default", config::default_model_id == model.id}};
-        // All workers accept these output dimensions, including image editing.
-        item["supported_sizes"] = config::kSizePresets;
+        item["upscales"] = model.upscales;
+        item["prompt_required"] = !model.upscales;  // the UI hides the prompt editor when false
+        if (model.edits_image) {
+            item["reference_limit"] = model.reference_limit;
+            // The UI shows the size and tokens the worker uses after its own reference preparation.
+            if (model.original_references) item["reference_preparation"] = "flux3";
+        }
+        // All workers accept these output dimensions, including image editing; upscalers make square images.
+        item["supported_sizes"] = model.upscales ? json(config::kUpscaleSizes) : json(config::kSizePresets);
         item["size_limits"] = {{"min", model.min_side}, {"max", config::kMaxImageSide},
                                {"multiple", config::kImageSideMultiple}};
         // Read on every listing, so edits to loras.jsonc show after a refresh.
@@ -226,10 +235,15 @@ std::optional<std::vector<char>> find_published_image(const std::string& filenam
 
 // Edit inputs are decoded before waiting for the NPU, so bad images fail fast.
 WorkerResult run_generation(GenerationRequest& request) {
-    std::optional<WorkerInputImage> input;
-    if (!request.image.empty()) {
-        input.emplace(request.image, request.params.width, request.params.height);
-        request.params.input_image = input->path();
+    std::vector<std::unique_ptr<WorkerInputImage>> inputs;
+    request.params.input_images.clear();
+    const auto& model = *request.params.model;
+    const auto layout = model.original_references ? EditInputLayout::original
+                        : model.upscales          ? EditInputLayout::reference_size
+                                                  : EditInputLayout::output_size;
+    for (const auto& image : request.images) {
+        inputs.push_back(std::make_unique<WorkerInputImage>(image, request.params.width, request.params.height, layout));
+        request.params.input_images.push_back(inputs.back()->path());
     }
     std::lock_guard<std::mutex> lock(g_infer_mutex);
     return run_worker(request.params);

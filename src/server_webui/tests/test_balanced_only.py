@@ -22,7 +22,8 @@ binary = (Path(args[0]) if args else here.parent / 'vigenflow_ubuntu/vgf-serve')
 with tempfile.TemporaryDirectory(prefix='vgf-balanced-test-') as tmp:
     root = Path(tmp)
     folders = ['z_image_turbo', 'flux1_schnell', 'flux2_klein_4B', 'krea2_turbo',
-               'qwen_image_2_1_turbo', 'moss_image_sft', 'flux2_klein_4B_edit', 'qwen_image_2_1_turbo_edit']
+               'qwen_image_2_1_turbo', 'moss_image_sft', 'flux3_image_klein', 'flux2_klein_4B_edit',
+               'qwen_image_2_1_turbo_edit', 'flux3_image_klein_edit', 'seedvr2_3B']
     script = '''#!/usr/bin/env python3
 import json, os, pathlib, sys, time
 from PIL import Image
@@ -35,9 +36,14 @@ if '--worker' in args or '--help' in args or '--mode' in args:
 out = pathlib.Path(args[args.index('--output')+1])
 seed = int(args[args.index('--seed')+1])
 if '--input_image' in args:
-    image = Image.open(args[args.index('--input_image')+1])
-    image.load()
-    assert image.size == (256, 256)
+    first = args.index('--input_image') + 1
+    refs = args[first:next((i for i in range(first, len(args)) if args[i].startswith('--')), len(args))]
+    for ref in refs:
+        image = Image.open(ref)
+        image.load()
+        # FLUX.3 edit gets the upload unchanged, SeedVR2 the upload cropped to multiples of 16, others 256x256.
+        expected = {'flux3_image_klein_edit': (320, 200), 'seedvr2_3B': (320, 192)}
+        assert image.size == expected.get(pathlib.Path.cwd().name, (256, 256)), (image.size, args)
 if seed == -1:
     out.write_bytes(b'partial')
     sys.exit(7)
@@ -89,15 +95,18 @@ print('E2E runtime: 0.02 s')
                 return error.code, dict(error.headers), error.read()
         def generate(seed=1, model='flux1-schnell', expected=200, **extra):
             data = {'model': model, 'prompt': 'a fox\nwith "quotes"', 'seed': seed, 'response_format': 'b64_json'}
+            images = extra.pop('images', 1)
             data.update(extra)
-            if model.endswith('-edit'):
+            if model == 'seedvr2-3B':
+                data.pop('prompt')
+            if model.endswith('-edit') or model == 'seedvr2-3B':
                 data.setdefault('size', '256x256')
                 image = io.BytesIO()
-                Image.new('RGB', (320, 192), (seed % 255, 40, 90)).save(image, format='PNG')
+                Image.new('RGB', (320, 200), (seed % 255, 40, 90)).save(image, format='PNG')
                 boundary = 'vgf-balanced-test'
                 parts = [f'--{boundary}\r\nContent-Disposition: form-data; name="{key}"\r\n\r\n{value}\r\n'.encode()
                          for key, value in data.items()]
-                parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="image"; filename="input.png"\r\nContent-Type: image/png\r\n\r\n'.encode() + image.getvalue() + b'\r\n')
+                parts += [f'--{boundary}\r\nContent-Disposition: form-data; name="image"; filename="input.png"\r\nContent-Type: image/png\r\n\r\n'.encode() + image.getvalue() + b'\r\n'] * images
                 parts.append(f'--{boundary}--\r\n'.encode())
                 status, headers, body = post('/v1/images/edits', b''.join(parts), f'multipart/form-data; boundary={boundary}')
             else:
@@ -124,11 +133,17 @@ print('E2E runtime: 0.02 s')
                     time.sleep(0.05)
             else:
                 raise AssertionError('Server did not start')
-            assert len(models) == 8
+            assert len(models) == 11
+            by_id = {m['id']: m for m in models}
+            flux3_edit, upscaler = by_id['flux3-image-klein-edit'], by_id['seedvr2-3B']
+            assert flux3_edit['reference_limit'] == 10 and flux3_edit['reference_preparation'] == 'flux3', flux3_edit
+            assert flux3_edit['size_limits']['min'] == 64 and by_id['flux3-image-klein']['default_steps'] == 16
+            assert upscaler['upscales'] and not upscaler['prompt_required'] and upscaler['supported_steps'] == [1]
+            assert all(m['reference_limit'] == 1 for m in models if m['edits_image'] and m is not flux3_edit)
             moss = next(m for m in models if m['id'] == 'moss-image-sft')
             assert moss['default_steps'] == 50 and moss['size_limits']['min'] == 256, moss
             assert [l.get('steps') for l in moss['loras']] == [4, 8, None], moss['loras']
-            assert all(m['size_limits']['min'] == 16 for m in models if m is not moss)
+            assert all(m['size_limits']['min'] == 16 for m in models if 'moss' not in m['id'] and 'flux3' not in m['id'])
             assert all('memory_modes' not in m and 'default_mode' not in m for m in models), models
             assert not launches(), 'Startup must not launch or probe any run.exe'
 
@@ -160,7 +175,33 @@ print('E2E runtime: 0.02 s')
                 for launch in (a, b):
                     assert not {'--worker', '--mode', '--help'} & set(launch['args']), (model, launch)
             edit_inputs = [l['args'][l['args'].index('--input_image')+1] for l in launches() if '--input_image' in l['args']]
-            assert len(edit_inputs) == 4 and len(set(edit_inputs)) == 4
+            assert len(edit_inputs) == 8 and len(set(edit_inputs)) == 8
+
+            def input_images(args):
+                first = args.index('--input_image') + 1
+                end = next((i for i in range(first, len(args)) if args[i].startswith('--')), len(args))
+                return args[first:end]
+            # FLUX.3 edit: several references after one --input_image; the size is always passed.
+            generate(model='flux3-image-klein-edit', images=3, size='1024x1024')
+            args = last_launch_is_one_shot('flux3_image_klein_edit')['args']
+            assert len(input_images(args)) == 3, args
+            assert args[args.index('--width')+1] == '1024' and args[args.index('--steps')+1] == '16', args
+            edit_inputs += input_images(args)
+            refused = generate(model='flux3-image-klein-edit', images=11, expected=400)
+            assert 'at most 10' in refused['error'], refused
+            # Single-reference edit models still edit the first of several images.
+            generate(model='flux2-klein-4B-edit', images=2)
+            assert len(input_images(last_launch_is_one_shot('flux2_klein_4B_edit')['args'])) == 1
+            # SeedVR2: no prompt; the square size as --upscaling_size; no steps, LoRA or size options.
+            generate(model='seedvr2-3B', size='512x512')
+            args = last_launch_is_one_shot('seedvr2_3B')['args']
+            assert args[args.index('--upscaling_size')+1] == '512', args
+            assert not {'--prompt', '--steps', '--width', '--height', '--lora'} & {a.split('=')[0] for a in args}, args
+            edit_inputs += input_images(args)
+            refused = generate(model='seedvr2-3B', size='512x256', expected=400)
+            assert 'square' in refused['error'], refused
+            refused = generate(model='flux3-image-klein', size='48x512', expected=400)
+            assert 'at least 64' in refused['error'], refused
 
             # MOSS: a selected distilled LoRA sets the steps unless the request gives them.
             def moss_steps(**extra):

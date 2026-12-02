@@ -10,15 +10,18 @@ namespace server {
 
 void print_usage(const char* prog_name) {
     std::cout << "Usage: " << prog_name << " [edit] [options]\n\n"
-              << "Serves six text-to-image workers through POST /v1/images/generations and\n"
-              << "Flux2 and Qwen image-edit workers through POST /v1/images/edits.\n"
+              << "Serves seven text-to-image workers through POST /v1/images/generations and the\n"
+              << "Flux2, Qwen and Flux3 image-edit workers and the SeedVR2 upscaler through\n"
+              << "POST /v1/images/edits.\n"
               << "Open http://127.0.0.1:11283/ for the built-in browser UI (or your --port).\n"
               << "`edit` is short for --model " << config::kEditModelId << ".\n\n"
               << "Options:\n"
               << "  -m, --model <id>               Default model (default: z-image-turbo)\n"
               << "                                 IDs: z-image-turbo, flux1-schnell, flux2-klein-4B,\n"
               << "                                 krea2-turbo, qwen-image-2.1-turbo, moss-image-sft,\n"
-              << "                                 " << config::kEditModelId << ", qwen-image-2.1-turbo-edit\n"
+              << "                                 flux3-image-klein, " << config::kEditModelId << ",\n"
+              << "                                 qwen-image-2.1-turbo-edit, flux3-image-klein-edit,\n"
+              << "                                 seedvr2-3B\n"
               << "  -e, --exe-path <path>          Override the default model worker\n"
               << "  -w, --weights-path <path>      Override the default model weights directory\n"
               << "  -n, --npu-files-path <path>    Override the default model NPU files directory\n"
@@ -27,8 +30,8 @@ void print_usage(const char* prog_name) {
               << "  -k <true|false>                Save generated images (default: false)\n"
               << "      --seed <int>               Default model seed (Flux1: 0, others: 42)\n"
               << "      --steps <int>              Default model steps (default: 4; Krea2 and Qwen: 8;\n"
-              << "                                 MOSS: its LoRA's steps, 50 without one)\n"
-              << "                                 Qwen always uses 8; supplied steps are ignored.\n"
+              << "                                 Flux3: 16; MOSS: its LoRA's steps, 50 without one)\n"
+              << "                                 Qwen always uses 8 and SeedVR2 1; supplied steps are ignored.\n"
               << "  -h, --help                     Show this help message\n";
 }
 

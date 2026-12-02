@@ -80,6 +80,9 @@ void parse_size(const json& j, const config::ModelConfig& model, GenParams& para
         throw BadRequest(std::string(model.id) + " needs each side at least " + std::to_string(model.min_side) +
                          " pixels");
     }
+    if (model.upscales && width != height) {
+        throw BadRequest(std::string(model.id) + " makes square images; use a size like 1024x1024");
+    }
     params.width = width;
     params.height = height;
 }
@@ -186,7 +189,7 @@ GenerationRequest parse_fields(const json& j, bool edit) {
         if (request.params.prompt.size() > 16 * 1024) {
             throw BadRequest("prompt must be at most 16384 UTF-8 bytes");
         }
-    } else if (edit) {
+    } else if (edit && !model.upscales) {
         throw BadRequest("prompt is required for image edits");
     }
 
@@ -343,13 +346,11 @@ GenerationRequest parse_generation_request(const std::string& body) {
 
 GenerationRequest parse_edit_request(const std::string& content_type, const std::string& body) {
     json fields = json::object();
-    std::string image;
-    int image_count = 0;
+    std::vector<std::string> images;
     if (to_lower(content_type).rfind("multipart/form-data", 0) == 0) {
         for (auto& part : parse_multipart(content_type, body)) {
             if (part.name == "image" || part.name == "image[]") {
-                // Open WebUI lists the newest image first; the NPU pipeline takes one.
-                if (image_count++ == 0) image = std::move(part.data);
+                images.push_back(std::move(part.data));
             } else if (!part.name.empty()) {
                 // Resolve the model after reading the whole form, including fields after steps.
                 fields[part.name] = part.name == "steps" ? json(part.data) : form_value(part.name, part.data);
@@ -361,29 +362,37 @@ GenerationRequest parse_edit_request(const std::string& content_type, const std:
     } else {
         fields = parse_json_object(body);
         if (fields.contains("image")) {
-            json value = fields["image"];
-            if (value.is_array() && !value.empty()) {
-                image_count = static_cast<int>(value.size());
-                value = value[0];
-            } else {
-                image_count = 1;
+            const json value = fields["image"];
+            for (const auto& item : value.is_array() ? value : json::array({value})) {
+                if (!item.is_string()) throw BadRequest("image must be a base64 string or data URL");
+                images.push_back(decode_image_data(item.get<std::string>()));
             }
-            if (!value.is_string()) throw BadRequest("image must be a base64 string or data URL");
-            image = decode_image_data(value.get<std::string>());
             fields.erase("image");
         }
     }
-    if (image_count == 0) throw BadRequest("image edits need an input image");
-    if (image_count > 1) {
-        std::cout << "[INFO] Received " << image_count << " input images; editing the first\n";
+    if (images.empty()) throw BadRequest("image edits need an input image");
+    const auto& model = request_model(fields, true);
+    if (model.reference_limit == 1 && images.size() > 1) {
+        // Open WebUI lists the newest image first; these workers take one.
+        std::cout << "[INFO] Received " << images.size() << " input images; editing the first\n";
+        images.resize(1);
     }
-    return parse_edit_request(fields, std::move(image));
+    if (static_cast<int>(images.size()) > model.reference_limit) {
+        throw BadRequest(std::string(model.id) + " accepts at most " + std::to_string(model.reference_limit) +
+                         " reference images");
+    }
+    return parse_edit_request(fields, std::move(images));
 }
 
 GenerationRequest parse_edit_request(const json& body, std::string image) {
-    if (image.empty()) throw BadRequest("input image is empty");
+    return parse_edit_request(body, std::vector<std::string>{std::move(image)});
+}
+
+GenerationRequest parse_edit_request(const json& body, std::vector<std::string> images) {
+    for (const auto& image : images)
+        if (image.empty()) throw BadRequest("input image is empty");
     GenerationRequest request = parse_fields(body, true);
-    request.image = std::move(image);
+    request.images = std::move(images);
     return request;
 }
 

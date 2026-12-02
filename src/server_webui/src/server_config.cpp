@@ -15,7 +15,7 @@ constexpr const char* kDevWorker = "run.exe";
 #endif
 constexpr const char* kPackagedWorker = "run.exe";
 
-std::array<ModelConfig, 8> models = {{
+std::array<ModelConfig, 11> models = {{
     {"z-image-turbo", "z_image_turbo", "z_image_turbo", "z_image_turbo", {4, 8}, 42},
     {"flux1-schnell", "flux1_schnell", "flux1_schnell", "flux1_schnell", {4}, 0},
     {"flux2-klein-4B", "flux2_klein_4B", "flux2_klein_4B", "flux2_klein_4B/base", {4}, 42},
@@ -30,6 +30,16 @@ std::array<ModelConfig, 8> models = {{
     {kEditModelId, "flux2_klein_4B_edit", "flux2_klein_4B", "flux2_klein_4B", {4}, 42, true, 4, true},
     // Both Qwen tasks share all five weight stages; each host receives its own bundle root.
     {"qwen-image-2.1-turbo-edit", "qwen_image_2_1_turbo_edit", "qwen_image_2_1_turbo", "qwen_image_21/edit", {8}, 42, true, 8, true, 8},
+    // FLUX.3 Klein: 16 steps (its default), 64..2048 per side, writes the PNG itself. Both workers read
+    // the base NPU bundle; the edit worker also reads ../edit (VAE encoder).
+    {"flux3-image-klein", "flux3_image_klein", "flux3_image_klein", "flux3_image_klein/base", {16}, 42, false, 16, true,
+     0, 64},
+    // 1-10 PNG/JPEG references, passed unchanged: the worker prepares them as the official pipeline does.
+    // Without -W/-H it would use the first reference's size.
+    {"flux3-image-klein-edit", "flux3_image_klein_edit", "flux3_image_klein", "flux3_image_klein/base", {16}, 42, true,
+     16, true, 0, 64, 10, false, true, true},
+    // One-step image upscaler: one picture, square output, no prompt; writes the PNG itself.
+    {"seedvr2-3B", "seedvr2_3B", "seedvr2", "seedvr2_3B", {1}, 0, true, 1, true, 1, kMinImageSide, 1, true},
 }};
 std::string default_model_id = "z-image-turbo";
 std::string output_dir = "./images";
