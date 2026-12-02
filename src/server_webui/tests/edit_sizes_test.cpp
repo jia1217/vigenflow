@@ -53,7 +53,7 @@ void crop_check(int src_width, int src_height, bool horizontal, int width, int h
 
 int main() {
     for (const auto& model : server::config::models) {
-        if (!model.edits_image) continue;
+        if (!model.edits_image || model.upscales) continue;  // the upscaler is checked below
         json body={{"model",model.id},{"prompt","Change the color."},{"loras","none"}};
         for (const char* size : {"768x1024","1024x768","848x1488","16x2048","2048x16","2048x2048","auto"}) {
             body["size"]=size;
@@ -69,6 +69,15 @@ int main() {
             catch(const server::BadRequest&) { rejected=true; }
             assert(rejected);
         }
+    }
+    for (const auto& model : server::config::models) {  // The upscaler takes square sizes only.
+        if (!model.upscales) continue;
+        json body={{"model",model.id},{"size","1536x1536"}};
+        assert(server::parse_edit_request(body,"image bytes").params.width==1536);
+        body["size"]="1024x768"; bool rejected=false;
+        try { server::parse_edit_request(body,"image bytes"); }
+        catch(const server::BadRequest&) { rejected=true; }
+        assert(rejected);
     }
     crop_check(300,600,false,1024,1024); // Existing square behavior.
     crop_check(600,300,true,256,512);   // Landscape source to portrait.

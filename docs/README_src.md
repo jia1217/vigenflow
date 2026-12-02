@@ -118,6 +118,8 @@ src/lib/libhost_krea2_turbo.so
 src/lib/libhost_qwen_image_2_1_turbo.so
 src/lib/libhost_qwen_image_2_1_turbo_edit.so
 src/lib/libhost_moss_image_sft.so
+src/lib/libhost_flux3_image_klein.so
+src/lib/libhost_flux3_image_klein_edit.so
 ```
 
 Build the workers you need:
@@ -133,6 +135,8 @@ make -C src/models/krea2_turbo check
 make -C src/models/qwen_image_2_1_turbo check
 make -C src/models/qwen_image_2_1_turbo_edit check
 make -C src/models/moss_image_sft check
+make -C src/models/flux3_image_klein check
+make -C src/models/flux3_image_klein_edit check
 ```
 
 The generated binaries are written under `src/exe_models`, for example:
@@ -146,9 +150,11 @@ src/exe_models/krea2_turbo/run.exe
 src/exe_models/qwen_image_2_1_turbo/run.exe
 src/exe_models/qwen_image_2_1_turbo_edit/run.exe
 src/exe_models/moss_image_sft/run.exe
+src/exe_models/flux3_image_klein/run.exe
+src/exe_models/flux3_image_klein_edit/run.exe
 ```
 
-Check all eight executables in isolated folders containing no host libraries:
+Check all ten executables in isolated folders containing no host libraries:
 
 ```bash
 python3 src/models/check_ubuntu.py
@@ -174,7 +180,8 @@ under the NPU bundle root. See [server setup](../src/server_unified/README.md#qw
 
 ## Compile Model Worker Launchers on Windows
 
-Windows uses the same launcher sources for all eight models. On Windows they
+Windows uses the same launcher sources for eight models; the two FLUX.3 image klein
+workers have no Windows host library here yet. On Windows they
 call the host DLL instead of embedding the host runtime. Their prebuilt host
 libraries are in `src/lib` next to the Ubuntu ones:
 `host_<model>.dll` with its import library `host_<model>.lib`, and the runtime

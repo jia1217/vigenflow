@@ -1623,8 +1623,7 @@ R"VGFHTML(    list.querySelector('[data-drop-position]')?.removeAttribute('data-
     return plan.reduce((sum, image) => sum + referenceTokens(image), 0);
   }
 
-  // The FLUX.3 worker's own reference preparation (the official FLUX.3 rule, sides capped at
-  // 2048): the size it encodes.
+  // The FLUX.3 worker's own preparation (flux3_reference.hpp): the size it encodes.
   function flux3Prepared(width, height, multi) {
     const maxSide = 2048, grid = 16;
     if (multi) {
@@ -1658,6 +1657,7 @@ R"VGFHTML(    list.querySelector('[data-drop-position]')?.removeAttribute('data-
     }
   }
 
+  // Tokens the model uses for each planned reference.
   // The size the model encodes for each planned reference (null: the size that is sent).
   function modelSizes(plan) {
     if (workerPreparation() !== 'flux3') return plan.map(() => null);

@@ -66,6 +66,21 @@ std::optional<ProgressTiming> parse_progress_timing(
     return result;
 }
 
+// Reference encoding time: the sum over every finished "VAE Encoder: 100%|...| N/N [..., X.XXs/it]" line,
+// X * N each. FLUX.2 Edit prints one 1/1 line per reference, FLUX.3 one N/N line for all of them.
+std::optional<double> parse_vae_encoder_seconds(const std::string& output) {
+    static const std::regex re(
+        R"(VAE Encoder:\s+\d+%\|[^\r\n]*\|\s+(\d+)/(\d+)\s+\[[^\]\r\n]*,\s*([0-9]+\.?[0-9]*)s/it\])");
+    std::optional<double> total;
+    for (std::sregex_iterator it(output.begin(), output.end(), re), end; it != end; ++it) {
+        const int done = std::stoi((*it)[1].str());
+        const int count = std::stoi((*it)[2].str());
+        if (done != count) continue;  // an unfinished bar would be counted twice
+        total = total.value_or(0.0) + std::stod((*it)[3].str()) * count;
+    }
+    return total;
+}
+
 // Parse run.exe's "E2E runtime: <value><unit>" or "E2E time: <value> s" line (the Windows FLUX.1, Z-Image and
 // FLUX.2 edit workers print the latter).
 std::optional<double> parse_e2e_runtime_seconds(const std::string& output) {
@@ -91,6 +106,7 @@ GenerationTimingInfo parse_generation_timing_info(const std::string& output) {
     if (const auto text_timing = parse_progress_timing(output, "Text Encoder")) {
         timing.text_encoder_seconds = text_timing->seconds_per_step;
     }
+    timing.vae_encoder_seconds = parse_vae_encoder_seconds(output);
     if (const auto denoising_timing = parse_progress_timing(output, "Denoising")) {
         timing.denoising_seconds_per_step = denoising_timing->seconds_per_step;
         timing.denoising_total_seconds = denoising_timing->elapsed_seconds;
@@ -150,42 +166,72 @@ WorkerResult run_worker(const GenParams& params) {
                                  (model.writes_png ? ".png" : ".bmp");
     const std::string fullpath = (fs::path(config::output_dir) / filename).string();
 
+    std::vector<std::string> reference_paths = params.input_images;
+    if (reference_paths.empty() && !params.input_image.empty()) reference_paths.push_back(params.input_image);
+
+    // One --input_image followed by every path. Repeating the flag is a different option.
+    // Two or more Qwen references use the sibling edit_2ref bundle unless a different root was chosen.
+    std::string npu_files = model.npu_files_path;
+    if (model.native_references && reference_paths.size() > 1 && !npu_files.empty()) {
+        const fs::path configured(npu_files);
+        if (configured.filename() == "edit") {
+            const fs::path sibling = configured.parent_path() / "edit_2ref";
+            std::error_code ec;
+            if (fs::is_directory(sibling, ec)) {
+                npu_files = sibling.lexically_normal().string();
+                std::cout << "[INFO] Using multi-reference NPU bundle: " << npu_files << "\n";
+            }
+        }
+    }
+
     std::vector<std::string> exec_args;
     if (!model.weights_path.empty()) {
         exec_args.insert(exec_args.end(), {"--weights_path", model.weights_path});
     }
-    if (!model.npu_files_path.empty()) {
-        exec_args.insert(exec_args.end(), {"--npu_files_path", model.npu_files_path});
+    if (!npu_files.empty()) {
+        exec_args.insert(exec_args.end(), {"--npu_files_path", npu_files});
     }
-    if (!params.prompt.empty()) {
+    if (model.upscales) {
+        // SeedVR2: the image (already cropped and resized to the square by the server),
+        // the square side, the seed and the output; no prompt, steps or LoRAs.
+        if (reference_paths.empty()) throw std::logic_error("upscale request without an input image");
+        exec_args.insert(exec_args.end(), {
+            "--input_image", reference_paths.front(), "--upscaling_size", std::to_string(params.width)});
+    }
+    if (!params.prompt.empty() && !model.upscales) {
         // One argv element preserves quotes, newlines and leading option-like text.
         exec_args.push_back("--prompt=" + params.prompt);
     }
-    if (model.edits_image) {
-        if (params.input_image.empty()) throw std::logic_error("edit request without an input image");
-        exec_args.insert(exec_args.end(), {"--input_image", params.input_image});
+    if (model.edits_image && !model.upscales) {
+        if (reference_paths.empty()) throw std::logic_error("edit request without an input image");
+        exec_args.push_back("--input_image");
+        exec_args.insert(exec_args.end(), reference_paths.begin(), reference_paths.end());
     }
-    // Only other sizes are passed, so a 1024x1024 request also runs on workers without these options.
-    if (params.width != config::kImageWidth || params.height != config::kImageHeight) {
+    // Qwen's compiled default is 1488x848, so its requested size is always sent.
+    // Other workers omit 1024x1024 because some of them have no size options.
+    if (!model.upscales &&
+        (model.native_references || params.width != config::kImageWidth || params.height != config::kImageHeight)) {
         exec_args.insert(exec_args.end(), {
             "--height", std::to_string(params.height), "--width", std::to_string(params.width)});
     }
+    if (params.resize_references) exec_args.push_back("--resize-references");
     std::string loras;
-    if (params.loras) {
+    if (params.loras && !model.upscales) {
         if (params.loras->empty()) exec_args.insert(exec_args.end(), {"--lora", "none"});
         for (const auto& name : *params.loras) {
             exec_args.insert(exec_args.end(), {"--lora", name});
             loras += (loras.empty() ? "" : ",") + name;
         }
     }
-    exec_args.insert(exec_args.end(), {
-        "--seed", std::to_string(params.seed),
-        "--steps", std::to_string(params.steps),
-        "--output", fullpath});
+    exec_args.insert(exec_args.end(), {"--seed", std::to_string(params.seed)});
+    if (!model.upscales) exec_args.insert(exec_args.end(), {"--steps", std::to_string(params.steps)});
+    exec_args.insert(exec_args.end(), {"--output", fullpath});
 
     std::cout << "[INFO] Model: " << model.id << "\n";
     std::cout << "[INFO] Starting " << model.worker_exe << " (seed=" << params.seed
               << ", steps=" << params.steps << ", size=" << params.width << "x" << params.height
+              << (model.edits_image ? ", references=" + std::to_string(reference_paths.size()) : "")
+              << (params.resize_references ? ", resize-references" : "")
               << (params.loras ? ", loras=" + (loras.empty() ? std::string("none") : loras) : "") << ")\n";
     std::cout << "[INFO] Output path: " << fullpath << "\n";
 
@@ -231,7 +277,11 @@ WorkerResult run_worker(const GenParams& params) {
         cleanup_generated_image(fullpath, false);
         std::cerr << "[ERROR] run.exe failed with exit code " << child.exit_code() << "\n";
         // The worker's own reason (its last "Error: " line, e.g. not enough memory), if it printed one.
-        if (const auto at = worker_output.rfind("Error: "); at != std::string::npos) {
+        // Workers print "Error: " or "ERROR: "; report the later one.
+        const auto at_error = worker_output.rfind("Error: "), at_upper = worker_output.rfind("ERROR: ");
+        const auto at = at_error == std::string::npos ? at_upper
+                      : at_upper == std::string::npos ? at_error : std::max(at_error, at_upper);
+        if (at != std::string::npos) {
             const auto end = worker_output.find_first_of("\r\n", at);
             const auto reason = worker_output.substr(at + 7, end == std::string::npos ? end : end - at - 7);
             if (!reason.empty()) throw std::runtime_error(reason);

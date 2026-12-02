@@ -10,6 +10,7 @@ namespace server {
 // Model stage timings plus the separately measured worker process duration.
 struct GenerationTimingInfo {
     std::optional<double> text_encoder_seconds;
+    std::optional<double> vae_encoder_seconds;  // edits: all references together
     std::optional<double> denoising_seconds_per_step;
     std::optional<double> denoising_total_seconds;
     std::optional<double> vae_decoder_seconds;

@@ -37,7 +37,7 @@ seed = int(args[args.index('--seed')+1])
 if '--input_image' in args:
     image = Image.open(args[args.index('--input_image')+1])
     image.load()
-    assert image.size == (256, 256)
+    assert image.size == (320, 192)  # both editors get the uploaded image as it is
 if seed == -1:
     out.write_bytes(b'partial')
     sys.exit(7)

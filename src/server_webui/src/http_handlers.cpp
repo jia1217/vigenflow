@@ -81,6 +81,10 @@ nlohmann::ordered_json build_generation_info(
     if (timing.text_encoder_seconds) {
         info["5_Text_encoder"] = format_seconds(*timing.text_encoder_seconds);
     }
+    // Edits only. Keeps the existing numbered keys; it sorts with the text encoder.
+    if (timing.vae_encoder_seconds) {
+        info["5_Vae_encoder"] = format_seconds(*timing.vae_encoder_seconds);
+    }
     if (timing.denoising_seconds_per_step) {
         const double total_seconds = timing.denoising_total_seconds.value_or(
             *timing.denoising_seconds_per_step * params.steps);
@@ -147,13 +151,22 @@ http::message_generator handle_get_models(unsigned version, bool keep_alive) {
     for (const auto& model : config::models) {
         if (!model.available) continue;
         json item = {{"id", model.id}, {"object", "model"}, {"created", 0}, {"owned_by", "local"},
-                     {"edits_image", model.edits_image}, {"supported_steps", model.supported_steps},
+                     {"edits_image", model.edits_image},
+                     {"upscales", model.upscales}, {"prompt_required", !model.upscales},
+                     {"reference_limit", model.edits_image ? model.max_references : 0},
+                     {"native_references", model.native_references},
+                     {"reference_token_limit", model.native_references ? model.reference_token_limit : 0},
+                     {"reference_preparation", model.native_references ? model.reference_preparation : ""},
+                     {"supported_steps", model.supported_steps},
                      {"default_steps", model.default_steps}, {"default_seed", model.default_seed},
                      {"supported_sizes", json::array({std::to_string(config::kImageWidth) + "x" +
                                                      std::to_string(config::kImageHeight)})},
                      {"is_default", config::default_model_id == model.id}};
         // All workers accept these output dimensions, including image editing.
         item["supported_sizes"] = config::kSizePresets;
+        if (model.upscales) {  // square outputs only
+            item["supported_sizes"] = json::array({"512x512", "768x768", "1024x1024", "1536x1536", "2048x2048"});
+        }
         item["size_limits"] = {{"min", model.min_side}, {"max", config::kMaxImageSide},
                                {"multiple", config::kImageSideMultiple}};
         // Read on every listing, so edits to loras.jsonc show after a refresh.
@@ -226,10 +239,25 @@ std::optional<std::vector<char>> find_published_image(const std::string& filenam
 
 // Edit inputs are decoded before waiting for the NPU, so bad images fail fast.
 WorkerResult run_generation(GenerationRequest& request) {
-    std::optional<WorkerInputImage> input;
-    if (!request.image.empty()) {
-        input.emplace(request.image, request.params.width, request.params.height);
-        request.params.input_image = input->path();
+    std::vector<WorkerInputImage> inputs;
+    std::vector<std::string> encoded = request.images;
+    if (encoded.empty() && !request.image.empty()) encoded.push_back(request.image);
+    const bool original = request.params.model && request.params.model->native_references;
+    for (const auto& bytes : encoded) {
+        if (original) inputs.emplace_back(bytes, OriginalReference{});
+        else inputs.emplace_back(bytes, request.params.width, request.params.height);
+        request.params.input_images.push_back(inputs.back().path());
+    }
+    if (!request.params.input_images.empty()) request.params.input_image = request.params.input_images.front();
+    if (original) {
+        long long tokens = 0;
+        for (const auto& input : inputs) tokens += static_cast<long long>(input.width() / 16) * (input.height() / 16);
+        const int limit = request.params.model->reference_token_limit;
+        if (limit > 0 && tokens > limit) {
+            throw BadRequest("the reference images use " + std::to_string(tokens) + " of " +
+                             std::to_string(limit) +
+                             " tokens (16 x 16 pixels each); shrink them or remove one before uploading");
+        }
     }
     std::lock_guard<std::mutex> lock(g_infer_mutex);
     return run_worker(request.params);

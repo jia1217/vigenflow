@@ -1,0 +1,37 @@
+// FLUX.3-image-klein Edit: LoRA list for this package's image editing worker.
+// API model: flux3-image-klein-edit
+// Edit this file, then click Refresh in the browser to reload the list.
+// Generation and editing keep separate lists and share the same LoRA weight folder.
+//
+// From this directory, inspect the list without loading or downloading weights:
+//   ./run.exe --list_loras
+//   ./run.exe --lora_config loras.jsonc --list_loras
+// Add these options to a generation or editing command:
+//   --lora hammershoi   select a configured name; repeat --lora for several
+//   --lora none   disable all LoRAs for this request
+//   --lora_scale 0.8   override the scales of every LoRA selected for the request
+// With no --lora option, the CLI uses entries whose "enabled" is true.
+// Quote names containing spaces. The browser and API use these exact names.
+//
+// "file" is relative to this configuration file's directory. The shared folder is:
+//   ../../../../all_model_weights/flux3_image_klein/loras/
+// A missing file is downloaded from "source" when selected for generation or editing.
+// "trigger" contains optional prompt words; "scale" is the configured merge strength.
+// The "license" field records supplied metadata and is not checked by the worker.
+// Civitai authentication: CIVITAI_TOKEN in the environment takes precedence over
+// this file's "civitai_token". Keep credentials private when sharing the package.
+// JSON with // comments is accepted; trailing commas are not.
+{
+  "civitai_token": "",
+  "loras": [
+    {
+      "name": "hammershoi",
+      "file": "../../../../all_model_weights/flux3_image_klein/loras/Hammershoi_flux3_klein.safetensors",
+      "scale": 1.0,
+      "trigger": "hmrsh style",
+      "source": "https://huggingface.co/jejunepixels/Hammershoi-Flux3-LoRA",
+      "license": "flux-kommunity-license",
+      "enabled": false
+    }
+  ]
+}

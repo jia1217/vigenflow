@@ -1,5 +1,6 @@
 #include "lora_list.hpp"
 
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
