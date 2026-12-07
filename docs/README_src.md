@@ -180,7 +180,7 @@ under the NPU bundle root. See [server setup](../src/server_unified/README.md#qw
 
 ## Compile Model Worker Launchers on Windows
 
-Windows uses the same launcher sources for eight models; the two FLUX.3 image klein
+Windows uses the same launcher sources for nine models; the two FLUX.3 image klein
 workers have no Windows host library here yet. On Windows they
 call the host DLL instead of embedding the host runtime. Their prebuilt host
 libraries are in `src/lib` next to the Ubuntu ones:
@@ -193,7 +193,7 @@ installed:
 
 ```bat
 cd vigenflow\src\models
-build_windows.bat                    &rem all eight launchers
+build_windows.bat                    &rem all nine launchers
 build_windows.bat flux2_klein_4B     &rem or only some
 ..\exe_models_win\flux2_klein_4B\run.exe --help
 ```
@@ -215,6 +215,13 @@ runtime.
 `src/exe_models_win/moss_image_sft/` also has the Windows package's
 `loras.jsonc`, which turns on the `turbo4` LoRA (4 steps) by default, as in
 the Beta 7 package. Copy it with the launcher.
+
+The LTX-Video launcher `src/exe_models_win/ltx_video_2B/run.exe` writes its
+MP4 with FFmpeg, which is not in the repository: it looks for `ffmpeg.exe`
+beside `run.exe`, then on `PATH`, and stops with an install hint
+(`winget install Gyan.FFmpeg`) when there is none. Any FFmpeg build with the
+`libx264` encoder works. The Windows release package puts a minimal FFmpeg
+build, with its source, next to the LTX-Video worker.
 
 `check_windows.ps1` checks the result without the NPU: each launcher imports
 only `KERNEL32` and its host DLL, each host DLL exports its entry point, and
