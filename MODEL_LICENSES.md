@@ -21,6 +21,8 @@ These weights are available through the preparation catalog; Qwen and SeedVR2 ar
 
 The text encoders and VAEs are the ones distributed in the upstream repositories above.
 
+LTX-Video 2B 0.9.8 distilled ([Lightricks/LTX-Video](https://huggingface.co/Lightricks/LTX-Video), Beta 8 package) is downloaded with `prepare_base.exe --only ltx_video_2B`. The denoiser, VAE and upscaler use the [LTXV Open Weights License 0.X](https://huggingface.co/Lightricks/LTX-Video/blob/8984fa25007f376c1a299016d0957a37a2f797bb/LTX-Video-Open-Weights-License-0.X.txt). Paragraph 4 and Attachment A apply to use and downstream distribution. Commercial use by entities with at least US$10 million in annual revenue requires a separate agreement with Lightricks. The T5-XXL text encoder and tokenizer ([google/t5-v1_1-xxl](https://huggingface.co/google/t5-v1_1-xxl)) use Apache-2.0. `prepare_base.exe` asks you to accept the terms, then unpacks `LICENSE`, `LICENSE-T5` and `Notice` into `all_model_weights/ltx_video_2B/`. Keep those files with any copy you make.
+
 MOSS-Image-SFT weights are downloaded with the Beta 7 package's `prepare_base.exe --only moss_image_sft`. It unpacks `LICENSE`, `LICENSE-Qwen3.5-9B` (text encoder) and `Notice` into `all_model_weights/moss_image_sft/`. Keep those files with any copy you make.
 
 SeedVR2-3B weights are downloaded with `prepare_base.exe --only seedvr2`, which saves the upstream `LICENSE` and a `Notice` with them. Keep those files with any copy you make.
