@@ -16,12 +16,10 @@ VigenFlow runs on your CPU and NPU, with a browser UI built in. Your prompts and
 
 See the [Beta 8 release notes](https://github.com/jia1217/vigenflow/releases/tag/v0.2.0-beta.8) for details, or the [update logs](docs/updated_logs.md) for changes in every version.
 
-<table>
-  <tr>
-    <td width="50%" align="center" valign="top"><a href="assets/examples/beta7/flux2-edit-multi-reference.png"><img src="assets/examples/beta7/flux2-edit-multi-reference.png" width="100%" alt="VigenFlow Studio with FLUX.2-klein-4B Edit and three reference images: a cartoon rabbit, a duck in a brown jacket, and a duck wearing sunglasses. The before/after view shows the rabbit wearing the brown jacket and black sunglasses"></a><br><sub><b>FLUX.2-klein-4B Edit · 3 reference images</b><br>1024 × 1024 · 65 s</sub></td>
-    <td width="50%" align="center" valign="top"><a href="assets/examples/beta7/qwen-edit-multi-reference.png"><img src="assets/examples/beta7/qwen-edit-multi-reference.png" width="100%" alt="VigenFlow Studio with Qwen Image 2.1 Turbo Edit and the same three reference images. The before/after view shows the rabbit wearing the brown jacket and black sunglasses"></a><br><sub><b>Qwen Image 2.1 Turbo Edit · 3 reference images</b><br>1024 × 1024 · 84 s (Beta 6: 93 s)</sub></td>
-  </tr>
-</table>
+<p align="center">
+  <a href="assets/examples/beta8/ltx-video-penguin.mp4"><img src="assets/examples/beta8/ltx-video-penguin.webp" width="608" alt="LTX-Video 2B video made on the NPU: a small penguin walking across a snowy beach under a blue sky"></a><br>
+  <sub><b>LTX-Video 2B · text to video</b> · "A small realistic penguin waddles across a snowy beach toward the camera, natural documentary footage"<br>1216 × 704, 4 s at 30 fps · 70 s on the NPU · click for the MP4</sub>
+</p>
 
 ---
 
@@ -201,6 +199,15 @@ These images were made on the NPU at **1024 × 1024**. Click one to see more exa
     <td width="25%" align="center" valign="top"><a href="docs/gallery.md#qwen-image-21-turbo-edit"><img src="assets/gallery/qwen_image_2_1_turbo_edit_1.webp" width="100%" alt="The same woman shown full length in her white dress and shoes on a forest path"></a><br><sub><b>Full-body shot</b></sub></td>
     <td width="25%" align="center" valign="top"><a href="docs/gallery.md#qwen-image-21-turbo-edit"><img src="assets/gallery/qwen_image_2_1_turbo_edit_2.webp" width="100%" alt="The same woman redrawn as a full-color manga illustration"></a><br><sub><b>Manga style</b></sub></td>
     <td width="25%" align="center" valign="top"><a href="docs/gallery.md#qwen-image-21-turbo-edit"><img src="assets/gallery/qwen_image_2_1_turbo_edit_3.webp" width="100%" alt="The same woman with her white dress changed to pink"></a><br><sub><b>Pink dress</b></sub></td>
+  </tr>
+</table>
+
+**Multi-reference editing** (Beta 7): three reference images combined into one edit.
+
+<table>
+  <tr>
+    <td width="50%" align="center" valign="top"><a href="assets/examples/beta7/flux2-edit-multi-reference.png"><img src="assets/examples/beta7/flux2-edit-multi-reference.png" width="100%" alt="VigenFlow Studio with FLUX.2-klein-4B Edit and three reference images: a cartoon rabbit, a duck in a brown jacket, and a duck wearing sunglasses. The before/after view shows the rabbit wearing the brown jacket and black sunglasses"></a><br><sub><b>FLUX.2-klein-4B Edit · 3 reference images</b><br>1024 × 1024 · 65 s</sub></td>
+    <td width="50%" align="center" valign="top"><a href="assets/examples/beta7/qwen-edit-multi-reference.png"><img src="assets/examples/beta7/qwen-edit-multi-reference.png" width="100%" alt="VigenFlow Studio with Qwen Image 2.1 Turbo Edit and the same three reference images. The before/after view shows the rabbit wearing the brown jacket and black sunglasses"></a><br><sub><b>Qwen Image 2.1 Turbo Edit · 3 reference images</b><br>1024 × 1024 · 84 s (Beta 6: 93 s)</sub></td>
   </tr>
 </table>
 
