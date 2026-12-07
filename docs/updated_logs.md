@@ -4,6 +4,12 @@
 
 The main changes in each VigenFlow release, newest first. Select a version to see its full release notes and downloads. Times are approximate, for one 1024 × 1024 image on the Ryzen AI 9 HX 370.
 
+## [v0.2.0 Beta 8](https://github.com/jia1217/vigenflow/releases/tag/v0.2.0-beta.8) (2026-12-07)
+
+- **New:** LTX-Video 2B, text-to-video. The default 4 s video at 1216 × 704 takes about 70 s.
+- **Faster:** models stay loaded between images, so the next image starts sooner. A repeated prompt also skips the text encoder.
+- **Faster:** new prompts load faster for FLUX.2-klein-4B, Krea 2 Turbo and Z-Image-Turbo. A new FLUX.2 prompt takes about 10 s instead of 18 s.
+
 ## [v0.2.0 Beta 7](https://github.com/jia1217/vigenflow/releases/tag/v0.2.0-beta.7) (2026-12-01)
 
 - **New:** MOSS-Image-SFT, a text-to-image model. It takes about 13 s with its default 4-step LoRA.

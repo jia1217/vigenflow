@@ -1,21 +1,20 @@
 # VigenFlow [![Join Discord](https://img.shields.io/badge/Join-Discord-5865F2?logo=discord&logoColor=white)](https://discord.gg/87DnMjsccu)
 
-**Create, edit and upscale images on your own PC with an AMD Ryzen AI NPU.**
+**Create, edit and upscale images, and make short videos, on your own PC with an AMD Ryzen AI NPU.**
 
 VigenFlow runs on your CPU and NPU, with a browser UI built in. Your prompts and images stay on your PC. The packages need no Python or Docker.
 
-**[Download for Windows](https://github.com/jia1217/vigenflow/releases/download/v0.2.0-beta.7/vgf_0.2.0-beta.7_windows_amd64.zip)** · **[Download for Ubuntu](https://github.com/jia1217/vigenflow/releases/download/v0.2.0-beta.7/vgf_0.2.0-beta.7_ubuntu_amd64.zip)** · **[Get started](#-getting-started)** · **[Models](#-supported-models)** · **[Gallery](#-gallery)** · **[ComfyUI nodes](https://github.com/jia1217/ComfyUI-vigenflow)**
+**[Download for Windows](https://github.com/jia1217/vigenflow/releases/download/v0.2.0-beta.8/vgf_0.2.0-beta.8_windows_amd64.zip)** · **[Download for Ubuntu](https://github.com/jia1217/vigenflow/releases/download/v0.2.0-beta.8/vgf_0.2.0-beta.8_ubuntu_amd64.zip)** · **[Get started](#-getting-started)** · **[Models](#-supported-models)** · **[Gallery](#-gallery)** · **[ComfyUI nodes](https://github.com/jia1217/ComfyUI-vigenflow)**
 
 ---
 
-## ✨ What's New in Beta 7
+## ✨ What's New in Beta 8
 
-- **New model: MOSS-Image-SFT.** It makes a 1024 × 1024 image in about 13 s with its default 4-step LoRA.
-- **Faster models.** Most models take up to 8% less time at 1024 × 1024. FLUX.3 Edit takes about 12% less.
-- **LoRA styles for FLUX.3 image klein**, for text-to-image and editing.
-- **FLUX.1-schnell fix.** The same prompt, seed and settings could sometimes give a different image. If you use FLUX.1-schnell, we recommend upgrading.
+- **Text-to-video: LTX-Video 2B.** It makes an MP4 of up to 121 frames. The default video (1216 × 704, 4 s at 30 fps) takes about 70 s.
+- **Models stay loaded between images**, so the next image starts faster. A repeated prompt also skips the text encoder. For example, the next FLUX.2-klein-4B image takes about 8–10 s instead of 14 s.
+- **Faster new prompts for FLUX.2, Krea 2 and Z-Image.** The downloader now saves their text-encoder weights ready to load.
 
-See the [Beta 7 release notes](https://github.com/jia1217/vigenflow/releases/tag/v0.2.0-beta.7) for details, or the [update logs](docs/updated_logs.md) for changes in every version.
+See the [Beta 8 release notes](https://github.com/jia1217/vigenflow/releases/tag/v0.2.0-beta.8) for details, or the [update logs](docs/updated_logs.md) for changes in every version.
 
 <table>
   <tr>
@@ -55,9 +54,17 @@ The MOSS row uses its default `turbo4` LoRA. The `dmd8` LoRA uses 8 steps and ta
 
 Each editing model uses the same download as its text-to-image model.
 
+### Text-to-Video
+
+| Model | Model ID | Download size | Steps | Time | Windows | Ubuntu |
+| --- | --- | ---: | ---: | ---: | :---: | :---: |
+| **LTX-Video 2B** (0.9.8 distilled) | `ltx-video-2B` | 18.6 GB | 10 | about 70 s | ✅ | ✅ |
+
+The time is for the default video: 1216 × 704, 4 s at 30 fps (121 frames). A 768 × 512, 2 s video takes about 19 s. Sizes are 256 to 1280 pixels per side, in multiples of 32. On Ubuntu, LTX-Video needs `ffmpeg` to save the MP4; `start.sh` offers to install it.
+
 **Image sizes:** 16 to 2048 pixels per side, in multiples of 16. FLUX.3 starts at 64 pixels. SeedVR2-3B makes square images only.
 
-**About the times:** these are Beta 7 times for one 1024 × 1024 image on a Ryzen AI 9 HX 370 with Ubuntu. Unless noted, each is the middle result of three runs. Windows times may differ. The times don't include model loading. Except for MOSS, they don't use a LoRA. Editing times use one input image. See [performance details](docs/performance.md) for how we measure them.
+**About the times:** image times are Beta 7 times for one 1024 × 1024 image on a Ryzen AI 9 HX 370 with Ubuntu (Beta 8 spot checks give the same). Unless noted, each is the middle result of three runs. Windows times may differ. The times don't include model loading. Except for MOSS, they don't use a LoRA. Editing times use one input image. See [performance details](docs/performance.md) for how we measure them. In Beta 8 the model stays loaded after the first image; the [Beta 8 release notes](https://github.com/jia1217/vigenflow/releases/tag/v0.2.0-beta.8) list the times with loading.
 
 **Licenses:** some models limit commercial use. See [License](#-license) before you choose one.
 
@@ -122,13 +129,14 @@ prepare/prepare_base.exe --only flux2_klein_4B
 
 Open **http://127.0.0.1:11285/**.
 
-> **Use `--only` to choose a model.** Without it, the command downloads every model (about 118 GB).
+> **Use `--only` to choose a model.** Without it, the command downloads every image model (about 118 GB on Ubuntu). LTX-Video is only downloaded when you name it.
 
 To download a different model, use one of these names with `--only`:
 
 - **Text-to-image:** `flux1_schnell`, `krea2_turbo`, `moss_image_sft`, `z_image_turbo`
 - **Text-to-image and editing:** `flux2_klein_4B`, `flux3_image_klein`, `qwen_image_2_1_turbo`
 - **Upscaling:** `seedvr2` (4.7 GB)
+- **Text-to-video:** `ltx_video_2B` (18.6 GB)
 
 ### 3. Make an image
 
@@ -138,17 +146,20 @@ To download a different model, use one of these names with `--only`:
 
 Press **Ctrl+C** in the terminal to stop VigenFlow.
 
-### Upgrading from Beta 6
+### Upgrading from Beta 7
 
-1. Stop the Beta 6 server.
-2. Extract Beta 7 beside your `all_model_weights` folder. You can keep using the weights you already have.
-3. If you added your own LoRAs, copy those entries into the same model's `loras.jsonc` file in Beta 7.
-4. To use MOSS, run the download command with `--only moss_image_sft`.
+1. Stop the Beta 7 server.
+2. Extract Beta 8 beside your `all_model_weights` folder. You can keep using the weights you already have.
+3. If you use FLUX.2-klein-4B, Krea 2 Turbo or Z-Image-Turbo, run the Beta 8 downloader once from the Beta 8 folder. It downloads nothing and saves their ready-to-load text-encoder files in a few seconds:
+   - Windows: `.\prepare\prepare_base.exe --only flux2_klein_4B,krea2_turbo,z_image_turbo`
+   - Ubuntu: `prepare/prepare_base.exe --only flux2_klein_4B,krea2_turbo,z_image_turbo`
+4. If you added your own LoRAs, copy those entries into the same model's `loras.jsonc` file in Beta 8.
+5. To make videos, run the download command with `--only ltx_video_2B`.
 
 ### Other ways to install
 
-- **[Quick Install](docs/quick-install.md):** one command installs VigenFlow and the models you choose. On Ubuntu, it uses Docker or Podman and installs Beta 6 for now. It doesn't offer MOSS yet. For MOSS, or Beta 7 on Ubuntu, use the packages above.
-- **[ComfyUI nodes](https://github.com/jia1217/ComfyUI-vigenflow):** use VigenFlow in ComfyUI. The nodes use Beta 6 for now, so they don't include MOSS.
+- **[Quick Install](docs/quick-install.md):** one command installs VigenFlow and the models you choose. On Windows, it installs the latest release. On Ubuntu, it uses Docker or Podman and installs Beta 7 for now. It doesn't offer LTX-Video yet. For LTX-Video, or Beta 8 on Ubuntu, use the packages above.
+- **[ComfyUI nodes](https://github.com/jia1217/ComfyUI-vigenflow):** use VigenFlow in ComfyUI. The nodes use Beta 7 for now, so they don't include LTX-Video.
 - **[OpenWebUI](docs/openwebui.md) (optional):** connect it to VigenFlow's OpenAI-compatible API. Tested with Open WebUI v0.11.4.
 - **[Beta 3 manual setup](docs/installation.md):** instructions for the older release packages.
 
@@ -158,6 +169,8 @@ Press **Ctrl+C** in the terminal to stop VigenFlow.
 
 - **Edit images:** choose an editing model, add your images and describe the change. Type **@** in the prompt to mention an image. Use the before/after slider to compare the result.
 - **Upscale an image:** choose `seedvr2-3B`, add an image, pick a square size and click **Upscale image**. You don't need a prompt.
+- **Make a video:** choose `ltx-video-2B` in the **Video** group, describe the video and generate. The result is an MP4.
+- **Keep the model loaded:** this is on by default, so the next image with the same model, size and LoRAs starts faster. It uses memory between images (for example about 8 GB for FLUX.2-klein-4B). To free the memory after every image, untick **Keep denoising weights loaded**.
 - **Use LoRA styles:** select them in the browser. All ten generation and editing models support LoRAs; SeedVR2-3B doesn't. To add or remove styles, edit `server_running/exe_models/<model>/loras.jsonc`, then refresh the page. Most Civitai downloads need your API key in that file's `"civitai_token"` field. Remove the key before you share the file.
 - **Reuse prompts:** save a prompt with **Save as preset**, then type **/** in the prompt box to use it again.
 - **Save every image:** add `-k true` to the start command. Images are saved in `server_running/images`.
@@ -291,10 +304,11 @@ VigenFlow's source code uses the [Apache License 2.0](LICENSE). **Model weights 
 
 ### Model licenses
 
-Check [MODEL_LICENSES.md](MODEL_LICENSES.md) before using a model commercially. The downloader asks you to accept the terms for these three models:
+Check [MODEL_LICENSES.md](MODEL_LICENSES.md) before using a model commercially. The downloader asks you to accept the terms for these four models:
 
 - **FLUX.3 image klein:** non-commercial use. You can use generated images commercially only if you and your affiliates have less than USD 5 million in annual revenue. See the [FLUX Kommunity License](https://bfl.ai/licensing).
 - **Krea 2 Turbo:** limited commercial use. See the [Krea 2 Community License](https://www.krea.ai/krea-2-licensing).
 - **Qwen Image 2.1 Turbo:** research and evaluation only. Commercial use needs a separate license.
+- **LTX-Video 2B:** companies with US$10 million or more in annual revenue need a separate agreement with Lightricks for commercial use. See the [LTXV Open Weights License](https://huggingface.co/Lightricks/LTX-Video/blob/8984fa25007f376c1a299016d0957a37a2f797bb/LTX-Video-Open-Weights-License-0.X.txt).
 
 The other models use Apache-2.0.
