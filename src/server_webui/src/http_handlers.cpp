@@ -57,6 +57,12 @@ http::response<http::vector_body<char>> make_image_response(
     return res;
 }
 
+// Content type of a generated file by its extension (videos are MP4).
+std::string media_type(const std::string& filename) {
+    const std::string ext = fs::path(filename).extension().string();
+    return ext == ".mp4" ? "video/mp4" : ext == ".bmp" ? "image/bmp" : "image/png";
+}
+
 std::string format_seconds(double seconds) {
     std::ostringstream out;
     out << std::fixed << std::setprecision(2) << seconds << "s";
@@ -100,6 +106,11 @@ nlohmann::ordered_json build_generation_info(
     }
 
     info["9_Worker_wall_time"] = format_seconds(timing.worker_wall_seconds);
+    if (params.model->video) {
+        info["11_Frames"] = params.num_frames;
+        info["12_Frame_rate"] = params.frame_rate;
+        info["13_Duration"] = format_seconds(static_cast<double>(params.num_frames) / params.frame_rate);
+    }
     if (params.loras) {
         std::string loras;
         for (const auto& name : *params.loras) loras += (loras.empty() ? "" : ", ") + name;
@@ -167,8 +178,20 @@ http::message_generator handle_get_models(unsigned version, bool keep_alive) {
         if (model.upscales) {  // square outputs only
             item["supported_sizes"] = json::array({"512x512", "768x768", "1024x1024", "1536x1536", "2048x2048"});
         }
+        if (model.keep_denoising) item["keep_denoising"] = true;  // the request may set keep_denoising
+        if (model.video) {  // POST /v1/videos/generations with seconds or num_frames, frame_rate
+            item["video"] = true;
+            item["supported_sizes"] = config::kVideoSizePresets;
+            item["video_limits"] = {{"max_frames", config::kMaxVideoFrames},
+                                    {"default_seconds", config::kDefaultVideoSeconds},
+                                    {"default_frame_rate", config::kDefaultFrameRate}};
+        }
         item["size_limits"] = {{"min", model.min_side}, {"max", config::kMaxImageSide},
                                {"multiple", config::kImageSideMultiple}};
+        if (model.video) {
+            item["size_limits"] = {{"min", config::kMinVideoSide}, {"max", config::kMaxVideoSide},
+                                   {"multiple", config::kVideoSideMultiple}};
+        }
         // Read on every listing, so edits to loras.jsonc show after a refresh.
         try {
             if (const auto loras = read_loras(model)) {
@@ -204,7 +227,7 @@ http::message_generator handle_get_image_file(
         std::lock_guard<std::mutex> lock(g_images_mutex);
         for (const auto& image : g_images) {
             if (image.first == filename) {
-                auto res = make_image_response(version, keep_alive, std::vector<char>(image.second), "image/png");
+                auto res = make_image_response(version, keep_alive, std::vector<char>(image.second), media_type(filename));
                 res.set(http::field::cache_control, "no-store");
                 return res;
             }
@@ -218,9 +241,7 @@ http::message_generator handle_get_image_file(
     }
 
     auto data = read_binary_file(fullpath);
-    const std::string ext = fs::path(fullpath).extension().string();
-    const std::string mime = ext == ".bmp" ? "image/bmp" : "image/png";
-    return make_image_response(version, keep_alive, std::move(data), mime);
+    return make_image_response(version, keep_alive, std::move(data), media_type(fullpath));
 }
 
 // A PNG this server returned earlier, from the memory cache or the output directory.
@@ -266,10 +287,11 @@ WorkerResult run_generation(GenerationRequest& request) {
 http::message_generator make_generation_response(
     const http::request<http::string_body>& req, const GenerationRequest& request,
     const WorkerResult& result, unsigned version, bool keep_alive) {
-    if (req[http::field::accept] == "image/png") {
+    const std::string mime = media_type(result.image_path);
+    if (req[http::field::accept] == mime) {
         auto data = read_binary_file(result.image_path);
         cleanup_generated_image(result.image_path, config::keep_images);
-        auto res = make_image_response(version, keep_alive, std::move(data), "image/png");
+        auto res = make_image_response(version, keep_alive, std::move(data), mime);
         std::string timing = "worker;dur=" + std::to_string(result.timing.worker_wall_seconds * 1000.0);
         if (result.timing.e2e_runtime_seconds) {
             timing += ", inference;dur=" + std::to_string(*result.timing.e2e_runtime_seconds * 1000.0);
@@ -303,6 +325,14 @@ http::message_generator make_generation_response(
 http::message_generator handle_image_generation(
     const http::request<http::string_body>& req, unsigned version, bool keep_alive) {
     GenerationRequest request = parse_generation_request(req.body());
+    const WorkerResult result = run_generation(request);
+    return make_generation_response(req, request, result, version, keep_alive);
+}
+
+// POST /v1/videos/generations: text to video; the response has the MP4 as a URL or base64 (b64_json).
+http::message_generator handle_video_generation(
+    const http::request<http::string_body>& req, unsigned version, bool keep_alive) {
+    GenerationRequest request = parse_video_request(req.body());
     const WorkerResult result = run_generation(request);
     return make_generation_response(req, request, result, version, keep_alive);
 }
@@ -621,6 +651,10 @@ http::message_generator handle_request(http::request<http::string_body>&& req) {
         } else if (target == "/v1/images/generations") {
             if (is_post) {
                 return handle_image_generation(req, req.version(), keep_alive);
+            }
+        } else if (target == "/v1/videos/generations") {
+            if (is_post) {
+                return handle_video_generation(req, req.version(), keep_alive);
             }
         } else if (target == "/v1/images/edits") {
             if (is_post) {

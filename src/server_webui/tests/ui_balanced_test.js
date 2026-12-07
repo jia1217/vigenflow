@@ -39,11 +39,28 @@ const delay = ms => new Promise(r => setTimeout(r, ms));
         $('model').value = ${JSON.stringify(model.id)};
         $('model').dispatchEvent(new Event('change'));
         $('advanced-settings').open = true;
+        if ($('video-length').hidden === Boolean(${model.video === true})) throw new Error('Video duration visibility');
+        if ($('keep-denoising-field').hidden === Boolean(${model.keep_denoising === true})) throw new Error('Denoiser control visibility');
         if ($('mode') || $('mode-field')) throw new Error('Memory mode selector still present');
         if (/memory mode|performance/i.test($('advanced-settings').innerText)) throw new Error('Mode text still shown');
       })()`);
     }
     console.log('PASS: no memory mode selector for any of', models.data.length, 'models');
+    await run(`(() => {
+      const $ = id => document.getElementById(id);
+      $('model').value = 'ltx-video-2B'; $('model').dispatchEvent(new Event('change'));
+      $('prompt').value = 'Falling snow';
+      $('video-seconds').value = '0.4'; $('frame-rate').value = '24';
+      $('frame-rate').dispatchEvent(new Event('change'));
+      if (!$('video-length-help').textContent.startsWith('9 frames')) throw new Error('Wrong frame count');
+      $('generate').click();
+    })()`);
+    await waitFor(`!document.getElementById('controls').disabled`, 15000);
+    await run(`(() => {
+      const $ = id => document.getElementById(id);
+      if ($('output-video').hidden || !$('download').download.endsWith('.mp4')) throw new Error($('status').textContent);
+    })()`);
+    console.log('PASS: LTX video controls, MP4 preview and download');
     await run(`(() => {
       const $ = id => document.getElementById(id);
       $('model').value = 'flux1-schnell'; $('model').dispatchEvent(new Event('change'));

@@ -138,7 +138,8 @@ input::file-selector-button {
 }
 @keyframes spin { to { transform: rotate(360deg); } }
 .image-stage { padding: 10px; min-height: 0; }
-#output { display: block; width: 100%; height: auto; }
+#output, #output-video { display: block; width: 100%; height: auto; }
+#output[hidden], #output-video[hidden] { display: none; }
 .image-frame { position: relative; width: 100%; max-width: calc(46vh * var(--image-ratio, 1)); overflow: hidden; border-radius: 5px; --split: 50%; }
 .image-frame[data-comparing="true"] { cursor: ew-resize; touch-action: pan-y; user-select: none; }
 .compare-before { position: absolute; inset: 0; clip-path: inset(0 calc(100% - var(--split)) 0 0); pointer-events: none; }
@@ -179,7 +180,7 @@ input::file-selector-button {
 .composer-label .help { margin: 0; }
 .composer-footer { margin-top: 9px; }
 #status { color: var(--muted); font-size: 11px; overflow-wrap: anywhere; }
-#status[data-error="true"], #lora-error { color: var(--error); }
+#status[data-error="true"], #lora-error, #video-length-help[data-error="true"] { color: var(--error); }
 #generate, .download { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 #generate { min-width: 132px; min-height: 38px; flex: none; }
 #generate:hover:not(:disabled), .download:hover { background: light-dark(#393a98,#d2d2ff); }
@@ -418,6 +419,19 @@ body[data-task="upscale"] #sending-info { display:none; }
                   <small id="size-help" class="help">Sizes supported by this model.</small>
                 </div>
             </section>
+            <section id="video-length" class="section" aria-label="Video length" hidden>
+              <div class="grid">
+                <div class="field">
+                  <label for="video-seconds">Length (seconds)</label>
+                  <input id="video-seconds" type="number" min="0.1" step="0.1" value="4" aria-describedby="video-length-help">
+                </div>
+                <div class="field">
+                  <label for="frame-rate">Frames per second</label>
+                  <select id="frame-rate" aria-describedby="video-length-help"><option value="24">24</option><option value="25">25</option><option value="30" selected>30</option></select>
+                </div>
+              </div>
+              <small id="video-length-help" class="help field"></small>
+            </section>
             <details id="lora-field" class="fold" hidden>
               <summary>Styles (LoRAs) <span id="style-count"></span></summary>
               <div id="lora-list"></div>
@@ -433,6 +447,11 @@ body[data-task="upscale"] #sending-info { display:none; }
                     <button id="random-seed" type="button" aria-label="Choose a random seed">Random</button>
                   </div>
                   <small id="seed-help" class="help">Reuse a seed to repeat a result.</small>
+                </div>
+
+                <div id="keep-denoising-field" class="field" hidden>
+                  <label class="ratio-toggle"><input id="keep-denoising" type="checkbox" checked aria-describedby="keep-denoising-help"> Keep denoising weights loaded</label>
+                  <small id="keep-denoising-help" class="help">Images after the first are faster, but memory stays in use (about 11 GB for FLUX.1, 8 GB for FLUX.2, 15 GB for Krea 2, 7 GB for Z-Image, 6 GB for FLUX.2 Edit, 8 GB for Qwen, 9 GB for Qwen Edit, 7 GB for MOSS, 7 GB for FLUX.3, 5 GB for SeedVR2). It is freed by the next image made without this, with another model, or at another size or style.</small>
                 </div>
 
               <div class="grid">
@@ -474,7 +493,8 @@ body[data-task="upscale"] #sending-info { display:none; }
       <div id="result" hidden>
         <div class="result-actions">
         <div id="comparison-tools" class="comparison-tools" hidden>
-          <div class="view-switch" role="group" aria-label="Image view">
+)VGFHTML"
+R"VGFHTML(          <div class="view-switch" role="group" aria-label="Image view">
             <button id="view-edited" type="button" aria-pressed="true">Edited image</button>
             <button id="view-compare" type="button" aria-pressed="false">Before / after</button>
           </div>
@@ -487,6 +507,7 @@ body[data-task="upscale"] #sending-info { display:none; }
         <div class="image-stage">
           <div id="image-frame" class="image-frame">
             <img id="output" alt="Generated image" draggable="false">
+            <video id="output-video" controls loop playsinline preload="metadata" hidden></video>
             <div id="compare-before" class="compare-before" hidden><img id="before-image" alt="Original image cropped to match" draggable="false"></div>
             <div id="compare-divider" class="compare-divider" aria-hidden="true" hidden><span>↔</span></div>
             <span id="before-label" class="comparison-label" aria-hidden="true" hidden>Before</span>
@@ -581,6 +602,7 @@ R"VGFHTML(          <label for="compare-position">Slide to compare</label>
   $('base-url').value = api.href.replace(/\/$/, '');
   let models = [];
   let outputUrl = '';
+  let outputIsVideo = false;
   let beforeUrl = '';
   let comparing = false;
 
@@ -648,6 +670,8 @@ R"VGFHTML(          <label for="compare-position">Slide to compare</label>
       hint: 'Add an image to upscale.', creating: 'Upscaling your image…' };
     if (model?.edits_image) return { action: 'Edit image', busy: 'Editing', done: 'Edited', empty: 'No edited image yet',
       hint: 'Add an image and a prompt.', creating: 'Applying your changes…' };
+    if (model?.video) return { action: 'Generate video', busy: 'Generating', done: 'Generated', empty: 'No video yet',
+      hint: 'Enter a prompt to start.', creating: 'Creating your video… this takes about a minute.', noun: 'video' };
     return { action: 'Generate image', busy: 'Generating', done: 'Generated', empty: 'No image yet',
       hint: 'Enter a prompt to start.', creating: 'Creating your image…' };
   }
@@ -658,7 +682,7 @@ R"VGFHTML(          <label for="compare-position">Slide to compare</label>
     $('prompt-label').textContent = model.edits_image ? 'Editing instructions' : 'Prompt';
     $('prompt').placeholder = model.edits_image
       ? 'Describe what you want to change…'
-      : 'Describe your image…';
+      : model.video ? 'Describe your video…' : 'Describe your image…';
     // The upscaler takes no prompt: hide the editor and presets, keep status and the button.
     const noPrompt = model.prompt_required === false;
     $('prompt-label').closest('.composer-label').hidden = noPrompt;
@@ -969,6 +993,10 @@ R"VGFHTML(    const custom = edit ? ready : $('size').value === 'custom';
     $('style-count').textContent = count ? `(${count})` : '';
     if (!preserve) $('seed').value = model.default_seed;
     $('input-field').hidden = !model.edits_image;
+    $('keep-denoising-field').hidden = !model.keep_denoising;
+    $('video-length').hidden = !model.video;
+    document.querySelector('label[for="size"]').textContent = model.video ? 'Video size' : 'Image size';
+    updateVideoLength();
     $('input-image').disabled = !model.edits_image;
     $('input-image').multiple = isMultiReference();
     $('input-image').accept = usesNativeReferences(model) ? 'image/png,image/jpeg' : 'image/png,image/jpeg,image/bmp,image/gif';
@@ -978,6 +1006,31 @@ R"VGFHTML(    const custom = edit ? ready : $('size').value === 'custom';
     renderReferences();
     updateAction(model);
   }
+
+  // Video models: frames = the nearest 8k + 1 to seconds x fps (as the server computes them).
+  function videoFrames(model) {
+    const seconds = Number($('video-seconds').value), fps = Number($('frame-rate').value);
+    if (!(seconds > 0)) throw new Error('Length must be a positive number of seconds.');
+    const frames = 8 * Math.max(1, Math.round((seconds * fps - 1) / 8)) + 1;
+    const max = model.video_limits?.max_frames || 121;
+    if (frames > max) throw new Error(`At most ${(max / fps).toFixed(1)} s at ${fps} fps (${max} frames).`);
+    return { seconds, fps, frames };
+  }
+  function updateVideoLength() {
+    const model = selectedModel();
+    if (!model?.video) return;
+    try {
+      const { fps, frames } = videoFrames(model);
+      $('video-length-help').textContent = `${frames} frames = ${(frames / fps).toFixed(2)} s (frames are 8k + 1). ` +
+        `At most ${((model.video_limits?.max_frames || 121) / fps).toFixed(1)} s.`;
+      $('video-length-help').dataset.error = 'false';
+    } catch (error) {
+      $('video-length-help').textContent = error.message;
+      $('video-length-help').dataset.error = 'true';
+    }
+  }
+  $('video-seconds').addEventListener('input', updateVideoLength);
+  $('frame-rate').addEventListener('change', updateVideoLength);
 
   async function loadModels() {
     const previous = $('model').value;
@@ -992,9 +1045,10 @@ R"VGFHTML(    const custom = edit ? ready : $('size').value === 'custom';
       if (!Array.isArray(data.data) || !data.data.length) throw new Error('No models available.');
       models = data.data;
       const groups = [];
-      // Image models in two groups; the SeedVR2 upscaler is listed with the edit models.
-      const tasks = [['Generation', model => !model.edits_image],
-                     ['Editing', model => Boolean(model.edits_image)]];
+      // Image models in two groups (the SeedVR2 upscaler is listed with the edit models), video models in a third.
+      const tasks = [['Generation', model => !model.edits_image && !model.video],
+                     ['Editing', model => Boolean(model.edits_image) && !model.video],
+                     ['Video', model => Boolean(model.video)]];
       for (const [label, belongs] of tasks) {
         const group = document.createElement('optgroup');
         group.label = label;
@@ -1067,7 +1121,7 @@ R"VGFHTML(    const custom = edit ? ready : $('size').value === 'custom';
       '5_Vae_encoder': 'VAE encoder',
       '6_Denoising': 'Denoising', '7_Vae_decoder': 'VAE decoder',
       '8_E2E_runtime': 'E2E runtime', '9_Worker_wall_time': 'Worker time (including loading)',
-      '10_LoRAs': 'LoRAs'
+      '10_LoRAs': 'LoRAs', '11_Frames': 'Frames', '12_Frame_rate': 'Frames per second', '13_Duration': 'Length'
     };
     $('details').replaceChildren();
     for (const [key, label] of Object.entries(labels)) {
@@ -1116,7 +1170,8 @@ R"VGFHTML(    const custom = edit ? ready : $('size').value === 'custom';
       return;
     }
     if (needsPrompt && (!prompt || new TextEncoder().encode(prompt).length > 16384 || prompt.includes('\0'))) {
-      status('Prompt must be 1–16384 bytes, without NUL.', true);
+)VGFHTML"
+R"VGFHTML(      status('Prompt must be 1–16384 bytes, without NUL.', true);
       return;
     }
     let size;
@@ -1128,7 +1183,17 @@ R"VGFHTML(    const custom = edit ? ready : $('size').value === 'custom';
       steps: Number($('steps').value), seed: Number($('seed').value)
     };
     if (!needsPrompt) { delete params.prompt; delete params.steps; }
+    const isVideo = Boolean(model.video);
+    let length = null;
+    if (isVideo) {
+      try { length = videoFrames(model); }
+      catch (error) { status(error.message, true); return; }
+      delete params.steps;
+      params.seconds = length.seconds;
+      params.frame_rate = length.fps;
+    }
     if (model.loras) params.loras = [...$('lora-list').querySelectorAll('input:checked')].map(box => box.value);
+    if (model.keep_denoising) params.keep_denoising = $('keep-denoising').checked;
     let body;
     let editInput = null;
     const headers = { Accept: 'application/json' };
@@ -1152,7 +1217,7 @@ R"VGFHTML(    const custom = edit ? ready : $('size').value === 'custom';
       $('preview-message').textContent = words.creating;
       $('preview-hint').textContent = 'Loading the model may take a moment.';
     }
-    status(`${words.busy} your image…`);
+    status(`${words.busy} your ${words.noun || 'image'}…`);
 )VGFHTML"
 R"VGFHTML(    const progress = () => { $('preview-state').textContent = `${words.busy} · ${elapsed().toFixed(0)} s`; };
     progress();
@@ -1167,13 +1232,13 @@ R"VGFHTML(    const progress = () => { $('preview-state').textContent = `${words
           body.append('image', image);
         }
       }
-      const route = model.edits_image ? 'images/edits' : 'images/generations';
+      const route = isVideo ? 'videos/generations' : model.edits_image ? 'images/edits' : 'images/generations';
       const data = await readResponse(await fetch(new URL(route, api), { method: 'POST', headers, body }));
       const item = data.data?.[0];
       let blob;
       if (item?.b64_json) {
         const bytes = Uint8Array.from(atob(item.b64_json), char => char.charCodeAt(0));
-        blob = new Blob([bytes], { type: 'image/png' });
+        blob = new Blob([bytes], { type: isVideo ? 'video/mp4' : 'image/png' });
       } else if (item?.url) {
         const url = new URL(item.url, location.origin);
         if (!url.pathname.startsWith('/images/')) throw new Error('Unexpected image URL.');
@@ -1181,10 +1246,21 @@ R"VGFHTML(    const progress = () => { $('preview-state').textContent = `${words
         if (!response.ok) throw new Error(`Cannot load image (HTTP ${response.status}).`);
         blob = await response.blob();
       } else { throw new Error('No image returned.'); }
+      if (isVideo && blob.type !== 'video/mp4') blob = new Blob([blob], { type: 'video/mp4' });
       nextUrl = URL.createObjectURL(blob);
-      const decoded = new Image();
+      const decoded = isVideo ? document.createElement('video') : new Image();
       decoded.src = nextUrl;
-      await decoded.decode();
+      if (isVideo) {
+        decoded.muted = true;
+        await new Promise((resolve, reject) => {
+          decoded.onloadedmetadata = resolve;
+          decoded.onerror = () => reject(new Error('This browser cannot play the returned MP4.'));
+        });
+      } else {
+        await decoded.decode();
+      }
+      const shownWidth = isVideo ? decoded.videoWidth : decoded.naturalWidth;
+      const shownHeight = isVideo ? decoded.videoHeight : decoded.naturalHeight;
       nextBeforeUrl = await comparisonInput(editInput);
       if (outputUrl) URL.revokeObjectURL(outputUrl);
       if (beforeUrl) URL.revokeObjectURL(beforeUrl);
@@ -1192,30 +1268,44 @@ R"VGFHTML(    const progress = () => { $('preview-state').textContent = `${words
       nextUrl = '';
       beforeUrl = nextBeforeUrl;
       nextBeforeUrl = '';
-      $('output').src = outputUrl;
+      outputIsVideo = isVideo;
+      $('output').hidden = isVideo;
+      $('output-video').hidden = !isVideo;
+      if (isVideo) {
+        $('output').removeAttribute('src');
+        $('output-video').src = outputUrl;
+        $('output-video').play().catch(() => {});
+      } else {
+        $('output-video').pause();
+        $('output-video').removeAttribute('src');
+        $('output').src = outputUrl;
+      }
       $('output').alt = model.upscales ? 'Upscaled image' : `${words.done} image: ${prompt}`;
-      $('image-frame').style.setProperty('--image-ratio', decoded.naturalWidth / decoded.naturalHeight);
+      $('image-frame').style.setProperty('--image-ratio', shownWidth / shownHeight);
       if (beforeUrl) $('before-image').src = beforeUrl;
       else $('before-image').removeAttribute('src');
       $('comparison-tools').hidden = !beforeUrl;
       $('comparison-unavailable').hidden = !editInput || Boolean(beforeUrl);
       updateComparisonPosition(50);
       showComparison(Boolean(beforeUrl));
-      $('result-heading').textContent = `${words.done} image`;
+      $('result-heading').textContent = `${words.done} ${isVideo ? 'video' : 'image'}`;
       $('download').href = outputUrl;
       $('open-image').href = outputUrl;
-      $('download').download = `vigenflow-${model.id}-${params.seed}.png`;
+      $('download').download = `vigenflow-${model.id}-${params.seed}.${isVideo ? 'mp4' : 'png'}`;
+      $('download').textContent = isVideo ? 'Download MP4' : 'Download PNG';
+      $('open-image').textContent = isVideo ? 'Open video' : 'View full size';
       showDetails(data.metadata || {}, elapsed());
       const e2e = data.metadata?.['8_E2E_runtime'];
       const runtime = e2e != null ? String(e2e).replace(/(\d)s\b/g, '$1 s') : `${elapsed().toFixed(2)} s`;
       const runtimeLabel = e2e != null ? 'E2E runtime' : 'Request time';
-      $('result-summary').textContent = `${decoded.naturalWidth} × ${decoded.naturalHeight} px · Seed ${params.seed} · ${runtimeLabel}: ${runtime}`;
+      const videoText = isVideo ? ` · ${length.frames} frames, ${(length.frames / length.fps).toFixed(2)} s at ${length.fps} fps` : '';
+      $('result-summary').textContent = `${shownWidth} × ${shownHeight} px${videoText} · Seed ${params.seed} · ${runtimeLabel}: ${runtime}`;
       $('output-prompt').textContent = prompt;
-      $('preview-state').textContent = 'Image ready';
+      $('preview-state').textContent = isVideo ? 'Video ready' : 'Image ready';
       $('result').hidden = false;
       $('preview-placeholder').hidden = true;
       clearInterval(timer);
-      status(`Done in ${runtime} (${e2e != null ? 'E2E' : 'request time'}). Your image is ready.`);
+      status(`Done in ${runtime} (${e2e != null ? 'E2E' : 'request time'}). Your ${isVideo ? 'video' : 'image'} is ready.`);
       if (matchMedia('(max-width: 760px)').matches) {
         $('preview-panel').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
       }
@@ -1225,10 +1315,10 @@ R"VGFHTML(    const progress = () => { $('preview-state').textContent = `${words
       if (nextBeforeUrl) URL.revokeObjectURL(nextBeforeUrl);
       $('preview-state').textContent = outputUrl ? 'Previous image' : 'Try again';
       if (!outputUrl) {
-        $('preview-message').textContent = 'Your image could not be created';
+        $('preview-message').textContent = `Your ${isVideo ? 'video' : 'image'} could not be created`;
         $('preview-hint').textContent = 'Check the error below.';
       }
-      status(`Image request failed: ${error.message}`, true);
+      status(`${isVideo ? 'Video' : 'Image'} request failed: ${error.message}`, true);
     } finally {
       clearInterval(timer);
       disableControls(false);
@@ -1468,7 +1558,8 @@ R"VGFHTML(    const progress = () => { $('preview-state').textContent = `${words
       sending.className = 'help reference-sending';
       sending.hidden = !isMultiReference();
       const insert = referenceButton('@', () => {
-        const { value, selectionStart: start, selectionEnd: end } = composer;
+)VGFHTML"
+R"VGFHTML(        const { value, selectionStart: start, selectionEnd: end } = composer;
         hidePicker();
         insertReference({ value, start, end }, reference, start && !/\s/.test(value[start - 1]) ? ' ' : '');
       }, 'Insert ' + tag);
@@ -1791,7 +1882,7 @@ R"VGFHTML(    list.querySelector('[data-drop-position]')?.removeAttribute('data-
   }
 
   function openResultView(event) {
-    if (!outputUrl || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    if (!outputUrl || outputIsVideo || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     if (event.currentTarget === $('output') && $('image-frame').dataset.comparing === 'true') return;
     event.preventDefault();
     openImageView({

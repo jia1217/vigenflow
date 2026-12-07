@@ -1,15 +1,24 @@
-# vgf-serve with the built-in web UI (Beta 7)
+# vgf-serve with the built-in web UI (Beta 8)
 
-The `vgf-serve` source for the
-[v0.2.0 Beta 7 release](https://github.com/jia1217/vigenflow/releases/tag/v0.2.0-beta.7): the
-OpenAI-compatible server plus the browser UI it serves at `/` (model picker, prompt, image size,
-LoRA styles, editing with up to 10 reference images and a before/after slider, upscaling, PNG
-download). The page is in `src/web_ui.hpp`; the LoRA lists the UI shows come from each worker's
-`loras.jsonc` (`src/lora_list.cpp`). The model table is in `src/server_config.cpp`.
+The browser UI at `/` supports image generation, LoRA styles, editing with up to 10 reference
+images, before/after comparisons, upscaling and text-to-video generation. It previews generated
+images and videos and offers them for download as PNG or MP4. The page is in `src/web_ui.hpp`.
+Its model list comes from `src/server_config.cpp` and the available LoRAs from each worker's
+`loras.jsonc`.
 
-It serves 11 models: FLUX.1-schnell, FLUX.2-klein-4B and its editing model, FLUX.3 image klein and
-its editing model, Krea 2 Turbo, MOSS-Image-SFT, Qwen Image 2.1 Turbo and its editing model,
-Z-Image-Turbo, and the SeedVR2-3B upscaler. A model appears when its worker is in `exe_models/`.
+The server recognizes 12 models across the FLUX, Krea, MOSS, Qwen, Z-Image, SeedVR2 and LTX
+families. Each model appears when its worker is installed in `exe_models/`.
+
+- **LTX-Video 2B** generates an MP4 from a prompt. Select the model, size, duration and frame rate
+  in the UI, or send a JSON request to `POST /v1/videos/generations`. For example,
+  `{"model":"ltx-video-2B","prompt":"A fox in the snow","size":"768x512","num_frames":49,"frame_rate":24,"response_format":"url"}`
+  returns a video URL. Each side must be 256–1280 pixels in multiples of 32. Supply either
+  `num_frames` (9–121 in increments of 8) or `seconds`, which rounds to the nearest supported
+  frame count. The default is 121 frames at 30 fps.
+- **Keep denoising weights loaded** is enabled by default for workers that advertise
+  `keep_denoising` in `GET /v1/models`. Compatible requests reuse the running worker. Turning the
+  option off (or sending `"keep_denoising": false`) releases it on the next generation. A change
+  to the model, size or LoRA selection can also require a new worker.
 
 - **MOSS-Image-SFT** uses a selected LoRA's steps unless the request gives `steps`; see
   [MOSS-Image-SFT](#moss-image-sft).
@@ -68,8 +77,8 @@ a build, copy it into an extracted package's `server_running/` folder and start 
 ## Tests (no NPU or weights needed)
 
 ```bash
-# Server with fake one-shot workers: API, edits, chat, size/LoRA arguments, MOSS steps from its
-# LoRAs, cleanup; --ui also drives the page in headless Chrome (needs google-chrome, node and node-ws).
+# Exercise the image, edit, chat and video APIs with one-shot and persistent test workers.
+# --ui checks the page in headless Chrome and requires google-chrome, node, node-ws and ffmpeg.
 python3 tests/test_balanced_only.py --ui
 
 # Edit and upscale sizes, cropping and request parsing on the CPU.

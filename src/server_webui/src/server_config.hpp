@@ -23,6 +23,19 @@ inline constexpr std::array<const char*, 11> kSizePresets = {
     "1152x896", "896x1152", "1216x832", "832x1216", "1344x768", "768x1344"};
 inline constexpr std::size_t kMemoryImageLimit = 32;
 
+// Video models (LTX-Video): sides multiples of 32, length as seconds or 8k + 1 frames.
+// The limits are the sizes tested on this NPU host (memory and time grow fast past them).
+inline constexpr int kVideoWidth = 1216;
+inline constexpr int kVideoHeight = 704;
+inline constexpr int kMinVideoSide = 256;
+inline constexpr int kMaxVideoSide = 1280;
+inline constexpr int kVideoSideMultiple = 32;
+inline constexpr int kMaxVideoFrames = 121;
+inline constexpr int kDefaultFrameRate = 30;
+inline constexpr double kDefaultVideoSeconds = 4.0;
+inline constexpr std::array<const char*, 6> kVideoSizePresets = {
+    "1216x704", "704x1216", "1024x576", "576x1024", "768x512", "512x768"};
+
 // Fallback for POST /v1/images/edits when the server default is not an edit model.
 inline constexpr const char* kEditModelId = "flux2-klein-4B-edit";
 
@@ -61,10 +74,16 @@ struct ModelConfig {
     // the tokens the model really uses.
     const char* reference_preparation = "";
     bool steps_from_cli = false;  // --steps was given: it also replaces a LoRA's own step count
+    // The worker can stay running between images with only its denoising weights loaded
+    // (run.exe --worker --keep_denoising). Set at startup when the installed worker has the option.
+    bool keep_denoising = false;
+    // Text to video (LTX-Video): POST /v1/videos/generations only; the worker writes an MP4 and
+    // takes --num_frames/--frame_rate instead of --steps (its step schedule is fixed).
+    bool video = false;
 };
 
 // Configured at startup, then read-only while serving requests.
-extern std::array<ModelConfig, 11> models;
+extern std::array<ModelConfig, 12> models;
 extern std::string default_model_id;
 extern std::string output_dir;
 extern unsigned short port;
