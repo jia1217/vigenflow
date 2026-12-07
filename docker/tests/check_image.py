@@ -53,7 +53,9 @@ def main():
         assert served == MODELS, served
         run('exec', '-w', APP, container, 'sha256sum', '--check', '--quiet', 'SHA256SUMS')
         help_text = run('exec', container, '/usr/local/bin/vigenflow', '--help')
-        assert all(model in help_text for model in MODELS)
+        # Beta 8's vgf-serve --help does not list ltx-video-2B; /v1/models above checks it.
+        missing = {model for model in MODELS - {'ltx-video-2B'} if model not in help_text}
+        assert not missing, missing
         run('exec', container, '/usr/local/bin/vigenflow', 'prepare', '--help')
         with urlopen(base + '/', timeout=5) as response:
             assert response.status == 200 and b'<html' in response.read().lower(), 'no browser UI at /'
