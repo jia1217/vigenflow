@@ -36,7 +36,7 @@ elif args and args[0] == 'run' and 'prepare' in args:
     assert options[0] == '--only', options
     model = options[1]
     if model not in installed:
-        if model in ('qwen_image_2_1_turbo', 'krea2_turbo', 'flux3_image_klein') and '--accept_license' not in options:
+        if model in ('qwen_image_2_1_turbo', 'krea2_turbo', 'flux3_image_klein', 'ltx_video_2B') and '--accept_license' not in options:
             sys.exit(1)  # no terminal to accept this model's terms
         installed.append(model)
         state.write_text(json.dumps(installed))
@@ -48,7 +48,7 @@ elif args and args[0] == 'run' and '-d' in args:
 
 
 class InstallerTest(unittest.TestCase):
-    def run_installer(self, models=None, *, krea=False, qwen=False, flux3=False, installed=(),
+    def run_installer(self, models=None, *, krea=False, qwen=False, flux3=False, ltx=False, installed=(),
                       old_webui=False, extra_env=None):
         with tempfile.TemporaryDirectory(prefix='vgf-installer-test-') as tmp:
             root = Path(tmp)
@@ -76,7 +76,8 @@ class InstallerTest(unittest.TestCase):
                        VIGENFLOW_IMAGE='vigenflow:test',
                        VIGENFLOW_ACCEPT_KREA_LICENSE='yes' if krea else 'no',
                        VIGENFLOW_ACCEPT_QWEN_LICENSE='yes' if qwen else 'no',
-                       VIGENFLOW_ACCEPT_FLUX3_LICENSE='yes' if flux3 else 'no')
+                       VIGENFLOW_ACCEPT_FLUX3_LICENSE='yes' if flux3 else 'no',
+                       VIGENFLOW_ACCEPT_LTX_LICENSE='yes' if ltx else 'no')
             env.pop('CIVITAI_TOKEN', None)
             env.pop('HF_TOKEN', None)
             if models is not None:
@@ -98,12 +99,12 @@ class InstallerTest(unittest.TestCase):
         self.assertEqual(starts, [['--model', 'qwen-image-2.1-turbo']])
 
     def test_all_explicitly_includes_qwen(self):
-        result, _, prepares, starts = self.run_installer('all', krea=True, qwen=True, flux3=True)
+        result, _, prepares, starts = self.run_installer('all', krea=True, qwen=True, flux3=True, ltx=True)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual({args[1] for args in prepares}, ALL)
         self.assertEqual(len(prepares), 9)
         self.assertEqual({args[1] for args in prepares if '--accept_license' in args},
-                         {KREA, QWEN, FLUX3})
+                         {KREA, QWEN, FLUX3, LTX})
         self.assertEqual(starts, [['--model', 'z-image-turbo']])
 
     def test_krea_acceptance_does_not_accept_qwen(self):
@@ -155,16 +156,20 @@ class InstallerTest(unittest.TestCase):
         self.assertEqual(prepares, [['--only', SEEDVR2], ['--only', MOSS]])
         self.assertEqual(starts, [['--model', 'moss-image-sft']])
 
-    def test_ltx_needs_no_acceptance_and_is_not_the_default_beside_an_image_model(self):
-        result, _, prepares, starts = self.run_installer(LTX + ',' + MOSS)
+    def test_ltx_is_not_the_default_beside_an_image_model(self):
+        result, _, prepares, starts = self.run_installer(LTX + ',' + MOSS, ltx=True)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertEqual(prepares, [['--only', LTX], ['--only', MOSS]])
+        self.assertEqual(prepares, [['--only', LTX, '--accept_license'], ['--only', MOSS]])
         self.assertEqual(starts, [['--model', 'moss-image-sft']])
 
-    def test_ltx_alone_starts_the_video_model(self):
-        result, _, prepares, starts = self.run_installer(LTX)
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+    def test_ltx_needs_its_own_acceptance_and_alone_starts_the_video_model(self):
+        result, _, prepares, starts = self.run_installer(LTX, krea=True, qwen=True, flux3=True)
+        self.assertNotEqual(result.returncode, 0)
         self.assertEqual(prepares, [['--only', LTX]])
+        self.assertEqual(starts, [])
+        result, _, prepares, starts = self.run_installer(LTX, ltx=True)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(prepares, [['--only', LTX, '--accept_license']])
         self.assertEqual(starts, [['--model', 'ltx-video-2B']])
 
     def test_seedvr2_alone_starts_the_upscaler(self):

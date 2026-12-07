@@ -23,7 +23,7 @@ The installer:
    or choose **5** for Qwen Image 2.1 Turbo text-to-image and editing (one shared 19.6 GB download).
    Choose **6** for FLUX.3 image klein text-to-image and editing (one shared 11.4 GB download),
    **7** for the SeedVR2-3B upscaler (4.7 GB), **8** for MOSS-Image-SFT text-to-image (16 GB;
-   its default LoRA adds 1.2 GB on first use), or **9** for LTX-Video 2B text-to-video (18.6 GB).
+   its default LoRA adds 1.2 GB on first use), or **9** for LTX-Video 2B text-to-video (18.6 GB; asks you to accept its license).
 4. Starts VigenFlow and prints the address to open, **http://localhost:11283/**.
 
 In the browser UI, pick a model you downloaded, type a prompt and generate. The image size and the
@@ -40,8 +40,9 @@ are listed at the top of [`docker/install.sh`](../docker/install.sh).
 tasks; `VIGENFLOW_MODELS=all` selects all nine weight sets, including `seedvr2`, `moss_image_sft` and
 `ltx_video_2B`. For unattended
 downloads, `VIGENFLOW_ACCEPT_QWEN_LICENSE=yes` accepts Qwen's terms,
-`VIGENFLOW_ACCEPT_KREA_LICENSE=yes` accepts Krea's terms and `VIGENFLOW_ACCEPT_FLUX3_LICENSE=yes`
-accepts the FLUX.3 terms (FLUX Kommunity License). Each setting applies only to its own
+`VIGENFLOW_ACCEPT_KREA_LICENSE=yes` accepts Krea's terms, `VIGENFLOW_ACCEPT_FLUX3_LICENSE=yes`
+accepts the FLUX.3 terms (FLUX Kommunity License) and `VIGENFLOW_ACCEPT_LTX_LICENSE=yes` accepts the
+LTX-Video terms (LTXV Open Weights License 0.X). Each setting applies only to its own
 model. Without these settings, the downloader asks on a terminal and skips a model requiring
 acceptance when there is no terminal.
 
@@ -148,7 +149,7 @@ model names are `flux1_schnell`, `flux2_klein_4B`, `z_image_turbo`, `krea2_turbo
 and `ltx_video_2B`. LTX-Video is an opt-in download: only `prepare --only ltx_video_2B` gets it (18.6 GB). The editing
 models use the FLUX.2, Qwen and FLUX.3 weights.
 
-Keep `-it`: before it downloads Krea 2 Turbo, Qwen or FLUX.3, `prepare` shows that model's
+Keep `-it`: before it downloads Krea 2 Turbo, Qwen, FLUX.3 or LTX-Video, `prepare` shows that model's
 license terms and waits for you to type `I agree`. To accept the terms for all
 models selected in that invocation without a prompt, add `--accept_license`.
 
