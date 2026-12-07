@@ -22,13 +22,19 @@ namespace bp = boost::process::v1;
 namespace bp = boost::process;
 #endif
 
+#include <nlohmann/json.hpp>
+
 #include <boost/gil/extension/io/bmp.hpp>
 #include <boost/gil/extension/io/png.hpp>
 
 #include <atomic>
 #include <chrono>
+#include <csignal>
+#include <memory>
+#include <optional>
 #include <cstdint>
 #include <filesystem>
+#include <fstream>
 #include <iostream>
 #include <regex>
 #include <stdexcept>
@@ -147,6 +153,142 @@ std::string quote_windows_arg(const std::string& arg) {
 }
 #endif
 
+// The worker's reason for failing: its last "Error: " or "ERROR: " line, or "" when it printed none.
+std::string worker_error_reason(const std::string& output) {
+    const auto at_error = output.rfind("Error: "), at_upper = output.rfind("ERROR: ");
+    const auto at = at_error == std::string::npos ? at_upper
+                  : at_upper == std::string::npos ? at_error : std::max(at_error, at_upper);
+    if (at == std::string::npos) return "";
+    const auto end = output.find_first_of("\r\n", at);
+    return output.substr(at + 7, end == std::string::npos ? end : end - at - 7);
+}
+
+// A worker kept running between requests (run.exe --worker --keep_denoising): it holds the denoising
+// weights; the text encoder and VAE decoder load and free for each image. One JSON request line per
+// image on its stdin, one JSON reply line on its stdout; its progress and messages come on stderr.
+struct KeptWorker {
+    std::string key;  // executable + startup arguments: another value needs another worker
+    std::string model_id;
+    bp::opstream requests;
+    bp::ipstream replies;
+    bp::ipstream log;
+    bp::child child;
+    std::thread log_reader;
+    std::mutex log_mutex;
+    std::string recent_log;  // stderr since the current request was sent
+    std::uint64_t next_id = 0;
+};
+std::unique_ptr<KeptWorker> kept_worker;  // used only under run_worker's lock
+
+// End the kept worker, if any: it returns at the end of its requests; after 60 s it is killed.
+void stop_kept_worker() {
+    if (!kept_worker) return;
+    auto& worker = *kept_worker;
+    std::cout << "[INFO] Stopping the kept " << worker.model_id << " worker (releases its denoising weights)\n";
+    worker.requests.pipe().close();
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(60);
+    while (worker.child.running() && std::chrono::steady_clock::now() < deadline) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    }
+    std::error_code ec;
+    if (worker.child.running(ec)) worker.child.terminate(ec);
+    worker.child.wait(ec);
+    if (worker.log_reader.joinable()) worker.log_reader.join();
+    kept_worker.reset();
+}
+
+KeptWorker& kept_worker_for(const config::ModelConfig& model, const std::vector<std::string>& args) {
+    std::string key = model.worker_exe;
+    for (const auto& arg : args) key += '\n' + arg;
+    if (kept_worker && (kept_worker->key != key || !kept_worker->child.running())) stop_kept_worker();
+    if (kept_worker) {
+        std::cout << "[INFO] Using the kept " << model.id << " worker (denoising weights already loaded)\n";
+        return *kept_worker;
+    }
+#ifndef _WIN32
+    // A worker that exits while a request is written to it must not end the server.
+    std::signal(SIGPIPE, SIG_IGN);
+#endif
+    auto worker = std::make_unique<KeptWorker>();
+    worker->key = key;
+    worker->model_id = model.id;
+    std::vector<std::string> start_args = args;
+    start_args.insert(start_args.end(), {"--worker", "--keep_denoising"});
+    std::cout << "[INFO] Starting a kept " << model.id << " worker; it holds the denoising weights between images\n";
+    worker->child = bp::child(
+        model.worker_exe,
+        bp::args(start_args),
+        bp::std_in < worker->requests,
+        bp::std_out > worker->replies,
+        bp::std_err > worker->log,
+        bp::start_dir = fs::path(model.worker_exe).parent_path().string());
+    KeptWorker* raw = worker.get();
+    worker->log_reader = std::thread([raw] {
+        char ch = '\0';
+        while (raw->log.get(ch)) {
+            std::cout.put(ch);
+            if (ch == '\n' || ch == '\r') std::cout.flush();
+            std::lock_guard lock(raw->log_mutex);
+            raw->recent_log.push_back(ch);
+        }
+    });
+    kept_worker = std::move(worker);
+    return *kept_worker;
+}
+
+// One image in the kept worker. args: the worker's startup arguments (no prompt, seed, steps or output).
+// references: an edit model's reference images, sent with each request (not startup arguments).
+GenerationTimingInfo run_in_kept_worker(const config::ModelConfig& model, const std::vector<std::string>& args,
+                                        const GenParams& params, const std::string& output,
+                                        const std::vector<std::string>& references) {
+    auto& worker = kept_worker_for(model, args);
+    {
+        std::lock_guard lock(worker.log_mutex);
+        worker.recent_log.clear();
+    }
+    nlohmann::json request = {{"id", ++worker.next_id}, {"seed", params.seed}, {"output", output}};
+    request["steps"] = params.steps;
+    if (!params.prompt.empty()) request["prompt"] = params.prompt;
+    if (!references.empty()) request["input_image"] = references;
+    worker.requests << request.dump() << std::endl;
+
+    std::string line;
+    while (worker.requests && std::getline(worker.replies, line)) {
+        nlohmann::json reply;
+        if (!line.empty() && line.front() == '{') reply = nlohmann::json::parse(line, nullptr, false);
+        if (!reply.is_object() || reply.value("id", nlohmann::json()) != request["id"]) {
+            std::cout << line << "\n";  // not this request's reply
+            continue;
+        }
+        if (!reply.value("ok", false)) {
+            throw std::runtime_error(reply.value("error", std::string("the worker could not make this image")));
+        }
+        auto seconds = [&](const char* key) -> std::optional<double> {
+            if (reply.contains(key) && reply[key].is_number()) return reply[key].get<double>();
+            return std::nullopt;
+        };
+        GenerationTimingInfo timing;
+        timing.text_encoder_seconds = seconds("text_encoder_seconds");
+        timing.denoising_total_seconds = seconds("denoising_seconds");
+        if (timing.denoising_total_seconds && params.steps > 0) {
+            timing.denoising_seconds_per_step = *timing.denoising_total_seconds / params.steps;
+        }
+        timing.vae_decoder_seconds = seconds("vae_decoder_seconds");
+        timing.e2e_runtime_seconds = seconds("e2e_seconds");
+        return timing;
+    }
+    // The worker ended (or its input closed) without a reply.
+    std::string log;
+    {
+        std::lock_guard lock(worker.log_mutex);
+        log = worker.recent_log;
+    }
+    stop_kept_worker();
+    const auto reason = worker_error_reason(log);
+    throw std::runtime_error(reason.empty() ? "the kept " + std::string(model.id) + " worker stopped without an image"
+                                            : reason);
+}
+
 }  // namespace
 
 WorkerResult run_worker(const GenParams& params) {
@@ -162,8 +304,9 @@ WorkerResult run_worker(const GenParams& params) {
                         .count();
 
     // Most workers write BMP output, encoded as PNG below; a writes_png worker's file is the response.
+    // Video models write an MP4, served as is.
     const std::string filename = "output_" + std::to_string(ms) + "_" + std::to_string(++job_counter) +
-                                 (model.writes_png ? ".png" : ".bmp");
+                                 (model.video ? ".mp4" : model.writes_png ? ".png" : ".bmp");
     const std::string fullpath = (fs::path(config::output_dir) / filename).string();
 
     std::vector<std::string> reference_paths = params.input_images;
@@ -209,8 +352,8 @@ WorkerResult run_worker(const GenParams& params) {
     }
     // Qwen's compiled default is 1488x848, so its requested size is always sent.
     // Other workers omit 1024x1024 because some of them have no size options.
-    if (!model.upscales &&
-        (model.native_references || params.width != config::kImageWidth || params.height != config::kImageHeight)) {
+    if (!model.upscales && (model.native_references || model.video || params.width != config::kImageWidth ||
+                            params.height != config::kImageHeight)) {
         exec_args.insert(exec_args.end(), {
             "--height", std::to_string(params.height), "--width", std::to_string(params.width)});
     }
@@ -224,87 +367,130 @@ WorkerResult run_worker(const GenParams& params) {
         }
     }
     exec_args.insert(exec_args.end(), {"--seed", std::to_string(params.seed)});
-    if (!model.upscales) exec_args.insert(exec_args.end(), {"--steps", std::to_string(params.steps)});
+    if (model.video) {
+        exec_args.insert(exec_args.end(), {"--num_frames", std::to_string(params.num_frames), "--frame_rate",
+                                           std::to_string(params.frame_rate)});
+    } else if (!model.upscales) {
+        exec_args.insert(exec_args.end(), {"--steps", std::to_string(params.steps)});
+    }
     exec_args.insert(exec_args.end(), {"--output", fullpath});
 
     std::cout << "[INFO] Model: " << model.id << "\n";
     std::cout << "[INFO] Starting " << model.worker_exe << " (seed=" << params.seed
               << ", steps=" << params.steps << ", size=" << params.width << "x" << params.height
+              << (model.video ? ", frames=" + std::to_string(params.num_frames) + " at " +
+                                    std::to_string(params.frame_rate) + " fps" : "")
               << (model.edits_image ? ", references=" + std::to_string(reference_paths.size()) : "")
               << (params.resize_references ? ", resize-references" : "")
               << (params.loras ? ", loras=" + (loras.empty() ? std::string("none") : loras) : "") << ")\n";
     std::cout << "[INFO] Output path: " << fullpath << "\n";
 
     const auto start_time = std::chrono::steady_clock::now();
+    GenerationTimingInfo timing;
+    const bool use_kept_worker = params.keep_denoising && model.keep_denoising;
+    if (use_kept_worker) {
+        // Startup arguments: everything but the per-image prompt, seed, steps, output and (edit models,
+        // the upscaler) input images; those go in each request. The upscaler takes one image.
+        const bool request_references = model.edits_image;
+        const std::vector<std::string> request_images =
+            model.upscales && !reference_paths.empty() ? std::vector<std::string>{reference_paths.front()}
+                                                      : reference_paths;
+        std::vector<std::string> kept_args;
+        for (std::size_t i = 0; i < exec_args.size(); ++i) {
+            const auto& arg = exec_args[i];
+            if (arg.rfind("--prompt=", 0) == 0) continue;
+            if (arg == "--seed" || arg == "--steps" || arg == "--output") { ++i; continue; }
+            if (request_references && arg == "--input_image") { i += request_images.size(); continue; }
+            kept_args.push_back(arg);
+        }
+        try {
+            timing = run_in_kept_worker(model, kept_args, params, fullpath,
+                                        request_references ? request_images : std::vector<std::string>{});
+        } catch (...) {
+            cleanup_generated_image(fullpath, false);
+            throw;
+        }
+        if (!fs::exists(fullpath)) throw std::runtime_error("the kept worker answered but output image was not created");
+    } else {
+        // Any kept worker ends first: it holds memory and would share the NPU with this run.
+        stop_kept_worker();
 
-    bp::ipstream child_output;
-    std::string worker_output;
+        bp::ipstream child_output;
+        std::string worker_output;
 
-    // Start run.exe in its own folder so its relative default paths resolve.
+        // Start run.exe in its own folder so its relative default paths resolve.
 #ifdef _WIN32
-    // Boost.Process only doubles embedded quotes, which a backslash before a quote breaks.
-    std::string command_line = quote_windows_arg(model.worker_exe);
-    for (const auto& arg : exec_args) command_line += " " + quote_windows_arg(arg);
-    bp::child child(
-        bp::cmd(command_line),
-        (bp::std_out & bp::std_err) > child_output,
-        bp::start_dir = fs::path(model.worker_exe).parent_path().string());
+        // Boost.Process only doubles embedded quotes, which a backslash before a quote breaks.
+        std::string command_line = quote_windows_arg(model.worker_exe);
+        for (const auto& arg : exec_args) command_line += " " + quote_windows_arg(arg);
+        bp::child child(
+            bp::cmd(command_line),
+            (bp::std_out & bp::std_err) > child_output,
+            bp::start_dir = fs::path(model.worker_exe).parent_path().string());
 #else
-    bp::child child(
-        model.worker_exe,
-        bp::args(exec_args),
-        (bp::std_out & bp::std_err) > child_output,
-        bp::start_dir = fs::path(model.worker_exe).parent_path().string());
+        bp::child child(
+            model.worker_exe,
+            bp::args(exec_args),
+            (bp::std_out & bp::std_err) > child_output,
+            bp::start_dir = fs::path(model.worker_exe).parent_path().string());
 #endif
 
-    std::thread output_reader([&]() {
-        char ch = '\0';
-        while (child_output.get(ch)) {
-            worker_output.push_back(ch);
-            std::cout.put(ch);
-            if (ch == '\n' || ch == '\r') {
-                std::cout.flush();
+        std::thread output_reader([&]() {
+            char ch = '\0';
+            while (child_output.get(ch)) {
+                worker_output.push_back(ch);
+                std::cout.put(ch);
+                if (ch == '\n' || ch == '\r') {
+                    std::cout.flush();
+                }
             }
+        });
+
+        child.wait();
+        if (output_reader.joinable()) {
+            output_reader.join();
         }
-    });
 
-    child.wait();
-    if (output_reader.joinable()) {
-        output_reader.join();
-    }
-
-    if (child.exit_code() != 0) {
-        cleanup_generated_image(fullpath, false);
-        std::cerr << "[ERROR] run.exe failed with exit code " << child.exit_code() << "\n";
-        // The worker's own reason (its last "Error: " line, e.g. not enough memory), if it printed one.
-        // Workers print "Error: " or "ERROR: "; report the later one.
-        const auto at_error = worker_output.rfind("Error: "), at_upper = worker_output.rfind("ERROR: ");
-        const auto at = at_error == std::string::npos ? at_upper
-                      : at_upper == std::string::npos ? at_error : std::max(at_error, at_upper);
-        if (at != std::string::npos) {
-            const auto end = worker_output.find_first_of("\r\n", at);
-            const auto reason = worker_output.substr(at + 7, end == std::string::npos ? end : end - at - 7);
+        if (child.exit_code() != 0) {
+            cleanup_generated_image(fullpath, false);
+            std::cerr << "[ERROR] run.exe failed with exit code " << child.exit_code() << "\n";
+            // The worker's own reason (its last "Error: " line, e.g. not enough memory), if it printed one.
+            // Workers print "Error: " or "ERROR: "; report the later one.
+            const auto reason = worker_error_reason(worker_output);
             if (!reason.empty()) throw std::runtime_error(reason);
+            throw std::runtime_error(
+                "run.exe failed with exit code " + std::to_string(child.exit_code()));
         }
-        throw std::runtime_error(
-            "run.exe failed with exit code " + std::to_string(child.exit_code()));
+
+        if (!fs::exists(fullpath)) {
+            throw std::runtime_error("run.exe finished but output image was not created");
+        }
+
+        timing = parse_generation_timing_info(worker_output);
     }
     const auto elapsed_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
                                 std::chrono::steady_clock::now() - start_time)
                                 .count();
-
-    if (!fs::exists(fullpath)) {
-        throw std::runtime_error("run.exe finished but output image was not created");
-    }
-
-    GenerationTimingInfo timing = parse_generation_timing_info(worker_output);
     timing.worker_wall_seconds = static_cast<double>(elapsed_ms) / 1000.0;
     if (timing.e2e_runtime_seconds) {
         std::cout << "[INFO] Model inference time: " << *timing.e2e_runtime_seconds << " s\n";
     }
     std::cout << "[INFO] Worker wall time: " << timing.worker_wall_seconds
-              << " s (includes startup, loading, inference and shutdown)\n";
+              << (use_kept_worker ? " s (kept worker: this image's loading and inference)\n"
+                                  : " s (includes startup, loading, inference and shutdown)\n");
 
+    if (model.video) {
+        // Served unchanged: check for an MP4 header ("ftyp" box at byte 4).
+        std::ifstream in(fullpath, std::ios::binary);
+        char head[8] = {};
+        if (!in.read(head, 8) || std::string(head + 4, 4) != "ftyp") {
+            cleanup_generated_image(fullpath, false);
+            throw std::runtime_error("the worker did not write an MP4 video");
+        }
+        std::cout << "[INFO] Video ready: " << fullpath << "\n";
+        std::cout << "[INFO] Waiting for next request\n";
+        return {fullpath, timing};
+    }
     if (model.writes_png) {
         // Served unchanged, so only check that the worker left a readable PNG.
         try {

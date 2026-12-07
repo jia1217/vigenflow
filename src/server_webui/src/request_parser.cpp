@@ -6,6 +6,8 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cmath>
+#include <cstdio>
 #include <iostream>
 #include <limits>
 #include <nlohmann/json.hpp>
@@ -73,6 +75,12 @@ void parse_size(const json& j, const config::ModelConfig& model, GenParams& para
     const auto x = size.find('x');
     const int width = x == std::string::npos ? 0 : parse_side(std::string_view(size).substr(0, x));
     const int height = x == std::string::npos ? 0 : parse_side(std::string_view(size).substr(x + 1));
+    if (model.video && (!width || !height || width % config::kVideoSideMultiple || height % config::kVideoSideMultiple ||
+                        std::min(width, height) < config::kMinVideoSide || std::max(width, height) > config::kMaxVideoSide)) {
+        throw BadRequest("video size must be WIDTHxHEIGHT, each side " + std::to_string(config::kMinVideoSide) + ".." +
+                         std::to_string(config::kMaxVideoSide) + " pixels in multiples of " +
+                         std::to_string(config::kVideoSideMultiple));
+    }
     if (!width || !height) {
         throw BadRequest("size must be WIDTHxHEIGHT, each side " + std::to_string(config::kMinImageSide) + ".." +
                          std::to_string(config::kMaxImageSide) + " pixels in multiples of " +
@@ -165,9 +173,41 @@ const config::ModelConfig& request_model(const json& j, bool edit) {
     return edit && !j.contains("model") ? require_available(edit_default) : parse_model(j);
 }
 
-GenerationRequest parse_fields(const json& j, bool edit) {
+// Video length: "seconds" (rounded to the nearest 8k + 1 frames at frame_rate) or "num_frames" (8k + 1).
+void parse_video_length(const json& j, GenParams& params) {
+    params.frame_rate = get_int_field(j, "frame_rate", config::kDefaultFrameRate);
+    if (params.frame_rate < 1 || params.frame_rate > 60) throw BadRequest("frame_rate must be 1..60");
+    if (j.contains("seconds") && j.contains("num_frames")) throw BadRequest("give seconds or num_frames, not both");
+    const int max_frames = config::kMaxVideoFrames;
+    if (j.contains("num_frames")) {
+        params.num_frames = get_int_field(j, "num_frames", 0);
+        if (params.num_frames < 9 || params.num_frames > max_frames || (params.num_frames - 1) % 8) {
+            throw BadRequest("num_frames must be 8k + 1, 9.." + std::to_string(max_frames));
+        }
+        return;
+    }
+    double seconds = config::kDefaultVideoSeconds;
+    if (j.contains("seconds")) {
+        if (!j["seconds"].is_number()) throw BadRequest("seconds must be a number");
+        seconds = j["seconds"].get<double>();
+        if (!(seconds > 0.0) || seconds > 3600.0) throw BadRequest("seconds must be positive");
+    }
+    const double k = std::max(1.0, std::round((seconds * params.frame_rate - 1.0) / 8.0));
+    params.num_frames = static_cast<int>(8.0 * k + 1.0);
+    if (params.num_frames > max_frames) {
+        char limit[64];
+        std::snprintf(limit, sizeof limit, "%.1f s at %d fps", double(max_frames) / params.frame_rate, params.frame_rate);
+        throw BadRequest("at most " + std::to_string(max_frames) + " frames (" + limit + ")");
+    }
+}
+
+GenerationRequest parse_fields(const json& j, bool edit, bool video = false) {
     GenerationRequest request;
     const auto& model = request_model(j, edit);
+    if (model.video != video) {
+        throw BadRequest(video ? std::string(model.id) + " does not make videos; select a video model"
+                               : std::string(model.id) + " makes videos; send it to POST /v1/videos/generations");
+    }
     if (model.edits_image != edit) {
         throw BadRequest(edit ? std::string(model.id) + " does not edit images; select an image-edit model"
                               : std::string(model.id) +
@@ -202,6 +242,16 @@ GenerationRequest parse_fields(const json& j, bool edit) {
         request.params.resize_references = resize;
     }
 
+    // On by default for models that support it; "keep_denoising": false runs a one-shot worker.
+    request.params.keep_denoising = model.keep_denoising;
+    if (j.contains("keep_denoising")) {
+        const bool keep = parse_bool_field(j["keep_denoising"], "keep_denoising");
+        if (keep && !model.keep_denoising) {
+            throw BadRequest(std::string(model.id) + " cannot keep its denoising weights loaded between images");
+        }
+        request.params.keep_denoising = keep;
+    }
+
     request.params.seed = get_int_field(j, "seed", request.params.seed);
     // Qwen has a fixed eight-step schedule; even a malformed client steps value is ignored.
     request.params.steps = model.fixed_steps ? model.fixed_steps : get_int_field(j, "steps", request.params.steps);
@@ -210,7 +260,14 @@ GenerationRequest parse_fields(const json& j, bool edit) {
         request.response_format = j["response_format"].get<std::string>();
     }
     if (get_int_field(j, "n", 1) != 1) throw BadRequest("n must be 1");
+    if (model.video) {
+        request.params.width = config::kVideoWidth;
+        request.params.height = config::kVideoHeight;
+    }
     parse_size(j, model, request.params);
+    if (model.video) {
+        parse_video_length(j, request.params);
+    }
     if (model.upscales && request.params.width != request.params.height) {
         throw BadRequest(std::string(model.id) + " upscales to a square: size must be NxN, " +
                          std::to_string(config::kMinImageSide) + ".." + std::to_string(config::kMaxImageSide) +
@@ -227,7 +284,8 @@ GenerationRequest parse_fields(const json& j, bool edit) {
         if (item.key() != "seed" && item.key() != "steps" &&
             item.key() != "response_format" && item.key() != "prompt" &&
             item.key() != "model" && item.key() != "n" && item.key() != "size" &&
-            item.key() != "loras" && item.key() != "resize_references") {
+            item.key() != "loras" && item.key() != "resize_references" && item.key() != "keep_denoising" &&
+            !(model.video && (item.key() == "seconds" || item.key() == "num_frames" || item.key() == "frame_rate"))) {
             ignored += (ignored.empty() ? "" : ", ") + item.key();
         }
     }
@@ -391,6 +449,14 @@ std::string decode_image_data(const std::string& text) {
 
 GenerationRequest parse_generation_request(const std::string& body) {
     return parse_fields(parse_json_object(body), false);
+}
+
+GenerationRequest parse_video_request(const std::string& body) {
+    const json j = parse_json_object(body);
+    if (!j.contains("model") && !config::default_model().video) {
+        throw BadRequest("select a video model (see GET /v1/models, \"video\": true)");
+    }
+    return parse_fields(j, false, true);
 }
 
 GenerationRequest parse_edit_request(const std::string& content_type, const std::string& body) {

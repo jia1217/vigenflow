@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Linux regression test with fake one-shot workers: every request runs balanced run.exe; no NPU required.
+"""Linux regression test for one-shot and persistent workers, image generation and video delivery.
 
 Usage: tests/test_balanced_only.py [vgf-serve] [--ui]   (--ui also drives the page in headless Chrome)
 """
+import base64
 import io
 import json
 import os
@@ -23,14 +24,15 @@ with tempfile.TemporaryDirectory(prefix='vgf-balanced-test-') as tmp:
     root = Path(tmp)
     folders = ['z_image_turbo', 'flux1_schnell', 'flux2_klein_4B', 'krea2_turbo',
                'qwen_image_2_1_turbo', 'moss_image_sft', 'flux2_klein_4B_edit', 'qwen_image_2_1_turbo_edit']
-    script = '''#!/usr/bin/env python3
+    worker_start = '''#!/usr/bin/env python3
 import json, os, pathlib, sys, time
 from PIL import Image
 args = sys.argv[1:]
 root = pathlib.Path.cwd().parent
 with (root / 'launches.jsonl').open('a') as f:
     f.write(json.dumps({'pid': os.getpid(), 'model': pathlib.Path.cwd().name, 'args': args})+'\\n')
-if '--worker' in args or '--help' in args or '--mode' in args:
+'''
+    one_shot = '''if '--worker' in args or '--help' in args or '--mode' in args:
     sys.exit(2)
 out = pathlib.Path(args[args.index('--output')+1])
 seed = int(args[args.index('--seed')+1])
@@ -46,11 +48,35 @@ if seed == -3:
 Image.new('RGB', (2, 2), (seed % 255, 40, 90)).save(out)
 print('E2E runtime: 0.02 s')
 '''
-    for folder in folders:
+    def install_worker(folder, source):
         target = root / folder / 'run.exe'
         target.parent.mkdir()
-        target.write_text(script)
+        target.write_text(worker_start + source)
         target.chmod(0o755)
+
+    for folder in folders:
+        install_worker(folder, one_shot)
+
+    # Only this fixture advertises the persistent protocol. The original eight stay one-shot.
+    persistent = '''if '--worker' in args:
+    assert '--keep_denoising' in args
+    for line in sys.stdin:
+        req = json.loads(line)
+        Image.new('RGB', (2, 2), (req['seed'], 0, 0)).save(req['output'])
+        print(json.dumps({'id': req['id'], 'ok': True}), flush=True)
+    sys.exit(0)
+'''
+    install_worker('flux3_image_klein', persistent + one_shot)
+    sample = root / 'sample.mp4'
+    if '--ui' in sys.argv:
+        subprocess.run(['ffmpeg', '-loglevel', 'error', '-f', 'lavfi', '-i', 'color=s=256x256:r=24',
+                        '-frames:v', '9', '-c:v', 'libx264', str(sample)], check=True)
+    else:
+        sample.write_bytes(bytes.fromhex('0000001866747970') + b'isom')
+    install_worker('ltx_video_2B', '''
+assert '--steps' not in args
+pathlib.Path(args[args.index('--output')+1]).write_bytes((root / 'sample.mp4').read_bytes())
+''')
     (root / 'flux1_schnell/loras.jsonc').write_text(json.dumps({'loras': [
         {'name': 'a', 'file': 'a.safetensors'}, {'name': 'b', 'file': 'b.safetensors'}]}))
     # MOSS: step-distilled LoRAs carry their own step count; turbo4 is on by default.
@@ -124,11 +150,11 @@ print('E2E runtime: 0.02 s')
                     time.sleep(0.05)
             else:
                 raise AssertionError('Server did not start')
-            assert len(models) == 8
+            assert len(models) == len(folders) + 2
             moss = next(m for m in models if m['id'] == 'moss-image-sft')
             assert moss['default_steps'] == 50 and moss['size_limits']['min'] == 256, moss
             assert [l.get('steps') for l in moss['loras']] == [4, 8, None], moss['loras']
-            assert all(m['size_limits']['min'] == 16 for m in models if m is not moss)
+            assert all(m['size_limits']['min'] == 16 for m in models if m is not moss and not m.get('video'))
             assert all('memory_modes' not in m and 'default_mode' not in m for m in models), models
             assert not launches(), 'Startup must not launch or probe any run.exe'
 
@@ -150,7 +176,7 @@ print('E2E runtime: 0.02 s')
             generate(seed=-1, expected=500)
             assert not list((root / 'images').iterdir()), 'Failed image must be removed'
 
-            for model in [m['id'] for m in models]:
+            for model in [m['id'] for m in models if not m.get('video') and not m.get('keep_denoising')]:
                 count = len(launches())
                 generate(model=model, mode='performance')
                 generate(seed=2, model=model, mode='performance')
@@ -161,6 +187,40 @@ print('E2E runtime: 0.02 s')
                     assert not {'--worker', '--mode', '--help'} & set(launch['args']), (model, launch)
             edit_inputs = [l['args'][l['args'].index('--input_image')+1] for l in launches() if '--input_image' in l['args']]
             assert len(edit_inputs) == 4 and len(set(edit_inputs)) == 4
+
+            model = 'flux3-image-klein'
+            assert next(m for m in models if m['id'] == model)['keep_denoising']
+            count = len(launches())
+            for seed in (40, 41):
+                result = generate(model=model, seed=seed)
+                with Image.open(io.BytesIO(base64.b64decode(result['data'][0]['b64_json']))) as image:
+                    assert image.getpixel((0, 0))[0] == seed
+            assert len(launches()) == count + 1 and '--worker' in launches()[-1]['args']
+            generate(model=model, keep_denoising=False)
+            last_launch_is_one_shot('flux3_image_klein')
+            generate(keep_denoising=True, expected=400)
+
+            video = next(m for m in models if m.get('video'))
+            assert video['size_limits'] == {'min': 256, 'max': 1280, 'multiple': 32}
+            payload = {'model': video['id'], 'prompt': 'Snow falling', 'seconds': 2,
+                       'frame_rate': 24, 'size': '768x512', 'response_format': 'url'}
+            def post_video(**extra):
+                return post('/v1/videos/generations', json.dumps({**payload, **extra}).encode())
+            status, _, body = post_video()
+            assert status == 200, body
+            result = json.loads(body)
+            assert result['metadata']['11_Frames'] == 49 and result['metadata']['12_Frame_rate'] == 24
+            with urlopen(result['data'][0]['url']) as mp4:
+                assert mp4.headers.get_content_type() == 'video/mp4' and mp4.read()[4:8] == b'ftyp'
+            args = last_launch_is_one_shot('ltx_video_2B')['args']
+            for flag, value in [('--width', '768'), ('--height', '512'), ('--num_frames', '49'), ('--frame_rate', '24')]:
+                assert args[args.index(flag) + 1] == value, args
+            assert post_video(size='752x512')[0] == 400
+            assert post_video(num_frames=49)[0] == 400
+            del payload['seconds']
+            assert post_video(num_frames=10)[0] == 400
+            assert post_video(model='flux1-schnell')[0] == 400
+            generate(model=video['id'], expected=400)
 
             # MOSS: a selected distilled LoRA sets the steps unless the request gives them.
             def moss_steps(**extra):
@@ -208,9 +268,9 @@ print('E2E runtime: 0.02 s')
                                check=True, timeout=120)
                 last_launch_is_one_shot()
             assert proc.poll() is None, log_path.read_text()
-            print('PASS: balanced-only: no mode fields or flag, every request one-shot without --mode '
+            print('PASS: balanced-only: no mode fields or flag, legacy workers one-shot without --mode '
                   '(API, edits, chat' + (', web UI' if '--ui' in sys.argv else '') + '), '
-                  'size/LoRA args, failed-image and upload cleanup, client disconnect')
+                  'persistent reuse and opt-out, video routing and MP4 delivery, size/LoRA args, failed-image and upload cleanup, client disconnect')
         finally:
             proc.terminate()
             proc.wait(timeout=10)

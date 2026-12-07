@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
+#include <string>
 
 namespace server::config {
 namespace fs = std::filesystem;
@@ -15,7 +17,7 @@ constexpr const char* kDevWorker = "run.exe";
 #endif
 constexpr const char* kPackagedWorker = "run.exe";
 
-std::array<ModelConfig, 11> models = {{
+std::array<ModelConfig, 12> models = {{
     {"z-image-turbo", "z_image_turbo", "z_image_turbo", "z_image_turbo", {4, 8}, 42},
     {"flux1-schnell", "flux1_schnell", "flux1_schnell", "flux1_schnell", {4}, 0},
     {"flux2-klein-4B", "flux2_klein_4B", "flux2_klein_4B", "flux2_klein_4B/base", {4}, 42},
@@ -45,6 +47,9 @@ std::array<ModelConfig, 11> models = {{
     // SeedVR2-3B upscaler: one Euler step, no prompt; writes PNG for a .png output path.
     {"seedvr2-3B", "seedvr2_3B", "seedvr2", "seedvr2_3B", {1}, 0, true, 1, true, 1, kMinImageSide,
      {}, {}, {}, true, 1, false, 0, true},
+    // LTX-Video 2B 0.9.8 distilled: text to video, multi-scale (7 + 3 fixed steps), MP4 output.
+    {"ltx-video-2B", "ltx_video_2B", "ltx_video_2B", "ltx_video_2B", {10}, 42, false, 10, false, 10, config::kMinVideoSide,
+     {}, {}, {}, true, 1, false, 0, false, "", false, false, true},
 }};
 std::string default_model_id = "z-image-turbo";
 std::string output_dir = "./images";
@@ -65,6 +70,14 @@ ModelConfig& default_model() {
 namespace {
 // NPU files are one level above vgf-serve; model weights are two levels above.
 fs::path server_root;
+
+// Whether the file holds this text (an option name in a worker executable).
+bool file_contains(const std::string& path, const std::string& text) {
+    std::ifstream in(fs::path(path), std::ios::binary);
+    if (!in) return false;
+    const std::string bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    return bytes.find(text) != std::string::npos;
+}
 }  // namespace
 
 void initialize_default_paths(const char* argv0) {
@@ -121,6 +134,14 @@ void make_paths_absolute() {
         }
         model.weights_path = fs::absolute(model.weights_path).lexically_normal().string();
         model.npu_files_path = fs::absolute(model.npu_files_path).lexically_normal().string();
+        // Older builds of these workers reject --keep_denoising. Check the installed executable.
+        const std::string id = model.id;
+        model.keep_denoising = (id == "flux1-schnell" || id == "flux2-klein-4B" || id == "krea2-turbo" ||
+                                id == "z-image-turbo" || id == "flux2-klein-4B-edit" ||
+                                id == "qwen-image-2.1-turbo" || id == "qwen-image-2.1-turbo-edit" ||
+                                id == "moss-image-sft" || id == "flux3-image-klein" ||
+                                id == "seedvr2-3B") &&
+                               file_contains(model.worker_exe, "keep_denoising");
     }
     output_dir = fs::absolute(output_dir).lexically_normal().string();
 }
