@@ -15,6 +15,7 @@
 #   VIGENFLOW_ACCEPT_KREA_LICENSE=yes               accept Krea 2 Turbo's license (krea2_turbo)
 #   VIGENFLOW_ACCEPT_QWEN_LICENSE=yes               accept Qwen's license (qwen_image_2_1_turbo)
 #   VIGENFLOW_ACCEPT_FLUX3_LICENSE=yes              accept the FLUX.3 license (flux3_image_klein)
+#   VIGENFLOW_ACCEPT_LTX_LICENSE=yes                accept the LTX-Video license (ltx_video_2B)
 #   CIVITAI_TOKEN, HF_TOKEN                         passed to VigenFlow for LoRA downloads
 #   VIGENFLOW_IMAGE                                 another image
 set -euo pipefail
@@ -121,7 +122,7 @@ Which models do you want to download?
   6) FLUX.3 image klein  11.4 GB   text-to-image and editing; asks you to accept its license
   7) SeedVR2-3B         4.7 GB   upscales an image (not a text-to-image model)
   8) MOSS-Image-SFT      16 GB   text-to-image; its default LoRA adds 1.2 GB on first use
-  9) LTX-Video 2B      18.6 GB   text-to-video (MP4), about 70 s for a 4 s 1216x704 video
+  9) LTX-Video 2B      18.6 GB   text-to-video (MP4), about 70 s for a 4 s 1216x704 video; asks you to accept its license
   a) all nine          about 137 GB
 EOF
     fi
@@ -166,6 +167,9 @@ for m in "${SELECTED_MODELS[@]}"; do
             ;;
         flux3_image_klein)
             [ "${VIGENFLOW_ACCEPT_FLUX3_LICENSE:-}" = yes ] && PREPARE_ARGS+=(--accept_license)
+            ;;
+        ltx_video_2B)
+            [ "${VIGENFLOW_ACCEPT_LTX_LICENSE:-}" = yes ] && PREPARE_ARGS+=(--accept_license)
             ;;
     esac
     if [ -n "$TTY" ]; then  # a terminal, so prepare can ask for the model's license
