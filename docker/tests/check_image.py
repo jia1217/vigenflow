@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Check a built Docker/Podman image without an NPU or model weights.
 
-python3 docker/tests/check_image.py vigenflow:beta7 [--engine 'sudo docker']
+python3 docker/tests/check_image.py vigenflow:beta8 [--engine 'sudo docker']
 Starts a temporary container, checks server discovery and packaged checksums, then removes it.
 This does not run image generation or editing. The workers need AVX-512, so their --help check is
 skipped on a machine without it.
@@ -16,7 +16,7 @@ from urllib.request import urlopen
 
 MODELS = {'flux1-schnell', 'flux2-klein-4B', 'flux2-klein-4B-edit', 'krea2-turbo',
           'z-image-turbo', 'qwen-image-2.1-turbo', 'qwen-image-2.1-turbo-edit', 'flux3-image-klein',
-          'flux3-image-klein-edit', 'moss-image-sft', 'seedvr2-3B'}
+          'flux3-image-klein-edit', 'moss-image-sft', 'seedvr2-3B', 'ltx-video-2B'}
 APP = '/opt/vigenflow/app'
 
 
@@ -58,6 +58,7 @@ def main():
         with urlopen(base + '/', timeout=5) as response:
             assert response.status == 200 and b'<html' in response.read().lower(), 'no browser UI at /'
         run('exec', container, 'test', '!', '-e', APP + '/server_running/lib')
+        run('exec', container, 'sh', '-ec', 'ffmpeg -hide_banner -encoders | grep -qw libx264')
         checked = 'workers without lib/'
         if 'avx512f' in Path('/proc/cpuinfo').read_text().split():
             run('exec', container, 'sh', '-ec',
@@ -66,7 +67,7 @@ def main():
             checked += ' and their --help'
         else:
             print('No AVX-512 on this machine: worker --help check skipped')
-        print('PASS: image checksums, entrypoint help, health, browser UI, all eleven model IDs, ' + checked)
+        print('PASS: image checksums, entrypoint help, health, browser UI, all twelve model IDs, ffmpeg with libx264, ' + checked)
     except Exception:
         print(run('logs', container))
         raise

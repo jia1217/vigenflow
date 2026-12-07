@@ -10,7 +10,8 @@
 #
 # Unattended runs:
 #   VIGENFLOW_MODELS=flux2_klein_4B,z_image_turbo   models to download, or "all" (default: ask; 1 = FLUX.2;
-#                                                   seedvr2 = the SeedVR2-3B upscaler)
+#                                                   seedvr2 = the SeedVR2-3B upscaler,
+#                                                   ltx_video_2B = LTX-Video text-to-video)
 #   VIGENFLOW_ACCEPT_KREA_LICENSE=yes               accept Krea 2 Turbo's license (krea2_turbo)
 #   VIGENFLOW_ACCEPT_QWEN_LICENSE=yes               accept Qwen's license (qwen_image_2_1_turbo)
 #   VIGENFLOW_ACCEPT_FLUX3_LICENSE=yes              accept the FLUX.3 license (flux3_image_klein)
@@ -105,7 +106,7 @@ D="${DOCKER[*]}"  # for the commands printed at the end
 
 # --- Models -------------------------------------------------------------------------------------------
 ALL_MODELS=(flux2_klein_4B z_image_turbo krea2_turbo flux1_schnell qwen_image_2_1_turbo flux3_image_klein seedvr2
-            moss_image_sft)
+            moss_image_sft ltx_video_2B)
 MODELS="${VIGENFLOW_MODELS:-}"
 if [ -z "$MODELS" ]; then
     if [ -n "$TTY" ]; then
@@ -120,13 +121,14 @@ Which models do you want to download?
   6) FLUX.3 image klein  11.4 GB   text-to-image and editing; asks you to accept its license
   7) SeedVR2-3B         4.7 GB   upscales an image (not a text-to-image model)
   8) MOSS-Image-SFT      16 GB   text-to-image; its default LoRA adds 1.2 GB on first use
-  a) all eight         about 118 GB
+  9) LTX-Video 2B      18.6 GB   text-to-video (MP4), about 70 s for a 4 s 1216x704 video
+  a) all nine          about 137 GB
 EOF
     fi
     MODELS=""
     for choice in $(ask 'Type the numbers separated by spaces [1]:' 1); do
         case "$choice" in
-            1|2|3|4|5|6|7|8) MODELS="$MODELS,${ALL_MODELS[choice - 1]}" ;;
+            1|2|3|4|5|6|7|8|9) MODELS="$MODELS,${ALL_MODELS[choice - 1]}" ;;
             a|A|all) MODELS=all ;;
             *) die "Unknown choice: $choice" ;;
         esac
@@ -181,18 +183,19 @@ for m in "${ALL_MODELS[@]}"; do
 done
 [ ${#INSTALLED[@]} -gt 0 ] || die "No model weights were downloaded; see the messages above."
 # The server's default model: z-image-turbo, vgf-serve's own default, when it is here; otherwise the
-# first image model, and the SeedVR2 upscaler only when it is the only model here.
+# first image model. The SeedVR2 upscaler or the LTX-Video model is the default only when no image model is here.
 server_id() {  # weights folder -> vgf-serve model ID
     case "$1" in
         qwen_image_2_1_turbo) echo qwen-image-2.1-turbo ;;
         seedvr2) echo seedvr2-3B ;;
+        ltx_video_2B) echo ltx-video-2B ;;
         *) echo "${1//_/-}" ;;
     esac
 }
 DEFAULT_MODEL=""
 for m in "${INSTALLED[@]}"; do
     if [ "$m" = z_image_turbo ]; then DEFAULT_MODEL=z-image-turbo; break; fi
-    if [ -z "$DEFAULT_MODEL" ] && [ "$m" != seedvr2 ]; then DEFAULT_MODEL="$(server_id "$m")"; fi
+    if [ -z "$DEFAULT_MODEL" ] && [ "$m" != seedvr2 ] && [ "$m" != ltx_video_2B ]; then DEFAULT_MODEL="$(server_id "$m")"; fi
 done
 [ -n "$DEFAULT_MODEL" ] || DEFAULT_MODEL="$(server_id "${INSTALLED[0]}")"
 [ "$prepare_ok" = 1 ] || say "Some models were not downloaded (see above). Starting with the ones that are here."
@@ -225,7 +228,8 @@ say "VigenFlow is running"
 printf '  Models downloaded: %s\n' "${INSTALLED[*]}"
 cat <<EOF
   Open http://localhost:$PORT/ in your browser, pick a model you downloaded, type a prompt and
-  generate. The image size and LoRA styles are on the same page; the editing models take an image.
+  generate. The image size and LoRA styles are on the same page; the editing models take an image,
+  and LTX-Video is in the Video group.
 
   Log:                               $D logs -f vigenflow
   Stop / start:                      $D stop vigenflow   /   $D start vigenflow

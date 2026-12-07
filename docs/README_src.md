@@ -120,6 +120,7 @@ src/lib/libhost_qwen_image_2_1_turbo_edit.so
 src/lib/libhost_moss_image_sft.so
 src/lib/libhost_flux3_image_klein.so
 src/lib/libhost_flux3_image_klein_edit.so
+src/lib/libhost_ltx_video_2B.so
 ```
 
 Build the workers you need:
@@ -137,6 +138,7 @@ make -C src/models/qwen_image_2_1_turbo_edit check
 make -C src/models/moss_image_sft check
 make -C src/models/flux3_image_klein check
 make -C src/models/flux3_image_klein_edit check
+make -C src/models/ltx_video_2B check
 ```
 
 The generated binaries are written under `src/exe_models`, for example:
@@ -152,9 +154,10 @@ src/exe_models/qwen_image_2_1_turbo_edit/run.exe
 src/exe_models/moss_image_sft/run.exe
 src/exe_models/flux3_image_klein/run.exe
 src/exe_models/flux3_image_klein_edit/run.exe
+src/exe_models/ltx_video_2B/run.exe
 ```
 
-Check all ten executables in isolated folders containing no host libraries:
+Check all eleven executables in isolated folders containing no host libraries:
 
 ```bash
 python3 src/models/check_ubuntu.py

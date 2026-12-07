@@ -14,7 +14,8 @@ KREA = 'krea2_turbo'
 FLUX3 = 'flux3_image_klein'
 SEEDVR2 = 'seedvr2'
 MOSS = 'moss_image_sft'
-ALL = {'flux2_klein_4B', 'z_image_turbo', 'flux1_schnell', KREA, QWEN, FLUX3, SEEDVR2, MOSS}
+LTX = 'ltx_video_2B'
+ALL = {'flux2_klein_4B', 'z_image_turbo', 'flux1_schnell', KREA, QWEN, FLUX3, SEEDVR2, MOSS, LTX}
 
 FAKE_DOCKER = r'''
 import json, os, pathlib, sys
@@ -100,7 +101,7 @@ class InstallerTest(unittest.TestCase):
         result, _, prepares, starts = self.run_installer('all', krea=True, qwen=True, flux3=True)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual({args[1] for args in prepares}, ALL)
-        self.assertEqual(len(prepares), 8)
+        self.assertEqual(len(prepares), 9)
         self.assertEqual({args[1] for args in prepares if '--accept_license' in args},
                          {KREA, QWEN, FLUX3})
         self.assertEqual(starts, [['--model', 'z-image-turbo']])
@@ -153,6 +154,18 @@ class InstallerTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual(prepares, [['--only', SEEDVR2], ['--only', MOSS]])
         self.assertEqual(starts, [['--model', 'moss-image-sft']])
+
+    def test_ltx_needs_no_acceptance_and_is_not_the_default_beside_an_image_model(self):
+        result, _, prepares, starts = self.run_installer(LTX + ',' + MOSS)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(prepares, [['--only', LTX], ['--only', MOSS]])
+        self.assertEqual(starts, [['--model', 'moss-image-sft']])
+
+    def test_ltx_alone_starts_the_video_model(self):
+        result, _, prepares, starts = self.run_installer(LTX)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(prepares, [['--only', LTX]])
+        self.assertEqual(starts, [['--model', 'ltx-video-2B']])
 
     def test_seedvr2_alone_starts_the_upscaler(self):
         result, _, prepares, starts = self.run_installer(SEEDVR2)
