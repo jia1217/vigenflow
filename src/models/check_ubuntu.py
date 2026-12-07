@@ -15,6 +15,7 @@ MODELS = (
     "flux1_schnell", "flux2_klein_4B", "flux2_klein_4B_edit", "krea2_turbo",
     "z_image_turbo", "qwen_image_2_1_turbo", "qwen_image_2_1_turbo_edit",
     "moss_image_sft", "flux3_image_klein", "flux3_image_klein_edit",
+    "ltx_video_2B",
 )
 
 

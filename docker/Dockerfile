@@ -1,6 +1,7 @@
 # VigenFlow server image: the published Ubuntu release package (vgf-serve with its built-in browser UI,
-# the ten NPU image model workers and the SeedVR2-3B upscaler, their NPU files and the weight
-# downloader) on Ubuntu 24.04 with XRT.
+# the ten NPU image model workers, the SeedVR2-3B upscaler and the LTX-Video 2B video worker, their NPU
+# files and the weight downloader) on Ubuntu 24.04 with XRT and ffmpeg (the LTX-Video worker writes its
+# MP4 with it).
 # The model weights are not in the image; `prepare` downloads them into a volume mounted at
 # /opt/vigenflow/all_model_weights. The host needs only the amdxdna driver: XRT is in the image.
 #
@@ -15,9 +16,9 @@ ARG BASE_IMAGE=ubuntu:24.04
 FROM ${BASE_IMAGE} AS package
 
 ARG XRT_PPA=ppa:lemonade-team/stable
-ARG VIGENFLOW_VERSION=0.2.0-beta.7
+ARG VIGENFLOW_VERSION=0.2.0-beta.8
 ARG PACKAGE_URL=https://github.com/jia1217/vigenflow/releases/download/v${VIGENFLOW_VERSION}/vgf_${VIGENFLOW_VERSION}_ubuntu_amd64.zip
-ARG PACKAGE_SHA256=fa716957722272d2cc0e378e03c31c15ab8c8c8c0a6d0dd55d7ff357d26b24d9
+ARG PACKAGE_SHA256=7457c380525578c88cbde25fa80dd15dc025277e2b6577b7701e88eb22d88c50
 ENV DEBIAN_FRONTEND=noninteractive
 
 # The XRT PPA is added here so that the runtime stage can copy its apt source.
@@ -42,7 +43,7 @@ RUN set -eu; \
 FROM ${BASE_IMAGE}
 
 LABEL org.opencontainers.image.title="VigenFlow"
-LABEL org.opencontainers.image.description="FLUX, MOSS, Z-Image, Krea 2 and Qwen Image generation and editing and SeedVR2 upscaling on the AMD Ryzen AI NPU, with a built-in browser UI and an OpenAI-compatible API"
+LABEL org.opencontainers.image.description="FLUX, MOSS, Z-Image, Krea 2 and Qwen Image generation and editing, SeedVR2 upscaling and LTX-Video text-to-video on the AMD Ryzen AI NPU, with a built-in browser UI and an OpenAI-compatible API"
 LABEL org.opencontainers.image.source="https://github.com/jia1217/vigenflow"
 LABEL org.opencontainers.image.licenses="Apache-2.0"
 
@@ -64,6 +65,7 @@ RUN apt-get update \
         libssl3t64 \
         libpng16-16t64 \
         curl \
+        ffmpeg \
         tini \
     && rm -rf /var/lib/apt/lists/*
 
@@ -96,7 +98,9 @@ RUN set -eu; \
         test -d "all_npu_files/qwen_image_21/$task"; \
         test -d "all_npu_files/flux3_image_klein/$task"; \
     done; \
-    test -d all_npu_files/moss_image_sft
+    test -d all_npu_files/moss_image_sft; \
+    test -d all_npu_files/ltx_video_2B; \
+    ffmpeg -hide_banner -encoders | grep -qw libx264
 
 WORKDIR /opt/vigenflow/app/server_running
 EXPOSE 11283
