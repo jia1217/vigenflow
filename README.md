@@ -182,7 +182,7 @@ docker run -d --name vigenflow --device /dev/accel --ulimit memlock=-1:-1 \
 ### Other ways to install
 
 - **[Quick Install](docs/quick-install.md):** one command installs VigenFlow and the models you choose. On Windows, it installs the latest release. On Ubuntu, it uses the Docker image above.
-- **[ComfyUI nodes](https://github.com/jia1217/ComfyUI-vigenflow):** use VigenFlow in ComfyUI. The nodes use Beta 7 for now, so they don't include LTX-Video.
+- **[ComfyUI nodes](https://github.com/jia1217/ComfyUI-vigenflow):** use VigenFlow in ComfyUI. The nodes use Beta 8, including LTX-Video text-to-video.
 - **[OpenWebUI](docs/openwebui.md) (optional):** connect it to VigenFlow's OpenAI-compatible API. Tested with Open WebUI v0.11.4.
 - **[Beta 3 manual setup](docs/installation.md):** instructions for the older release packages.
 
@@ -303,7 +303,6 @@ After the reboot, `modinfo -n amdxdna` should print a path that contains `update
 
 ## 🔜 Next Steps
 
-- [ ] **MOSS-Image-SFT** in the ComfyUI nodes
 - [ ] **VOSR2** image upscaling
 
 Which model should come next? Vote in [issue #4](https://github.com/jia1217/vigenflow/issues/4).
