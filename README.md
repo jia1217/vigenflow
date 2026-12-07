@@ -154,9 +154,34 @@ Press **Ctrl+C** in the terminal to stop VigenFlow.
 4. If you added your own LoRAs, copy those entries into the same model's `loras.jsonc` file in Beta 8.
 5. To make videos, run the download command with `--only ltx_video_2B`.
 
+### 🐳 Docker or Podman (Ubuntu)
+
+The Docker image holds the Beta 8 Ubuntu package, XRT and `ffmpeg`. On the host you need only the NPU driver ([above](#-install-the-npu-driver-one-time)). Docker Desktop and WSL2 can't see the NPU, so use Docker Engine or Podman on Linux.
+
+**One command:** it checks the driver, installs Docker if you have neither Docker nor Podman, asks which models to download, and starts VigenFlow:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/jia1217/vigenflow/main/docker/install.sh | bash
+```
+
+Open **http://localhost:11283/**. Run the same command again to update VigenFlow or add models; your weights are kept.
+
+**By hand:** download the weights into a volume once, then start the server:
+
+```bash
+docker run --rm -it -v vigenflow-weights:/opt/vigenflow/all_model_weights \
+  ghcr.io/jia1217/vigenflow:latest prepare --only flux2_klein_4B
+
+docker run -d --name vigenflow --device /dev/accel --ulimit memlock=-1:-1 \
+  -p 127.0.0.1:11283:11283 -v vigenflow-weights:/opt/vigenflow/all_model_weights \
+  --restart unless-stopped ghcr.io/jia1217/vigenflow:latest --model flux2-klein-4B
+```
+
+`--device /dev/accel` gives the container the NPU, and `--ulimit memlock=-1:-1` is needed for the NPU buffers. Use the same `--only` names as above, for example `--only ltx_video_2B` for video. See `docker logs -f vigenflow` for the log, and `docker stop vigenflow` to stop it. The [Docker and Podman guide](docs/docker.md) covers Podman, Docker Compose, LoRA tokens, the API and troubleshooting.
+
 ### Other ways to install
 
-- **[Quick Install](docs/quick-install.md):** one command installs VigenFlow and the models you choose. On Windows, it installs the latest release. On Ubuntu, it uses Docker or Podman and installs Beta 7 for now. It doesn't offer LTX-Video yet. For LTX-Video, or Beta 8 on Ubuntu, use the packages above.
+- **[Quick Install](docs/quick-install.md):** one command installs VigenFlow and the models you choose. On Windows, it installs the latest release. On Ubuntu, it uses the Docker image above.
 - **[ComfyUI nodes](https://github.com/jia1217/ComfyUI-vigenflow):** use VigenFlow in ComfyUI. The nodes use Beta 7 for now, so they don't include LTX-Video.
 - **[OpenWebUI](docs/openwebui.md) (optional):** connect it to VigenFlow's OpenAI-compatible API. Tested with Open WebUI v0.11.4.
 - **[Beta 3 manual setup](docs/installation.md):** instructions for the older release packages.
