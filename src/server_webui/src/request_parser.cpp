@@ -526,15 +526,19 @@ GenerationRequest parse_video_request(const std::string& body) {
         throw BadRequest("select a video model (see GET /v1/models, \"video\": true)");
     }
     json fields = j;
-    json image_value;
+    json image_value, last_value;
     if (fields.contains("image")) {
         image_value = std::move(fields["image"]);
         fields.erase("image");
     }
-    std::string image;
-    if (!image_value.is_null()) {
-        // Image to video: the video starts from this image (LTX center-crops it to the video size,
-        // MiniMax-H3 stretches it).
+    if (fields.contains("last_image")) {
+        last_value = std::move(fields["last_image"]);
+        fields.erase("last_image");
+    }
+    std::string image, last_image;
+    if (!image_value.is_null() || !last_value.is_null()) {
+        // Image to video: the first frame (LTX center-crops it, MiniMax-H3 stretches it).
+        // MiniMax-H3 can also take a last frame, which the worker center-crops.
         const auto& model = request_model(fields, false);
         if (!model.video) {
             throw BadRequest(std::string(model.id) + " does not make videos; select a video model");
@@ -542,15 +546,25 @@ GenerationRequest parse_video_request(const std::string& body) {
         if (!model.image_to_video) {
             throw BadRequest(std::string(model.id) + " does not take an input image");
         }
-        if (!image_value.is_string()) throw BadRequest("image must be a base64 string or data URL");
-        image = decode_image_data(image_value.get<std::string>());
-        if (image.empty()) throw BadRequest("input image is empty");
         const auto& v = config::video_spec(model);
-        if (v.canvas_short_edge && (!fields.contains("size") || fields["size"] == "auto")) {
+        auto decode = [](const json& value, const char* name) {
+            if (value.is_null()) return std::string();
+            if (!value.is_string()) throw BadRequest(std::string(name) + " must be a base64 string or data URL");
+            std::string bytes = decode_image_data(value.get<std::string>());
+            if (bytes.empty()) throw BadRequest(std::string(name) + " is empty");
+            return bytes;
+        };
+        if (!image_value.is_null()) image = decode(image_value, "image");
+        if (!last_value.is_null()) {
+            if (!v.last_frame) throw BadRequest(std::string(model.id) + " does not take a last frame");
+            last_image = decode(last_value, "last_image");
+        }
+        const std::string& canvas_source = !image.empty() ? image : last_image;
+        if (!canvas_source.empty() && v.canvas_short_edge && (!fields.contains("size") || fields["size"] == "auto")) {
             // No size: the model's canvas for the image's own shape, as its released pipeline does
-            // (set before the length is checked against what that size allows).
-            const auto [width, height] = encoded_image_size(image);
-            check_video_aspect(v, width, height, "input image");
+            // (set before the length is checked against what that size allows). The first frame wins.
+            const auto [width, height] = encoded_image_size(canvas_source);
+            check_video_aspect(v, width, height, image.empty() ? "last frame" : "input image");
             const auto [canvas_width, canvas_height] = config::video_canvas(v, width, height);
             fields["size"] = std::to_string(canvas_width) + "x" + std::to_string(canvas_height);
         }
@@ -568,6 +582,7 @@ GenerationRequest parse_video_request(const std::string& body) {
         request.image = image;
         request.images.push_back(std::move(image));
     }
+    request.last_image = std::move(last_image);
     return request;
 }
 

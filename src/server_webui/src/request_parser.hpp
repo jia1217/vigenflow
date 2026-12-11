@@ -12,7 +12,8 @@ namespace server {
 struct GenerationRequest {
     GenParams params;
     std::string response_format = "b64_json";  // or "url"
-    std::string image;  // Edit requests: first encoded input image.
+    std::string image;  // Edit requests: first encoded input image. Video: optional first frame.
+    std::string last_image;  // MiniMax-H3: optional last frame.
     std::vector<std::string> images;  // Edit requests: every encoded input, in order.
 };
 
