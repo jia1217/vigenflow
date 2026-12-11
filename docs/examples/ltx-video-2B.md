@@ -28,9 +28,9 @@ Beta 9 web UI screenshot. Add an image under **First frame (optional)**. The vid
 
 One run on the Beta 9 package. Settings and timing definitions are in the [benchmark summary](../benchmark.md).
 
-| Task | Output | Input | Steps | Seed | LoRA | Text encoder (s) | Vision encoder (s) | VAE encoder (s) | Denoising (s) | VAE decoder (s) | **Inference (s)** | Worker wall (s) |
-| --- | --- | --- | ---: | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Text to video | 1216 × 704, 121 frames at 30 fps | – | 10 | 42 | – | 1.54 | – | – | 50.90 | 19.56 | **72.02** | 74.39 |
-| Image to video | 1216 × 704, 121 frames at 30 fps | 1216 × 704 | 10 | 42 | – | 1.68 | – | 2.05 | 50.70 | 19.41 | **73.90** | 76.37 |
+| Task | Output | Input | **Inference (s)** | Steps | Seed | LoRA | Text encoder (s) | Vision encoder (s) | VAE encoder (s) | Denoising (s) | VAE decoder (s) | Worker wall (s) |
+| --- | --- | --- | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Text to video | 1216 × 704, 121 frames at 30 fps | – | **72.02** | 10 | 42 | – | 1.54 | – | – | 50.90 | 19.56 | 74.39 |
+| Image to video | 1216 × 704, 121 frames at 30 fps | 1216 × 704 | **73.90** | 10 | 42 | – | 1.68 | – | 2.05 | 50.70 | 19.41 | 76.37 |
 
 - Prompt (all rows): “A small realistic penguin waddles across a snowy beach under a blue sky.”
