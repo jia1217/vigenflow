@@ -370,6 +370,7 @@ WorkerResult run_worker(const GenParams& params) {
     if (model.video) {
         exec_args.insert(exec_args.end(), {"--num_frames", std::to_string(params.num_frames), "--frame_rate",
                                            std::to_string(params.frame_rate)});
+        if (!reference_paths.empty()) exec_args.insert(exec_args.end(), {"--image", reference_paths.front()});
     } else if (!model.upscales) {
         exec_args.insert(exec_args.end(), {"--steps", std::to_string(params.steps)});
     }
@@ -381,6 +382,7 @@ WorkerResult run_worker(const GenParams& params) {
               << (model.video ? ", frames=" + std::to_string(params.num_frames) + " at " +
                                     std::to_string(params.frame_rate) + " fps" : "")
               << (model.edits_image ? ", references=" + std::to_string(reference_paths.size()) : "")
+              << (model.video && !reference_paths.empty() ? ", image to video" : "")
               << (params.resize_references ? ", resize-references" : "")
               << (params.loras ? ", loras=" + (loras.empty() ? std::string("none") : loras) : "") << ")\n";
     std::cout << "[INFO] Output path: " << fullpath << "\n";

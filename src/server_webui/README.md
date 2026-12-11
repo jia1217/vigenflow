@@ -1,20 +1,28 @@
 # vgf-serve with the built-in web UI (Beta 8)
 
 The browser UI at `/` supports image generation, LoRA styles, editing with up to 10 reference
-images, before/after comparisons, upscaling and text-to-video generation. It previews generated
+images, before/after comparisons, upscaling, text-to-video and image-to-video generation. It previews generated
 images and videos and offers them for download as PNG or MP4. The page is in `src/web_ui.hpp`.
 Its model list comes from `src/server_config.cpp` and the available LoRAs from each worker's
 `loras.jsonc`.
 
-The server recognizes 12 models across the FLUX, Krea, MOSS, Qwen, Z-Image, SeedVR2 and LTX
-families. Each model appears when its worker is installed in `exe_models/`.
+The server recognizes 13 models across the FLUX, Krea, MOSS, Qwen, Z-Image, SeedVR2, LTX and
+MiniMax families. Each model appears when its worker is installed in `exe_models/`.
 
 - **LTX-Video 2B** generates an MP4 from a prompt. Select the model, size, duration and frame rate
   in the UI, or send a JSON request to `POST /v1/videos/generations`. For example,
   `{"model":"ltx-video-2B","prompt":"A fox in the snow","size":"768x512","num_frames":49,"frame_rate":24,"response_format":"url"}`
   returns a video URL. Each side must be 256–1280 pixels in multiples of 32. Supply either
-  `num_frames` (9–121 in increments of 8) or `seconds`, which rounds to the nearest supported
-  frame count. The default is 121 frames at 30 fps.
+  `num_frames` (9–121, frames are 8k + 1) or `seconds`, which rounds to the nearest supported
+  frame count. When the installed worker accepts a first frame, the page offers an optional image
+  and the request may include `"image"` (base64 or a data URL). The worker receives it as `--image`.
+- **MiniMax-H3** is the same video request. It runs at 24 fps only. Frames are 17k + 5, from 124 to
+  345, and a length rounds up to the next valid count. Each side is 256–1024 pixels in multiples of
+  32, with an aspect ratio from 1:4 to 4:1. A longer clip may need a smaller size. With a first
+  frame and no size, the server chooses the canvas from the image. The page has optional Sound and
+  Music boxes; when either is filled it sends the prompt as
+  `integrated_multimodal_description`, `overall_soundscape` and `non_diegetic_music`. The server
+  forwards that prompt as written.
 - **Keep denoising weights loaded** is enabled by default for workers that advertise
   `keep_denoising` in `GET /v1/models`. Compatible requests reuse the running worker. Turning the
   option off (or sending `"keep_denoising": false`) releases it on the next generation. A change

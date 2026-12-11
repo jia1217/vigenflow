@@ -148,6 +148,16 @@ void write_png(const std::string& path, const std::vector<std::uint8_t>& rgb, in
 
 }  // namespace
 
+std::pair<int, int> encoded_image_size(const std::string& encoded) {
+    const auto* bytes = reinterpret_cast<const stbi_uc*>(encoded.data());
+    const int length = static_cast<int>(std::min<std::size_t>(encoded.size(), INT32_MAX));
+    int width = 0, height = 0, channels = 0;
+    if (!stbi_info_from_memory(bytes, length, &width, &height, &channels) || width <= 0 || height == 0) {
+        throw BadRequest("input image must be a PNG, JPEG, BMP or GIF file");
+    }
+    return {width, std::abs(height)};
+}
+
 WorkerInputImage::WorkerInputImage(const std::string& encoded, int out_width, int out_height) {
     for (const int side : {out_width, out_height}) {
         if (side < config::kMinImageSide || side > config::kMaxImageSide || side % config::kImageSideMultiple)

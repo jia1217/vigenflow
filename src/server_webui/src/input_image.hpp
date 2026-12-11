@@ -1,11 +1,15 @@
 #pragma once
 
 #include <string>
+#include <utility>
 
 namespace server {
 
 // Pass the uploaded file through. Qwen edit center-crops and optionally resizes it.
 struct OriginalReference {};
+
+// Width and height of a PNG, JPEG, BMP or GIF. Throws BadRequest for other data.
+std::pair<int, int> encoded_image_size(const std::string& encoded);
 
 // The edit worker's input. The default constructor center-crops to the selected aspect
 // ratio and resizes to the requested RGB dimensions. OriginalReference keeps a PNG or JPEG

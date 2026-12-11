@@ -423,7 +423,7 @@ body[data-task="upscale"] #sending-info { display:none; }
               <div class="grid">
                 <div class="field">
                   <label for="video-seconds">Length (seconds)</label>
-                  <input id="video-seconds" type="number" min="0.1" step="0.1" value="4" aria-describedby="video-length-help">
+                  <input id="video-seconds" type="number" min="0.1" step="any" value="4" aria-describedby="video-length-help">
                 </div>
                 <div class="field">
                   <label for="frame-rate">Frames per second</label>
@@ -431,6 +431,17 @@ body[data-task="upscale"] #sending-info { display:none; }
                 </div>
               </div>
               <small id="video-length-help" class="help field"></small>
+            </section>
+            <section id="video-audio" class="section" aria-label="Sound and music" hidden>
+              <div class="field">
+                <label for="video-sound">Sound (optional)</label>
+                <textarea id="video-sound" rows="2" placeholder="Soft wind through the leaves, distant birdsong. No speech." aria-describedby="video-audio-help"></textarea>
+              </div>
+              <div class="field">
+                <label for="video-music">Music (optional)</label>
+                <textarea id="video-music" rows="2" placeholder="Gentle harp and soft strings, slow tempo. Empty = no music." aria-describedby="video-audio-help"></textarea>
+              </div>
+              <small id="video-audio-help" class="help field">Background sound and music for the whole clip. Speech or a sound at one moment goes in the prompt, for example: she whispers &lt;d&gt;hello&lt;/d&gt;. Leave both empty to send the prompt as written.</small>
             </section>
             <details id="lora-field" class="fold" hidden>
               <summary>Styles (LoRAs) <span id="style-count"></span></summary>
@@ -489,7 +500,8 @@ body[data-task="upscale"] #sending-info { display:none; }
         <strong id="preview-message">No image yet</strong>
         <p id="preview-hint">Enter a prompt to start.</p>
         </div>
-      </div>
+)VGFHTML"
+R"VGFHTML(      </div>
       <div id="result" hidden>
         <div class="result-actions">
         <div id="comparison-tools" class="comparison-tools" hidden>
@@ -671,7 +683,7 @@ R"VGFHTML(          <label for="compare-position">Slide to compare</label>
     if (model?.edits_image) return { action: 'Edit image', busy: 'Editing', done: 'Edited', empty: 'No edited image yet',
       hint: 'Add an image and a prompt.', creating: 'Applying your changes…' };
     if (model?.video) return { action: 'Generate video', busy: 'Generating', done: 'Generated', empty: 'No video yet',
-      hint: 'Enter a prompt to start.', creating: 'Creating your video… this takes about a minute.', noun: 'video' };
+      hint: startsFromImage(model) ? 'Enter a prompt to start. Add an image to start the video from it.' : 'Enter a prompt to start.', creating: `Creating your video… this takes ${model.video_limits?.time_hint || 'about a minute'}.`, noun: 'video' };
     return { action: 'Generate image', busy: 'Generating', done: 'Generated', empty: 'No image yet',
       hint: 'Enter a prompt to start.', creating: 'Creating your image…' };
   }
@@ -739,6 +751,12 @@ R"VGFHTML(          <label for="compare-position">Slide to compare</label>
   const showsTokens = (model = selectedModel()) => Boolean(referenceBudget(model) || workerPreparation(model));
   const usesNativeReferences = (model = selectedModel()) => model?.native_references === true;
   const isMultiReference = () => referenceLimit() > 1;
+  // Image to video (LTX-Video, MiniMax-H3): one optional first frame, sent as uploaded.
+  const startsFromImage = (model = selectedModel()) => Boolean(model?.video && model?.image_to_video);
+  const takesImage = (model = selectedModel()) => Boolean(model?.edits_image || startsFromImage(model));
+  // The output size follows the input image: edits, and a video that has a first frame.
+  const sizedFromInput = (model = selectedModel()) => Boolean(model?.size_limits &&
+    ((model.edits_image && !model.upscales) || (startsFromImage(model) && inputSize)));
   const generationDimensions = {};
   const editDimensions = {};
   let previousSize;
@@ -749,6 +767,7 @@ R"VGFHTML(          <label for="compare-position">Slide to compare</label>
     for (const id of ['width', 'height']) $(id).readOnly = match;
     if (match) {
       previousSize = [$('width').value, $('height').value];
+      if (startsFromImage() && inputSize) applyMatchedVideoSize();
     } else if (previousSize) {
       [$('width').value, $('height').value] = previousSize;
       previousSize = null;
@@ -760,7 +779,8 @@ R"VGFHTML(          <label for="compare-position">Slide to compare</label>
     const value = $('edit-preset').value;
     if (value === 'custom') return;
     let sides = value.split('x').map(Number);
-    if ($('lock-ratio').checked) {
+    // A first-frame video's presets already have the image's shape: use them as they are.
+    if ($('lock-ratio').checked && !startsFromImage()) {
       const scale = Math.min(sides[0] / inputSize.width, sides[1] / inputSize.height);
       sides = scaledInput(scale, selectedModel().size_limits);
     }
@@ -784,6 +804,61 @@ R"VGFHTML(          <label for="compare-position">Slide to compare</label>
     $('height').value = height;
   }
 
+  // A first frame. MiniMax-H3 uses its canvas: short edge canvas_short_edge, area capped at
+  // canvas_max_pixels, then scaled down to the largest side, with sides rounded half-to-even.
+  // LTX keeps the image's shape at about the area of the model's default video size.
+  function videoInputSize(model = selectedModel()) {
+    const { size_limits: limits, supported_sizes: sizes, video_limits: video = {} } = model;
+    if (video.canvas_short_edge) {
+      const roundEven = x => { const f = Math.floor(x), d = x - f; return d > 0.5 || (d === 0.5 && f % 2) ? f + 1 : f; };
+      const first = Math.ceil(limits.min / limits.multiple) * limits.multiple;
+      const last = Math.floor(limits.max / limits.multiple) * limits.multiple;
+      const snap = side => Math.min(last, Math.max(first, roundEven(side / limits.multiple) * limits.multiple));
+      const ratio = inputSize.width / inputSize.height, edge = video.canvas_short_edge;
+      let [width, height] = ratio >= 1 ? [edge * ratio, edge] : [edge, edge / ratio];
+      if (width * height > video.canvas_max_pixels) {
+        const scale = Math.sqrt(video.canvas_max_pixels / (width * height));
+        width *= scale; height *= scale;
+      }
+      if (Math.max(width, height) > limits.max) {
+        const scale = limits.max / Math.max(width, height);
+        width *= scale; height *= scale;
+      }
+      return [snap(width), snap(height)];
+    }
+    const [defaultWidth, defaultHeight] = (sizes && sizes[0] || '1216x704').split('x').map(Number);
+    const max = Math.floor(limits.max / limits.multiple) * limits.multiple;
+    const scale = Math.min(Math.sqrt(defaultWidth * defaultHeight / (inputSize.width * inputSize.height)),
+                           max / Math.max(inputSize.width, inputSize.height));
+    return scaledInput(scale, limits);
+  }
+  function applyVideoInputSize() { [$('width').value, $('height').value] = videoInputSize(); }
+
+  // Presets for a video with a first frame: the image's shape at several sizes, plus the start size.
+  function videoShapeSizes(model = selectedModel()) {
+    const limits = model.size_limits, step = limits.multiple;
+    const longest = Math.max(inputSize.width, inputSize.height);
+    const sizes = new Set([videoInputSize(model).join('x')]);
+    for (let edge = Math.floor(limits.max / step) * step; edge >= limits.min; edge -= 128) {
+      const scale = edge / longest;
+      const width = Math.round(inputSize.width * scale / step) * step, height = Math.round(inputSize.height * scale / step) * step;
+      if (Math.min(width, height) < limits.min || Math.max(width, height) > limits.max) continue;
+      sizes.add(`${width}x${height}`);
+    }
+    return [...sizes].sort((a, b) => b.split('x').reduce((x, y) => x * y) - a.split('x').reduce((x, y) => x * y));
+  }
+
+  function applyMatchedVideoSize() {
+)VGFHTML"
+R"VGFHTML(    if (selectedModel().video_limits?.canvas_short_edge) applyVideoInputSize();
+    else applyInputSize(Infinity);
+  }
+
+  function applyDefaultInputSize() {
+    if (startsFromImage()) applyVideoInputSize();
+    else applyInputSize(1024);
+  }
+
   function describeInput(width, height) {
     let a = width, b = height;
     while (b) [a, b] = [b, a % b];
@@ -802,8 +877,11 @@ R"VGFHTML(          <label for="compare-position">Slide to compare</label>
     if (commit || anchor !== 'height') $('height').value = height;
   }
 
+  let sizesFor = null;
   function fillSizes(model) {
-    const previous = $('size').value;
+    // A video model starts at its own default size, not the size another model used.
+    const previous = model.video && sizesFor !== model.id ? '' : $('size').value;
+    sizesFor = model.id;
     const options = model.supported_sizes.map(size => new Option(sizeLabel(size), size));
     const limits = model.size_limits;
     if (limits) {
@@ -822,7 +900,7 @@ R"VGFHTML(          <label for="compare-position">Slide to compare</label>
 
   function updateCustomSize() {
     const limits = selectedModel()?.size_limits;
-    const edit = Boolean(selectedModel()?.edits_image && !selectedModel()?.upscales && limits);
+    const edit = sizedFromInput();
     const ready = edit && Boolean(inputSize);
     const dimensions = $('custom-size');
     if (edit !== (dimensions.parentElement.id === 'edit-dimensions')) {
@@ -833,7 +911,7 @@ R"VGFHTML(          <label for="compare-position">Slide to compare</label>
         $(side).value = nextValues[side];
       }
       (edit ? $('edit-dimensions') : $('generation-dimensions')).append(dimensions);
-      if (ready && !editDimensions.width) applyInputSize(1024);
+      if (ready && (!editDimensions.width || startsFromImage())) applyDefaultInputSize();
     }
     $('edit-size').hidden = !ready;
     $('size').disabled = edit;
@@ -841,9 +919,15 @@ R"VGFHTML(          <label for="compare-position">Slide to compare</label>
     if (ready) {
       $('edit-size-help').textContent = `${limits.min}–${limits.max} px · step ${limits.multiple}`;
       const preset = $('edit-preset');
-      fillOptions(preset, ['custom', ...selectedModel().supported_sizes], preset.value);
+      const video = startsFromImage();
+      const current = `${$('width').value}x${$('height').value}`;
+      const presets = video ? videoShapeSizes() : selectedModel().supported_sizes;
+      fillOptions(preset, ['custom', ...presets], video && presets.includes(current) ? current : preset.value);
       preset.options[0].text = 'Custom…';
-      for (const option of [...preset.options].slice(1)) option.text = sizeLabel(option.value);
+      const start = video ? videoInputSize().join('x') : '';
+      for (const option of [...preset.options].slice(1)) {
+        option.text = sizeLabel(option.value) + (option.value === start ? ' · default' : '');
+      }
       updateSendingSize();
     }
     for (const side of ['width', 'height']) $(side).readOnly = edit && $('source-size').checked;
@@ -854,7 +938,7 @@ R"VGFHTML(    const custom = edit ? ready : $('size').value === 'custom';
   }
 
   function chosenSize(model) {
-    if ($('size').value !== 'custom' && !(model.edits_image && !model.upscales && model.size_limits)) return $('size').value;
+    if ($('size').value !== 'custom' && !sizedFromInput(model)) return $('size').value;
     const limits = model.size_limits;
     const sides = [Number($('width').value), Number($('height').value)];
     if (sides.some(side => !Number.isInteger(side) || side < limits.min || side > limits.max || side % limits.multiple)) {
@@ -992,37 +1076,106 @@ R"VGFHTML(    const custom = edit ? ready : $('size').value === 'custom';
     const count = model.loras?.length || 0;
     $('style-count').textContent = count ? `(${count})` : '';
     if (!preserve) $('seed').value = model.default_seed;
-    $('input-field').hidden = !model.edits_image;
+    $('input-field').hidden = !takesImage(model);
     $('keep-denoising-field').hidden = !model.keep_denoising;
     $('video-length').hidden = !model.video;
+    $('video-audio').hidden = !model.video_limits?.audio_prompt;
+    applyVideoDefaults(model);
     document.querySelector('label[for="size"]').textContent = model.video ? 'Video size' : 'Image size';
     updateVideoLength();
-    $('input-image').disabled = !model.edits_image;
+    $('input-image').disabled = !takesImage(model);
     $('input-image').multiple = isMultiReference();
     $('input-image').accept = usesNativeReferences(model) ? 'image/png,image/jpeg' : 'image/png,image/jpeg,image/bmp,image/gif';
     document.body.dataset.task = model.upscales ? 'upscale' : model.edits_image ? 'edit' : 'generate';
-    $('ref-heading').textContent = model.upscales ? 'Image to upscale' : 'References';
+    $('ref-heading').textContent = model.upscales ? 'Image to upscale' : model.video ? 'First frame (optional)' : 'References';
     $('view-edited').textContent = model.upscales ? 'Upscaled image' : 'Edited image';
     renderReferences();
     updateAction(model);
   }
 
-  // Video models: frames = the nearest 8k + 1 to seconds x fps (as the server computes them).
+  // Frame counts: frame_step * k + frame_offset (LTX 8k + 1, MiniMax-H3 17k + 5).
+  const frameRule = model => {
+    const limits = model.video_limits || {};
+    const step = limits.frame_step || 8, offset = limits.frame_offset || 1;
+    return { step, offset, min: limits.min_frames || step + offset, max: limits.max_frames || 121 };
+  };
+  let videoDefaultsFor = null;
+  function applyVideoDefaults(model) {
+    if (!model?.video || videoDefaultsFor === model.id) return;
+    videoDefaultsFor = model.id;
+    const limits = model.video_limits || {};
+    const rates = limits.frame_rates?.length ? limits.frame_rates : [24, 25, 30];
+    const rate = limits.default_frame_rate || 30;
+    $('frame-rate').replaceChildren(...rates.map(value => new Option(String(value), String(value), value === rate, value === rate)));
+    $('frame-rate').disabled = rates.length < 2;
+    delete $('video-seconds').dataset.freeSeconds;
+    $('video-seconds').value = String(Math.round((limits.default_seconds || 4) * 100) / 100);
+    $('video-seconds').disabled = (limits.min_frames || 0) > 0 && limits.min_frames === limits.max_frames;
+  }
+  // Longest frame count at the chosen size. Mirrors max_frames_for_size on the server.
+  function sizeMaxFrames(model) {
+    const rule = frameRule(model), limits = model.video_limits || {};
+    let size = '';
+    try { size = chosenSize(model); } catch { return { max: rule.max, size }; }
+    const withImage = limits.max_frames_with_image && startsFromImage(model) && activeReferences().length > 0;
+    const imageMax = withImage ? Math.min(rule.max, limits.max_frames_with_image) : rule.max;
+    if (!limits.max_video_tokens) return { max: imageMax, size, withImage };
+    const [width, height] = size.split('x').map(Number);
+    const perLatent = Math.floor(width / limits.token_side) * Math.floor(height / limits.token_side);
+    let max = rule.max;
+    while (max >= rule.min &&
+           perLatent * (Math.floor((max - rule.offset) / rule.step) * limits.latents_per_step + limits.latent_offset) > limits.max_video_tokens) {
+      max -= rule.step;
+    }
+    return { max: Math.min(max, imageMax), size, withImage, sizeLimited: max < imageMax || (max < rule.max && !withImage) };
+  }
   function videoFrames(model) {
     const seconds = Number($('video-seconds').value), fps = Number($('frame-rate').value);
     if (!(seconds > 0)) throw new Error('Length must be a positive number of seconds.');
-    const frames = 8 * Math.max(1, Math.round((seconds * fps - 1) / 8)) + 1;
-    const max = model.video_limits?.max_frames || 121;
+    const rule = frameRule(model);
+    if (model.video_limits?.round_up_frames) {
+      const wanted = Math.round(seconds * fps);
+      const frames = wanted <= rule.offset ? rule.offset : Math.ceil((wanted - rule.offset) / rule.step) * rule.step + rule.offset;
+      const { max, size, withImage, sizeLimited } = sizeMaxFrames(model);
+      if (frames < rule.min || frames > max) {
+        if (withImage && !sizeLimited) {
+          throw new Error(rule.min === max ? `With a first frame the length is ${(max / fps).toFixed(2)} s (${max} frames).`
+                                           : `With a first frame the length must be ${(rule.min / fps).toFixed(2)}–${(max / fps).toFixed(2)} s (${rule.min}–${max} frames).`);
+        }
+        throw new Error(`Length must be ${(rule.min / fps).toFixed(2)}–${(max / fps).toFixed(2)} s at ${fps} fps (${rule.min}–${max} frames)` +
+          (sizeLimited ? ` at ${size.replace('x', ' × ')}. Choose a smaller size for a longer video.` : '.'));
+      }
+      return { seconds, fps, frames, max, withImage, sizeLimited };
+    }
+    const frames = rule.step * Math.max((rule.min - rule.offset) / rule.step, Math.round((seconds * fps - rule.offset) / rule.step)) + rule.offset;
+    const max = rule.max;
     if (frames > max) throw new Error(`At most ${(max / fps).toFixed(1)} s at ${fps} fps (${max} frames).`);
     return { seconds, fps, frames };
   }
   function updateVideoLength() {
     const model = selectedModel();
     if (!model?.video) return;
+    const limits = model.video_limits || {}, secondsBox = $('video-seconds');
+    const imageFixed = Boolean(limits.max_frames_with_image) && limits.max_frames_with_image === limits.min_frames &&
+                       startsFromImage(model) && activeReferences().length > 0;
+    if (imageFixed && secondsBox.dataset.freeSeconds === undefined) {
+      secondsBox.dataset.freeSeconds = secondsBox.value;
+      secondsBox.value = String(Math.round(limits.max_frames_with_image / (Number($('frame-rate').value) || 24) * 100) / 100);
+      secondsBox.disabled = true;
+    } else if (!imageFixed && secondsBox.dataset.freeSeconds !== undefined) {
+      secondsBox.value = secondsBox.dataset.freeSeconds;
+      delete secondsBox.dataset.freeSeconds;
+      secondsBox.disabled = (limits.min_frames || 0) > 0 && limits.min_frames === limits.max_frames;
+    }
     try {
-      const { fps, frames } = videoFrames(model);
-      $('video-length-help').textContent = `${frames} frames = ${(frames / fps).toFixed(2)} s (frames are 8k + 1). ` +
-        `At most ${((model.video_limits?.max_frames || 121) / fps).toFixed(1)} s.`;
+      const { fps, frames, max, withImage, sizeLimited } = videoFrames(model);
+      const rule = frameRule(model);
+      $('video-length-help').textContent = `${frames} frames = ${(frames / fps).toFixed(2)} s (frames are ${rule.step}k + ${rule.offset}` +
+        `${model.video_limits?.round_up_frames ? ', rounded up' : ''}). ` +
+        (model.video_limits?.round_up_frames ? (rule.min === max ? (withImage ? 'Fixed length with a first frame.' : 'Fixed length.')
+                                                                 : `${(rule.min / fps).toFixed(2)}–${(max / fps).toFixed(2)} s` +
+                                                (sizeLimited ? ' at this size.' : withImage ? ' with a first frame.' : '.'))
+                                              : `At most ${(rule.max / fps).toFixed(2)} s.`);
       $('video-length-help').dataset.error = 'false';
     } catch (error) {
       $('video-length-help').textContent = error.message;
@@ -1031,6 +1184,9 @@ R"VGFHTML(    const custom = edit ? ready : $('size').value === 'custom';
   }
   $('video-seconds').addEventListener('input', updateVideoLength);
   $('frame-rate').addEventListener('change', updateVideoLength);
+  for (const id of ['size', 'width', 'height', 'edit-preset', 'source-size']) {
+    $(id).addEventListener(id === 'width' || id === 'height' ? 'input' : 'change', () => setTimeout(updateVideoLength));
+  }
 
   async function loadModels() {
     const previous = $('model').value;
@@ -1078,7 +1234,8 @@ R"VGFHTML(    const custom = edit ? ready : $('size').value === 'custom';
     status('New seed selected.');
   });
   $('generation-form').addEventListener('keydown', event => {
-    if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && !event.isComposing) {
+)VGFHTML"
+R"VGFHTML(    if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && !event.isComposing) {
       event.preventDefault();
       if ($('controls').disabled) return;
       if (event.target.id === 'width' || event.target.id === 'height') syncCustomRatio(event.target.id, true);
@@ -1164,7 +1321,20 @@ R"VGFHTML(    const custom = edit ? ready : $('size').value === 'custom';
       return;
     }
     const needsPrompt = model.prompt_required !== false;
-    const prompt = needsPrompt ? promptForModel(model).trim() : '';
+    let prompt = needsPrompt ? promptForModel(model).trim() : '';
+    if (needsPrompt && model.video_limits?.audio_prompt) {
+      const sound = $('video-sound').value.trim(), music = $('video-music').value.trim();
+      if (sound || music) {
+        if (/^\s*integrated_multimodal_description\s*:/i.test(prompt)) {
+          status('The prompt already has the sound and music lines. Clear the Sound and Music boxes, or write only the description.', true);
+          return;
+        }
+        if (prompt) {
+          prompt = `integrated_multimodal_description: ${prompt}\noverall_soundscape: ${sound || 'Natural ambient sound of the scene.'}\n` +
+                   `non_diegetic_music: ${music || 'None.'}`;
+        }
+      }
+    }
     if (needsPrompt && model.edits_image && $('prompt').querySelector('[data-missing]')) {
       status('Add the missing reference or remove its mention.', true);
       return;
@@ -1194,6 +1364,17 @@ R"VGFHTML(      status('Prompt must be 1–16384 bytes, without NUL.', true);
     }
     if (model.loras) params.loras = [...$('lora-list').querySelectorAll('input:checked')].map(box => box.value);
     if (model.keep_denoising) params.keep_denoising = $('keep-denoising').checked;
+    const firstFrame = startsFromImage(model) ? activeReferences()[0] : null;
+    if (firstFrame) {
+      try {
+        params.image = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = () => reject(new Error('Could not read the first-frame image.'));
+          reader.readAsDataURL(firstFrame.file);
+        });
+      } catch (error) { status(error.message, true); return; }
+    }
     let body;
     let editInput = null;
     const headers = { Accept: 'application/json' };
@@ -1493,17 +1674,19 @@ R"VGFHTML(    const progress = () => { $('preview-state').textContent = `${words
   function renderReferences() {
     const inputs = activeReferences();
     inputSize = inputs[0] || null;
+    setTimeout(updateVideoLength);
     const list = $('reference-list');
     list.replaceChildren();
     $('ref-upload-label').textContent = isMultiReference() ? 'Add reference' : inputSize ? 'Replace' : 'Add image';
     const limit = referenceLimit();
     $('input-help').hidden = Boolean(inputSize) && inputs.length <= limit;
     const formats = usesNativeReferences() ? 'PNG or JPEG' : 'PNG, JPEG, BMP or GIF';
-    const uploadHint = limit > 1 ? 'Drop or paste up to ' + limit + ' references.' : 'Drop or paste an image.';
+    const uploadHint = startsFromImage() ? 'Optional: drop or paste an image to start the video from it. ' + (selectedModel().video_limits?.image_fit || 'It is center-cropped to the video size.')
+      : limit > 1 ? 'Drop or paste up to ' + limit + ' references.' : 'Drop or paste an image.';
     $('input-help').textContent = inputs.length > limit
       ? 'Remove references to fit the ' + limit + '-image limit.'
       : uploadHint + ' ' + formats + ', up to 40 MB each.';
-    $('reference-size').hidden = !inputSize;
+    $('reference-size').hidden = !inputSize || startsFromImage();
     $('reference-budget-help').hidden = !showsTokens();
     $('reference-budget-help').textContent = workerPreparation()
       ? 'Each 16 × 16 block is one token. FLUX.3 resizes the references itself: one reference to at most 4 megapixels, several to at most 1024 × 1024 pixels each (the size it uses is shown). There is no total limit.'
@@ -1513,7 +1696,7 @@ R"VGFHTML(    const progress = () => { $('preview-state').textContent = `${words
       toggleMatchSize();
     }
     for (const [index, reference] of inputs.entries()) {
-      const tag = 'Image ' + (index + 1);
+      const tag = startsFromImage() ? 'First frame' : 'Image ' + (index + 1);
       const card = document.createElement('div');
       card.className = 'ref-card';
       const preview = referenceButton('', () => openImageView({
@@ -1564,6 +1747,7 @@ R"VGFHTML(        const { value, selectionStart: start, selectionEnd: end } = co
         insertReference({ value, start, end }, reference, start && !/\s/.test(value[start - 1]) ? ' ' : '');
       }, 'Insert ' + tag);
       insert.classList.add('ref-insert');
+      insert.hidden = startsFromImage();
       const remove = referenceButton('×', () => removeReference(index), 'Remove ' + tag);
       remove.title = 'Remove ' + tag;
       const fields = document.createElement('div');
@@ -1646,7 +1830,7 @@ R"VGFHTML(    list.querySelector('[data-drop-position]')?.removeAttribute('data-
   }
 
   async function addReferences(files) {
-    if (!selectedModel()?.edits_image || $('controls').disabled) return;
+    if (!takesImage() || $('controls').disabled) return;
     const limit = referenceLimit();
     const multi = limit > 1;
     if (multi ? references.length + files.length > limit : files.length !== 1) {
@@ -1685,7 +1869,8 @@ R"VGFHTML(    list.querySelector('[data-drop-position]')?.removeAttribute('data-
         references.push(...loaded);
       }
       renderReferences();
-      if ((!hadInput || !multi) && !$('source-size').checked && !$('edit-size').hidden) applyInputSize(1024);
+      if ((!hadInput || !multi) && !$('source-size').checked && !$('edit-size').hidden) applyDefaultInputSize();
+      else if ($('source-size').checked && startsFromImage()) applyMatchedVideoSize();
       status('Ready');
     } catch (error) {
       for (const reference of loaded) URL.revokeObjectURL(reference.url);

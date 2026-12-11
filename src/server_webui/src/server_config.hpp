@@ -3,6 +3,7 @@
 #include <array>
 #include <cstddef>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace server::config {
@@ -35,6 +36,49 @@ inline constexpr int kDefaultFrameRate = 30;
 inline constexpr double kDefaultVideoSeconds = 4.0;
 inline constexpr std::array<const char*, 6> kVideoSizePresets = {
     "1216x704", "704x1216", "1024x576", "576x1024", "768x512", "512x768"};
+
+// Per video model: size limits, frame rule (frame_step * k + frame_offset frames), and frame rates.
+struct VideoSpec {
+    int width, height;
+    int min_side, max_side, multiple;
+    int min_frames, max_frames;
+    int frame_step, frame_offset;
+    int default_frame_rate;
+    std::array<int, 3> frame_rates;  // 0 = unused slot
+    bool fixed_frame_rate;
+    double default_seconds;
+    std::array<const char*, 6> size_presets;
+    const char* time_hint;
+    // 0: a first frame with no size keeps the default size. Otherwise (MiniMax-H3) the short edge is
+    // canvas_short_edge, the area is capped at canvas_max_pixels, and both sides are rounded to the multiple.
+    int canvas_short_edge = 0;
+    long long canvas_max_pixels = 0;
+    double max_aspect = 0.0;  // nonzero: width/height must lie in [1/max_aspect, max_aspect]
+    const char* image_fit = "It is center-cropped to the video size.";
+    // true: any length rounds up to the next valid frame count, which must then lie in min_frames..max_frames.
+    bool round_up_frames = false;
+    // Nonzero: the longest clip at this size. Latent frames are
+    // (frames - frame_offset) / frame_step * latents_per_step + latent_offset, times
+    // (width / token_side) * (height / token_side). A longer clip needs a smaller size.
+    long long max_video_tokens = 0;
+    int token_side = 32, latents_per_step = 0, latent_offset = 0;
+    int max_frames_with_image = 0;  // nonzero: most frames when the request has a first frame
+    bool audio_prompt = false;      // the page offers Sound and Music and wraps the prompt
+};
+int max_frames_for_size(const VideoSpec& v, int width, int height);
+inline const VideoSpec kLtxVideoSpec = {kVideoWidth, kVideoHeight, kMinVideoSide, kMaxVideoSide, kVideoSideMultiple,
+                                        9, kMaxVideoFrames, 8, 1, kDefaultFrameRate, {24, 25, 30}, false,
+                                        kDefaultVideoSeconds, kVideoSizePresets, "about a minute"};
+// MiniMax-H3: 24 fps only, frames are 17k + 5 from 124 to 345, sides in multiples of 32, largest side 1024,
+// aspect from 1:4 to 4:1. With no size, a first frame uses a short edge of 768 and an area cap of 768 x 1344,
+// then scaled down to the largest side. The page adds Sound and Music when those boxes are filled.
+inline const VideoSpec kMinimaxH3VideoSpec = {1024, 576, 256, 1024, 32, 124, 345, 17, 5, 24, {24, 0, 0}, true,
+                                              124.0 / 24.0,
+                                              {"1024x576", "576x1024", "1024x768", "768x1024", "768x768", "1024x1024"},
+                                              "about 7 minutes", 768, 768LL * 1344, 4.0,
+                                              "It is stretched to the video size, which follows the image's shape.", true,
+                                              67536, 32, 5, 2, 0, true};
+std::pair<int, int> video_canvas(const VideoSpec& v, int width, int height);
 
 // Fallback for POST /v1/images/edits when the server default is not an edit model.
 inline constexpr const char* kEditModelId = "flux2-klein-4B-edit";
@@ -77,13 +121,16 @@ struct ModelConfig {
     // The worker can stay running between images with only its denoising weights loaded
     // (run.exe --worker --keep_denoising). Set at startup when the installed worker has the option.
     bool keep_denoising = false;
-    // Text to video (LTX-Video): POST /v1/videos/generations only; the worker writes an MP4 and
+    // Text to video: POST /v1/videos/generations only; the worker writes an MP4 and
     // takes --num_frames/--frame_rate instead of --steps (its step schedule is fixed).
     bool video = false;
+    // Set at startup when the installed worker accepts a first frame (--image).
+    bool image_to_video = false;
 };
 
 // Configured at startup, then read-only while serving requests.
-extern std::array<ModelConfig, 12> models;
+extern std::array<ModelConfig, 13> models;
+const VideoSpec& video_spec(const ModelConfig& model);
 extern std::string default_model_id;
 extern std::string output_dir;
 extern unsigned short port;
