@@ -4,22 +4,29 @@
 
 VigenFlow runs on your CPU and NPU, with a browser UI built in. Your prompts and images stay on your PC. The packages need no Python or Docker.
 
-**[Download for Windows](https://github.com/jia1217/vigenflow/releases/download/v0.2.0-beta.8/vgf_0.2.0-beta.8_windows_amd64.zip)** · **[Download for Ubuntu](https://github.com/jia1217/vigenflow/releases/download/v0.2.0-beta.8/vgf_0.2.0-beta.8_ubuntu_amd64.zip)** · **[Docker (Ubuntu)](#-docker-or-podman-ubuntu)** · **[Get started](#-getting-started)** · **[Models](#-supported-models)** · **[Gallery](#-gallery)** · **[ComfyUI nodes](https://github.com/jia1217/ComfyUI-vigenflow)**
+**[Download for Windows](https://github.com/jia1217/vigenflow/releases/download/v0.2.0-beta.9/vgf_0.2.0-beta.9_windows_amd64.zip)** · **[Download for Ubuntu](https://github.com/jia1217/vigenflow/releases/download/v0.2.0-beta.9/vgf_0.2.0-beta.9_ubuntu_amd64.zip)** · **[Docker (Ubuntu)](#-docker-or-podman-ubuntu)** · **[Get started](#-getting-started)** · **[Models](#-supported-models)** · **[Gallery](#-gallery)** · **[ComfyUI nodes](https://github.com/jia1217/ComfyUI-vigenflow)**
 
 ---
 
-## ✨ What's New in Beta 8
+## ✨ What's New in Beta 9
 
-- **Text-to-video: LTX-Video 2B.** It makes an MP4 of up to 121 frames. The default video (1216 × 704, 4 s at 30 fps) takes about 70 s.
-- **Models stay loaded between images**, so the next image starts faster. A repeated prompt also skips the text encoder. For example, the next FLUX.2-klein-4B image takes about 8–10 s instead of 14 s.
-- **Faster new prompts for FLUX.2, Krea 2 and Z-Image.** The downloader now saves their text-encoder weights ready to load.
+- **Image-to-video with LTX-Video 2B.** Add an image under **First frame (optional)** and the video starts from it. The default video (1216 × 704, 121 frames) takes about 74 s.
+- **Video size from your image.** With a first frame, choose a preset in the image's shape, **Match input** or a custom size.
+- **New LTX-Video weights** (20.0 GB) with the VAE encoder that image-to-video needs. If you used LTX-Video in Beta 8, download them once (see [Upgrading from Beta 8](#upgrading-from-beta-8)).
 
-See the [Beta 8 release notes](https://github.com/jia1217/vigenflow/releases/tag/v0.2.0-beta.8) for details, or the [update logs](docs/updated_logs.md) for changes in every version.
+See the [Beta 9 release notes](https://github.com/jia1217/vigenflow/releases/tag/v0.2.0-beta.9) for details, or the [update logs](docs/updated_logs.md) for changes in every version.
 
-<p align="center">
-  <a href="assets/examples/beta8/ltx-video-penguin.mp4"><img src="assets/examples/beta8/ltx-video-penguin.webp" width="608" alt="LTX-Video 2B video made on the NPU: a small penguin walking across a snowy beach under a blue sky"></a><br>
-  <sub><b>LTX-Video 2B · text to video</b> · "A small realistic penguin waddles across a snowy beach toward the camera, natural documentary footage"<br>1216 × 704, 4 s at 30 fps · 70 s on the NPU · click for the MP4</sub>
-</p>
+<table>
+  <tr>
+    <td colspan="2" align="center" valign="top"><a href="assets/examples/beta9/ltx-video-image-to-video.png"><img src="assets/examples/beta9/ltx-video-image-to-video.png" width="100%" alt="VigenFlow Studio with LTX-Video 2B: the 1024 × 1024 ladybug image added as the first frame, a custom 1216 × 704 output size, and the finished video preview with Download MP4 and Open video buttons"></a><br><sub><b>Beta 9 web UI</b> · first frame added, custom 1216 × 704 output · E2E runtime 75.52 s</sub></td>
+  </tr>
+  <tr>
+    <td width="36%" align="center" valign="top"><a href="docs/examples/ltx-video-2B.md#image-to-video"><img src="assets/examples/beta9/ltx-video-ladybug-input.jpg" width="100%" alt="First frame: a red and black ladybug on a dewy green blade of grass, close up"></a><br><sub><b>First frame</b></sub></td>
+    <td width="64%" align="center" valign="top"><a href="assets/examples/beta9/ltx-video-ladybug.mp4"><img src="assets/examples/beta9/ltx-video-ladybug.webp" width="100%" alt="LTX-Video 2B video made on the NPU from the first frame: the ladybug walks along the dewy blade of grass in soft morning light"></a><br><sub><b>LTX-Video 2B · image to video</b> · 1216 × 704, 121 frames · 75.5 s on the NPU · click for the MP4</sub></td>
+  </tr>
+</table>
+
+<p align="center"><sub>More videos, prompts and timings: <a href="docs/examples/ltx-video-2B.md">LTX-Video 2B examples</a> · <a href="docs/benchmark.md">Beta 9 benchmark</a></sub></p>
 
 ---
 
@@ -52,13 +59,13 @@ The MOSS row uses its default `turbo4` LoRA. The `dmd8` LoRA uses 8 steps and ta
 
 Each editing model uses the same download as its text-to-image model.
 
-### Text-to-Video
+### Video
 
-| Model | Model ID | Download size | Steps | Time | Windows | Ubuntu |
-| --- | --- | ---: | ---: | ---: | :---: | :---: |
-| **LTX-Video 2B** (0.9.8 distilled) | `ltx-video-2B` | 18.6 GB | 10 | about 70 s | ✅ | ✅ |
+| Model | Model ID | Tasks | Download size | Steps | Time | Windows | Ubuntu |
+| --- | --- | --- | ---: | ---: | ---: | :---: | :---: |
+| **LTX-Video 2B** (0.9.8 distilled) | `ltx-video-2B` | Text to video, image to video | 20.0 GB | 10 | about 72 s / 74 s | ✅ | ✅ |
 
-The time is for the default video: 1216 × 704, 4 s at 30 fps (121 frames). A 768 × 512, 2 s video takes about 19 s. Sizes are 256 to 1280 pixels per side, in multiples of 32. On Ubuntu, LTX-Video needs `ffmpeg` to save the MP4; `start.sh` offers to install it.
+The times are for the default video, text to video / image to video: 1216 × 704, 4 s at 30 fps (121 frames). A 768 × 512, 2 s video takes about 19 s. For image to video, the first frame is center-cropped to the video size. Sizes are 256 to 1280 pixels per side, in multiples of 32. On Ubuntu, LTX-Video needs `ffmpeg` to save the MP4; `start.sh` offers to install it.
 
 **Image sizes:** 16 to 2048 pixels per side, in multiples of 16. FLUX.3 starts at 64 pixels. SeedVR2-3B makes square images only.
 
@@ -134,7 +141,7 @@ To download a different model, use one of these names with `--only`:
 - **Text-to-image:** `flux1_schnell`, `krea2_turbo`, `moss_image_sft`, `z_image_turbo`
 - **Text-to-image and editing:** `flux2_klein_4B`, `flux3_image_klein`, `qwen_image_2_1_turbo`
 - **Upscaling:** `seedvr2` (4.7 GB)
-- **Text-to-video:** `ltx_video_2B` (18.6 GB)
+- **Video:** `ltx_video_2B` (20.0 GB)
 
 ### 3. Make an image
 
@@ -144,15 +151,16 @@ To download a different model, use one of these names with `--only`:
 
 Press **Ctrl+C** in the terminal to stop VigenFlow.
 
-### Upgrading from Beta 7
+### Upgrading from Beta 8
 
-1. Stop the Beta 7 server.
-2. Extract Beta 8 beside your `all_model_weights` folder. You can keep using the weights you already have.
-3. If you use FLUX.2-klein-4B, Krea 2 Turbo or Z-Image-Turbo, run the Beta 8 downloader once from the Beta 8 folder. It downloads nothing and saves their ready-to-load text-encoder files in a few seconds:
-   - Windows: `.\prepare\prepare_base.exe --only flux2_klein_4B,krea2_turbo,z_image_turbo`
-   - Ubuntu: `prepare/prepare_base.exe --only flux2_klein_4B,krea2_turbo,z_image_turbo`
-4. If you added your own LoRAs, copy those entries into the same model's `loras.jsonc` file in Beta 8.
-5. To make videos, run the download command with `--only ltx_video_2B`.
+1. Stop the Beta 8 server.
+2. Extract Beta 9 beside your `all_model_weights` folder. The image models keep using the weights you already have.
+3. If you use LTX-Video, run the Beta 9 downloader once from the Beta 9 folder. It replaces the Beta 8 LTX-Video weights with the new ones (20.0 GB) that image-to-video needs:
+   - Windows: `.\prepare\prepare_base.exe --only ltx_video_2B`
+   - Ubuntu: `prepare/prepare_base.exe --only ltx_video_2B`
+4. If you added your own LoRAs, copy those entries into the same model's `loras.jsonc` file in Beta 9.
+
+Coming from Beta 7 or older? Also see the [Beta 8 release notes](https://github.com/jia1217/vigenflow/releases/tag/v0.2.0-beta.8) for the text-encoder files of FLUX.2, Krea 2 and Z-Image.
 
 ### 🐳 Docker or Podman (Ubuntu)
 
@@ -192,7 +200,7 @@ docker run -d --name vigenflow --device /dev/accel --ulimit memlock=-1:-1 \
 
 - **Edit images:** choose an editing model, add your images and describe the change. Type **@** in the prompt to mention an image. Use the before/after slider to compare the result.
 - **Upscale an image:** choose `seedvr2-3B`, add an image, pick a square size and click **Upscale image**. You don't need a prompt.
-- **Make a video:** choose `ltx-video-2B` in the **Video** group, describe the video and generate. The result is an MP4.
+- **Make a video:** choose `ltx-video-2B` in the **Video** group, describe the video and generate. The result is an MP4. To start from an image, add it under **First frame (optional)**.
 - **Keep the model loaded:** this is on by default, so the next image with the same model, size and LoRAs starts faster. It uses memory between images (for example about 8 GB for FLUX.2-klein-4B). To free the memory after every image, untick **Keep denoising weights loaded**.
 - **Use LoRA styles:** select them in the browser. All ten generation and editing models support LoRAs; SeedVR2-3B doesn't. To add or remove styles, edit `server_running/exe_models/<model>/loras.jsonc`, then refresh the page. Most Civitai downloads need your API key in that file's `"civitai_token"` field. Remove the key before you share the file.
 - **Reuse prompts:** save a prompt with **Save as preset**, then type **/** in the prompt box to use it again.
