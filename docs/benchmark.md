@@ -44,6 +44,4 @@ One timed run per model and task with the Beta 9 package, on December 11, 2026. 
 | Model | Output | **Inference (s)** | Steps | Seed | LoRA | Text encoder (s) | Vision encoder (s) | VAE encoder (s) | Denoising (s) | VAE decoder (s) | Worker wall (s) |
 | --- | --- | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | [LTX-Video 2B](examples/ltx-video-2B.md) | 1216 × 704, 121 frames at 30 fps | **72.02** | 10 | 42 | – | 1.54 | – | – | 50.90 | 19.56 | 74.39 |
-| [MiniMax-H3](examples/minimax-h3.md) | 1024 × 576, 124 frames at 24 fps | **413.77** | 4 | 42 | LightX2V (prepacked LoRA) | 12.83 | – | – | 333.64 | 65.75 | 420.27 |
 | [LTX-Video 2B](examples/ltx-video-2B.md) (image to video) | 1216 × 704, 121 frames at 30 fps | **73.90** | 10 | 42 | – | 1.68 | – | 2.05 | 50.70 | 19.41 | 76.37 |
-| [MiniMax-H3](examples/minimax-h3.md) (image to video) | 1024 × 576, 124 frames at 24 fps | **453.73** | 4 | 42 | LightX2V (prepacked LoRA) | 17.30 | – | 7.98 | 361.04 | 65.90 | 472.16 |
