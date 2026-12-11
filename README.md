@@ -18,6 +18,9 @@ See the [Beta 9 release notes](https://github.com/jia1217/vigenflow/releases/tag
 
 <table>
   <tr>
+    <td colspan="2" align="center" valign="top"><a href="assets/examples/beta9/ltx-video-image-to-video.png"><img src="assets/examples/beta9/ltx-video-image-to-video.png" width="100%" alt="VigenFlow Studio with LTX-Video 2B: the 1024 × 1024 ladybug image added as the first frame, a custom 1216 × 704 output size, and the finished video preview with Download MP4 and Open video buttons"></a><br><sub><b>Beta 9 web UI</b> · first frame added, custom 1216 × 704 output · E2E runtime 75.52 s</sub></td>
+  </tr>
+  <tr>
     <td width="36%" align="center" valign="top"><a href="docs/examples/ltx-video-2B.md#image-to-video"><img src="assets/examples/beta9/ltx-video-ladybug-input.jpg" width="100%" alt="First frame: a red and black ladybug on a dewy green blade of grass, close up"></a><br><sub><b>First frame</b></sub></td>
     <td width="64%" align="center" valign="top"><a href="assets/examples/beta9/ltx-video-ladybug.mp4"><img src="assets/examples/beta9/ltx-video-ladybug.webp" width="100%" alt="LTX-Video 2B video made on the NPU from the first frame: the ladybug walks along the dewy blade of grass in soft morning light"></a><br><sub><b>LTX-Video 2B · image to video</b> · 1216 × 704, 121 frames · 75.5 s on the NPU · click for the MP4</sub></td>
   </tr>
