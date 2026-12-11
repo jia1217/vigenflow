@@ -762,7 +762,8 @@ R"VGFHTML(    const [w, h] = size.split('x').map(Number);
   const showsTokens = (model = selectedModel()) => Boolean(referenceBudget(model) || workerPreparation(model));
   const usesNativeReferences = (model = selectedModel()) => model?.native_references === true;
   const isMultiReference = () => referenceLimit() > 1;
-  // Image to video (LTX-Video, MiniMax-H3): one optional first frame. The input limit caps each frame's long edge before it is sent.
+  // Image to video (LTX-Video, MiniMax-H3): one optional first frame. 512 and 1024 cap the long edge.
+  // The video-size choice and Auto send the frame at the output size.
   const startsFromImage = (model = selectedModel()) => Boolean(model?.video && model?.image_to_video);
   const takesImage = (model = selectedModel()) => Boolean(model?.edits_image || startsFromImage(model));
   // The output size follows the input image (Output size panel): edits, and a video with a first frame.
@@ -1997,8 +1998,6 @@ R"VGFHTML(    list.querySelector('[data-drop-position]')?.removeAttribute('data-
   const limitOption = value => inputLimit.querySelector('[value="' + value + '"]');
   let preferredInputLimit;
 
-  const h3Frames = () => selectedModel()?.id === 'minimax-h3' && startsFromImage();
-
   function videoOutputPixels() {
     const model = selectedModel();
     if (!model?.video) return null;
@@ -2009,35 +2008,36 @@ R"VGFHTML(    list.querySelector('[data-drop-position]')?.removeAttribute('data-
     return null;
   }
 
-  // Shown once a frame or reference is chosen. Video: one long-edge cap for the first and last frame.
+  // Shown once a frame or reference is chosen. Video: 512 and 1024 cap the long edge; the video size and Auto send the output size.
   function syncInputLimit() {
     const video = startsFromImage();
     $('reference-size').hidden = video ? !(inputSize || lastFrame) : !inputSize;
     const outputLabel = $('input-limit-output');
-    if (h3Frames()) {
+    if (video) {
       const pixels = videoOutputPixels();
       outputLabel.textContent = pixels ? pixels[0] + '×' + pixels[1] : '2048';
-      $('sending-tooltip').textContent = '512 and 1024 limit the long edge. The video size and Auto send each frame at the output size. The first frame is stretched. The last frame is center-cropped.';
+      $('sending-tooltip').textContent = selectedModel()?.video_limits?.last_frame
+        ? '512 and 1024 limit the long edge. The video size and Auto send each frame at the output size. The first frame is stretched. The last frame is center-cropped.'
+        : '512 and 1024 limit the long edge. The video size and Auto send the frame at the output size. The frame is center-cropped.';
     } else {
       outputLabel.textContent = '2048';
-      $('sending-tooltip').textContent = video
-        ? 'Limits the long edge of each frame before it is sent. Auto uses 2048 px. A smaller image stays as it is. This does not change the video size.'
-        : 'Edit sizes use 16 px increments. Match input uses the first reference to set the output size.';
+      $('sending-tooltip').textContent = 'Edit sizes use 16 px increments. Match input uses the first reference to set the output size.';
     }
   }
 
-  // Long edge of one uploaded frame. Auto is 2048, the largest side the server accepts.
+  // Long edge of one uploaded frame. 512 and 1024 only shrink. A video's Auto choice does not use this.
   function longEdgeDimensions(reference, limit = inputLimit.querySelector(':checked').value) {
     const longEdge = limit === 'max' ? 2048 : Number(limit);
     return preparedDimensions(reference, Math.min(1, longEdge / Math.max(reference.width, reference.height)), false);
   }
 
-  // MiniMax-H3: the 2048 choice and Auto send the frame at the video size, the same fit run.exe uses.
+  // The video-size choice and Auto. MiniMax-H3 stretches the first frame; its last frame and LTX are center-cropped.
   function outputFrameDimensions(reference) {
     const pixels = videoOutputPixels();
     if (!pixels) return longEdgeDimensions(reference, '2048');
     const [targetWidth, targetHeight] = pixels;
-    if (reference !== lastFrame) return { reference, width: targetWidth, height: targetHeight, targetWidth, targetHeight };
+    const stretch = selectedModel()?.id === 'minimax-h3' && reference !== lastFrame;
+    if (stretch) return { reference, width: targetWidth, height: targetHeight, targetWidth, targetHeight };
     const scale = Math.max(targetWidth / reference.width, targetHeight / reference.height);
     return {
       reference,
@@ -2048,7 +2048,7 @@ R"VGFHTML(    list.querySelector('[data-drop-position]')?.removeAttribute('data-
   }
 
   function frameSendDimensions(reference, limit = inputLimit.querySelector(':checked').value) {
-    if (h3Frames() && (limit === '2048' || limit === 'max')) return outputFrameDimensions(reference);
+    if (startsFromImage() && (limit === '2048' || limit === 'max')) return outputFrameDimensions(reference);
     return longEdgeDimensions(reference, limit);
   }
 
