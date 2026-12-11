@@ -14,6 +14,16 @@ Click the preview to open the MP4.
   </tr>
 </table>
 
+### Image to video
+
+Beta 9 web UI screenshot. Add an image under **First frame (optional)**. The video starts from that image. The image is center-cropped to the output's aspect ratio.
+
+<table>
+  <tr>
+    <td width="100%" valign="top"><a href="../../assets/examples/beta9/ltx-video-image-to-video.png"><img src="../../assets/examples/beta9/ltx-video-image-to-video.png" width="100%" alt="VigenFlow Studio with LTX-Video 2B and a 1024 × 1024 first frame of a ladybug on a dewy leaf. The video preview shows the ladybug on the leaf at 1216 × 704"></a><br><sub><b>First frame → video</b><br>1024 × 1024 first frame → 1216 × 704, 121 frames (4.03 s at 30 fps) · seed 42 · 75.5 s</sub></td>
+  </tr>
+</table>
+
 ## Benchmark
 
 One run on the Beta 9 package. Settings and timing definitions are in the [benchmark summary](../benchmark.md).
