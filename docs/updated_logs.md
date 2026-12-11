@@ -4,6 +4,12 @@
 
 The main changes in each VigenFlow release, newest first. Select a version to see its full release notes and downloads. Times are approximate, for one 1024 × 1024 image on the Ryzen AI 9 HX 370.
 
+## [v0.2.0 Beta 9](https://github.com/jia1217/vigenflow/releases/tag/v0.2.0-beta.9)
+
+- **New:** image-to-video with LTX-Video 2B. Add a first frame and the video starts from it. The default video at 1216 × 704 takes about 74 s.
+- **Improved:** with a first frame, the video size follows the image's shape (presets, **Match input** or a custom size).
+- **Changed:** new LTX-Video weights (20.0 GB) with the VAE encoder. Beta 8 users run `prepare_base.exe --only ltx_video_2B` once.
+
 ## [v0.2.0 Beta 8](https://github.com/jia1217/vigenflow/releases/tag/v0.2.0-beta.8) (2026-12-07)
 
 - **New:** LTX-Video 2B, text-to-video. The default 4 s video at 1216 × 704 takes about 70 s.
