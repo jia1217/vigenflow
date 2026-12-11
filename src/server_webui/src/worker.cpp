@@ -370,7 +370,13 @@ WorkerResult run_worker(const GenParams& params) {
     if (model.video) {
         exec_args.insert(exec_args.end(), {"--num_frames", std::to_string(params.num_frames), "--frame_rate",
                                            std::to_string(params.frame_rate)});
-        if (!reference_paths.empty()) exec_args.insert(exec_args.end(), {"--image", reference_paths.front()});
+        if (!reference_paths.empty()) {
+            exec_args.push_back(std::string(model.id) == "minimax-h3" ? "--first_image" : "--image");
+            exec_args.push_back(reference_paths.front());
+        }
+        if (!params.input_last_image.empty()) {
+            exec_args.insert(exec_args.end(), {"--last_image", params.input_last_image});
+        }
     } else if (!model.upscales) {
         exec_args.insert(exec_args.end(), {"--steps", std::to_string(params.steps)});
     }
@@ -383,6 +389,7 @@ WorkerResult run_worker(const GenParams& params) {
                                     std::to_string(params.frame_rate) + " fps" : "")
               << (model.edits_image ? ", references=" + std::to_string(reference_paths.size()) : "")
               << (model.video && !reference_paths.empty() ? ", image to video" : "")
+              << (model.video && !params.input_last_image.empty() ? ", last frame" : "")
               << (params.resize_references ? ", resize-references" : "")
               << (params.loras ? ", loras=" + (loras.empty() ? std::string("none") : loras) : "") << ")\n";
     std::cout << "[INFO] Output path: " << fullpath << "\n";

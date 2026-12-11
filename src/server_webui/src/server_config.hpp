@@ -70,6 +70,8 @@ struct VideoSpec {
     // true (MiniMax-H3): the browser client offers Sound and Music boxes and builds the model's three-field prompt
     // (integrated_multimodal_description / overall_soundscape / non_diegetic_music). The server sends prompts as given.
     bool audio_prompt = false;
+    // true (MiniMax-H3): an optional last frame, center-cropped to the video size. The first frame is separate.
+    bool last_frame = false;
 };
 // Longest valid frame count for this size: max_frames, or less where max_video_tokens applies.
 int max_frames_for_size(const VideoSpec& v, int width, int height);
@@ -89,7 +91,7 @@ inline const VideoSpec kMinimaxH3VideoSpec = {1024, 576, 256, 1024, 32, 124, 345
                                               {"1024x576", "576x1024", "1024x768", "768x1024", "768x768", "1024x1024"},
                                               "about 7 minutes", 768, 768LL * 1344, 4.0,
                                               "It is stretched to the video size, which follows the image's shape.", true,
-                                              67536, 32, 5, 2, 0, true};
+                                              67536, 32, 5, 2, 0, true, true};
 // The size a first frame of width x height gets when the request names none.
 std::pair<int, int> video_canvas(const VideoSpec& v, int width, int height);
 

@@ -96,6 +96,7 @@ summary { cursor: pointer; font-weight: 650; font-size: 12px; padding: 11px 0; }
 }
 .ref-card label { margin:0; }
 .ref-heading { display:flex; align-items:center; justify-content:space-between; gap:4px; margin-bottom:3px; }
+#last-frame-field { margin-top: 14px; }
 .ref-fields { --ref-field-height:32px; display:grid; grid-template-columns:minmax(0,1fr) auto auto; gap:4px; }
 .ref-fields :is(input,button) { height:var(--ref-field-height); min-height:0; }
 .ref-fields button { width:var(--ref-field-height); padding:0; }
@@ -321,7 +322,7 @@ body[data-task="upscale"] #sending-info { display:none; }
 }
 .ref-upload:hover { border-color:var(--muted); }
 .ref-upload:focus-within { outline:2px solid var(--accent); outline-offset:2px; }
-#input-image { position:absolute; inset:0; width:100%; height:100%; opacity:0; padding:0; cursor:pointer; }
+#input-image,#last-frame-image { position:absolute; inset:0; width:100%; height:100%; opacity:0; padding:0; cursor:pointer; }
 .ref-card { margin-top:6px; }
 #reference-size { position:relative; }
 #input-limit { margin-top:7px; }
@@ -388,7 +389,7 @@ R"VGFHTML(                  <span id="sending-tooltip" role="tooltip">Edit sizes
                   <div class="size-track">
                     <label><input type="radio" name="reference-limit" value="512"><span>512</span></label>
                     <label><input type="radio" name="reference-limit" value="1024"><span>1024</span></label>
-                    <label><input type="radio" name="reference-limit" value="2048"><span>2048</span></label>
+                    <label><input type="radio" name="reference-limit" value="2048"><span id="input-limit-output">2048</span></label>
                     <label><input type="radio" name="reference-limit" value="max" checked><span>Auto</span></label>
                   </div>
                 </fieldset>
@@ -406,6 +407,14 @@ R"VGFHTML(                  <span id="sending-tooltip" role="tooltip">Edit sizes
                 </label>
                 <label class="ratio-toggle"><input id="source-size" type="checkbox" aria-label="Match output to input"> Match input</label>
                 </div>
+              </div>
+              <div id="last-frame-field" hidden>
+                <div class="ref-header">
+                  <h2>Last frame (optional)</h2>
+                  <label class="ref-upload"><span id="last-frame-label">Add image</span><input id="last-frame-image" type="file" accept="image/png,image/jpeg,image/bmp,image/gif" aria-describedby="last-frame-help"></label>
+                </div>
+                <small id="last-frame-help" class="help">Optional. The video ends on this image. It is center-cropped to the video size.</small>
+                <div id="last-frame-list"></div>
               </div>
             </div>
             <section id="generation-size" class="section" aria-label="Image size">
@@ -742,6 +751,7 @@ R"VGFHTML(    const [w, h] = size.split('x').map(Number);
 
   const qwenEdit = 'qwen-image-2.1-turbo-edit';
   const references = [];
+  let lastFrame = null;
   let nextReferenceId = 1;
   let draggedReferenceIndex = null;
   let inputSize = null;
@@ -752,7 +762,7 @@ R"VGFHTML(    const [w, h] = size.split('x').map(Number);
   const showsTokens = (model = selectedModel()) => Boolean(referenceBudget(model) || workerPreparation(model));
   const usesNativeReferences = (model = selectedModel()) => model?.native_references === true;
   const isMultiReference = () => referenceLimit() > 1;
-  // Image to video (LTX-Video, MiniMax-H3): one optional first frame, sent as uploaded.
+  // Image to video (LTX-Video, MiniMax-H3): one optional first frame. The input limit caps each frame's long edge before it is sent.
   const startsFromImage = (model = selectedModel()) => Boolean(model?.video && model?.image_to_video);
   const takesImage = (model = selectedModel()) => Boolean(model?.edits_image || startsFromImage(model));
   // The output size follows the input image (Output size panel): edits, and a video with a first frame.
@@ -786,6 +796,7 @@ R"VGFHTML(    const [w, h] = size.split('x').map(Number);
       sides = scaledInput(scale, selectedModel().size_limits);
     }
     [$('width').value, $('height').value] = sides;
+    if (startsFromImage()) updateSendingSize();
   }
 
   function scaledInput(scale, limits) {
@@ -879,6 +890,7 @@ R"VGFHTML(    const [w, h] = size.split('x').map(Number);
     const [width, height] = scaledInput(scale, limits);
     if (commit || anchor !== 'width') $('width').value = width;
     if (commit || anchor !== 'height') $('height').value = height;
+    if (startsFromImage()) updateSendingSize();
   }
 
   let sizesFor = null;
@@ -939,6 +951,7 @@ R"VGFHTML(    const [w, h] = size.split('x').map(Number);
 R"VGFHTML(    const custom = edit ? ready : $('size').value === 'custom';
     $('custom-size').hidden = !custom;
     $('width').disabled = $('height').disabled = !custom;
+    if (!ready && startsFromImage() && (inputSize || lastFrame)) updateSendingSize();
   }
 
   function chosenSize(model) {
@@ -1092,6 +1105,9 @@ R"VGFHTML(    const custom = edit ? ready : $('size').value === 'custom';
     $('input-image').accept = usesNativeReferences(model) ? 'image/png,image/jpeg' : 'image/png,image/jpeg,image/bmp,image/gif';
     document.body.dataset.task = model.upscales ? 'upscale' : model.edits_image ? 'edit' : 'generate';
     $('ref-heading').textContent = model.upscales ? 'Image to upscale' : model.video ? 'First frame (optional)' : 'References';
+    $('last-frame-field').hidden = !model.video_limits?.last_frame;
+    if (!model.video_limits?.last_frame) clearLastFrame();
+    else renderLastFrame();
     $('view-edited').textContent = model.upscales ? 'Upscaled image' : 'Edited image';
     renderReferences();
     updateAction(model);
@@ -1272,8 +1288,12 @@ R"VGFHTML(      const frames = wanted <= rule.offset ? rule.offset : Math.ceil((
     $(side).addEventListener('input', () => {
       if (!$('edit-size').hidden) $('edit-preset').value = 'custom';
       syncCustomRatio(side);
+      if (startsFromImage()) updateSendingSize();
     });
-    $(side).addEventListener('change', () => syncCustomRatio(side, true));
+    $(side).addEventListener('change', () => {
+      syncCustomRatio(side, true);
+      if (startsFromImage()) updateSendingSize();
+    });
   }
   $('refresh').addEventListener('click', loadModels);
   $('retry').addEventListener('click', loadModels);
@@ -1282,6 +1302,12 @@ R"VGFHTML(      const frames = wanted <= rule.offset ? rule.offset : Math.ceil((
     const files = [...field.files];
     field.value = '';
     if (files.length) addReferences(files);
+  });
+  $('last-frame-image').addEventListener('change', event => {
+    const field = event.target;
+    const files = [...field.files];
+    field.value = '';
+    if (files.length) setLastFrame(files[0]);
   });
 
   function showDetails(metadata, elapsed) {
@@ -1379,15 +1405,23 @@ R"VGFHTML(      status('Prompt must be 1–16384 bytes, without NUL.', true);
     if (model.loras) params.loras = [...$('lora-list').querySelectorAll('input:checked')].map(box => box.value);
     if (model.keep_denoising) params.keep_denoising = $('keep-denoising').checked;
     const firstFrame = startsFromImage(model) ? activeReferences()[0] : null;
+    const endingFrame = model.video_limits?.last_frame ? lastFrame : null;
+    const frameDataUrl = async (reference, label) => {
+      const file = await scaleReference(frameSendDimensions(reference));
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error('Could not read the ' + label + '.'));
+        reader.readAsDataURL(file);
+      });
+    };
     if (firstFrame) {
-      try {
-        params.image = await new Promise((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(reader.result);
-          reader.onerror = () => reject(new Error('Could not read the first-frame image.'));
-          reader.readAsDataURL(firstFrame.file);
-        });
-      } catch (error) { status(error.message, true); return; }
+      try { params.image = await frameDataUrl(firstFrame, 'first-frame image'); }
+      catch (error) { status(error.message, true); return; }
+    }
+    if (endingFrame) {
+      try { params.last_image = await frameDataUrl(endingFrame, 'last-frame image'); }
+      catch (error) { status(error.message, true); return; }
     }
     let body;
     let editInput = null;
@@ -1619,7 +1653,8 @@ R"VGFHTML(    const progress = () => { $('preview-state').textContent = `${words
     const parts = content.split(/(<image[1-9]\d*>|\bImage [1-9]\d*\b)/gi);
     if (parts.length === 1) return content;
     const fragment = document.createDocumentFragment();
-    parts.forEach((part, index) => {
+)VGFHTML"
+R"VGFHTML(    parts.forEach((part, index) => {
       if (index % 2) fragment.append(referenceChip(Number(part.replace(/\D/g, ''))));
       else if (part) fragment.append(part);
     });
@@ -1685,6 +1720,70 @@ R"VGFHTML(    const progress = () => { $('preview-state').textContent = `${words
     return button;
   }
 
+  function clearLastFrame() {
+    if (lastFrame) URL.revokeObjectURL(lastFrame.url);
+    lastFrame = null;
+    const list = $('last-frame-list');
+    if (list) list.replaceChildren();
+    const label = $('last-frame-label');
+    if (label) label.textContent = 'Add image';
+  }
+
+  async function setLastFrame(file) {
+    if (!selectedModel()?.video_limits?.last_frame || $('controls').disabled) return;
+    if (!/\.(png|jpe?g|bmp|gif)$/i.test(file.name) && !/^image\/(png|jpeg|bmp|x-ms-bmp|gif)$/.test(file.type)) {
+      status('Choose a PNG, JPEG, BMP or GIF image.', true);
+      return;
+    }
+    if (file.size > 40 * 1024 * 1024) { status(file.name + ' must be at most 40 MB.', true); return; }
+    const url = URL.createObjectURL(file);
+    const image = new Image();
+    image.src = url;
+    try { await image.decode(); }
+    catch { URL.revokeObjectURL(url); status('Could not read the last-frame image.', true); return; }
+    if (image.naturalWidth * image.naturalHeight > 40000000) {
+      URL.revokeObjectURL(url);
+      status(file.name + ' must be at most 40 megapixels.', true);
+      return;
+    }
+    if (lastFrame) URL.revokeObjectURL(lastFrame.url);
+    lastFrame = { file, url, image, width: image.naturalWidth, height: image.naturalHeight };
+    renderLastFrame();
+  }
+
+  function renderLastFrame() {
+    const list = $('last-frame-list');
+    const label = $('last-frame-label');
+    if (!list || !label) return;
+    list.replaceChildren();
+    label.textContent = lastFrame ? 'Replace' : 'Add image';
+    if (!lastFrame) { updateSendingSize(); return; }
+    const card = document.createElement('div');
+    card.className = 'ref-card';
+    const thumbnail = new Image();
+    thumbnail.className = 'input-preview';
+    thumbnail.alt = '';
+    thumbnail.src = lastFrame.url;
+    const info = document.createElement('div');
+    const heading = document.createElement('div');
+    heading.className = 'ref-heading';
+    const name = document.createElement('label');
+    name.textContent = 'Last frame';
+    heading.append(name);
+    const original = document.createElement('small');
+    original.className = 'help';
+    original.textContent = describeInput(lastFrame.width, lastFrame.height);
+    const sending = document.createElement('small');
+    sending.className = 'help reference-sending';
+    sending.hidden = true;
+    const remove = referenceButton('×', () => { clearLastFrame(); renderLastFrame(); }, 'Remove last frame');
+    remove.title = 'Remove last frame';
+    info.append(heading, remove, original, sending);
+    card.append(thumbnail, info);
+    list.append(card);
+    updateSendingSize();
+  }
+
   function renderReferences() {
     const inputs = activeReferences();
     inputSize = inputs[0] || null;
@@ -1700,7 +1799,7 @@ R"VGFHTML(    const progress = () => { $('preview-state').textContent = `${words
     $('input-help').textContent = inputs.length > limit
       ? 'Remove references to fit the ' + limit + '-image limit.'
       : uploadHint + ' ' + formats + ', up to 40 MB each.';
-    $('reference-size').hidden = !inputSize || startsFromImage();
+    syncInputLimit();
     $('reference-budget-help').hidden = !showsTokens();
     $('reference-budget-help').textContent = workerPreparation()
       ? 'Each 16 × 16 block is one token. FLUX.3 resizes the references itself: one reference to at most 4 megapixels, several to at most 1024 × 1024 pixels each (the size it uses is shown). There is no total limit.'
@@ -1898,6 +1997,61 @@ R"VGFHTML(    list.querySelector('[data-drop-position]')?.removeAttribute('data-
   const limitOption = value => inputLimit.querySelector('[value="' + value + '"]');
   let preferredInputLimit;
 
+  const h3Frames = () => selectedModel()?.id === 'minimax-h3' && startsFromImage();
+
+  function videoOutputPixels() {
+    const model = selectedModel();
+    if (!model?.video) return null;
+    try {
+      const [width, height] = chosenSize(model).split('x').map(Number);
+      if (width > 0 && height > 0) return [width, height];
+    } catch (error) { /* a half-typed custom size has no output yet */ }
+    return null;
+  }
+
+  // Shown once a frame or reference is chosen. Video: one long-edge cap for the first and last frame.
+  function syncInputLimit() {
+    const video = startsFromImage();
+    $('reference-size').hidden = video ? !(inputSize || lastFrame) : !inputSize;
+    const outputLabel = $('input-limit-output');
+    if (h3Frames()) {
+      const pixels = videoOutputPixels();
+      outputLabel.textContent = pixels ? pixels[0] + '×' + pixels[1] : '2048';
+      $('sending-tooltip').textContent = '512 and 1024 limit the long edge. The video size and Auto send each frame at the output size. The first frame is stretched. The last frame is center-cropped.';
+    } else {
+      outputLabel.textContent = '2048';
+      $('sending-tooltip').textContent = video
+        ? 'Limits the long edge of each frame before it is sent. Auto uses 2048 px. A smaller image stays as it is. This does not change the video size.'
+        : 'Edit sizes use 16 px increments. Match input uses the first reference to set the output size.';
+    }
+  }
+
+  // Long edge of one uploaded frame. Auto is 2048, the largest side the server accepts.
+  function longEdgeDimensions(reference, limit = inputLimit.querySelector(':checked').value) {
+    const longEdge = limit === 'max' ? 2048 : Number(limit);
+    return preparedDimensions(reference, Math.min(1, longEdge / Math.max(reference.width, reference.height)), false);
+  }
+
+  // MiniMax-H3: the 2048 choice and Auto send the frame at the video size, the same fit run.exe uses.
+  function outputFrameDimensions(reference) {
+    const pixels = videoOutputPixels();
+    if (!pixels) return longEdgeDimensions(reference, '2048');
+    const [targetWidth, targetHeight] = pixels;
+    if (reference !== lastFrame) return { reference, width: targetWidth, height: targetHeight, targetWidth, targetHeight };
+    const scale = Math.max(targetWidth / reference.width, targetHeight / reference.height);
+    return {
+      reference,
+      width: Math.max(1, Math.round(reference.width * scale)),
+      height: Math.max(1, Math.round(reference.height * scale)),
+      targetWidth, targetHeight
+    };
+  }
+
+  function frameSendDimensions(reference, limit = inputLimit.querySelector(':checked').value) {
+    if (h3Frames() && (limit === '2048' || limit === 'max')) return outputFrameDimensions(reference);
+    return longEdgeDimensions(reference, limit);
+  }
+
   function preparedDimensions(reference, factor, align) {
     const width = Math.max(1, Math.round(reference.width * factor));
     const height = Math.max(1, Math.round(reference.height * factor));
@@ -1937,7 +2091,8 @@ R"VGFHTML(    list.querySelector('[data-drop-position]')?.removeAttribute('data-
     const ceil16 = v => Math.ceil(v / grid) * grid;
     const limit = 4 * 1024 * 1024;
     let scale = Math.min(1, Math.sqrt(limit / (width * height)), maxSide / Math.max(width, height));
-    for (;;) {
+)VGFHTML"
+R"VGFHTML(    for (;;) {
       const fw = Math.max(1, roundHalfEven(width * scale));
       const fh = Math.max(1, roundHalfEven(height * scale));
       const cw = Math.min(maxSide, Math.max(64, ceil16(fw)));
@@ -1988,6 +2143,21 @@ R"VGFHTML(    list.querySelector('[data-drop-position]')?.removeAttribute('data-
   }
 
   function updateSendingSize() {
+    if (startsFromImage()) {
+      syncInputLimit();
+      const shown = inputSize || lastFrame;
+      $('sending-size').textContent = shown ? 'Sending: ' + frameSendDimensions(shown).targetWidth + ' × ' + frameSendDimensions(shown).targetHeight + ' px' : '';
+      const lastLine = document.querySelector('#last-frame-list .reference-sending');
+      if (lastLine) {
+        const both = Boolean(inputSize && lastFrame);
+        lastLine.hidden = !both;
+        if (both) {
+          const size = frameSendDimensions(lastFrame);
+          lastLine.textContent = 'Sending: ' + size.targetWidth + ' × ' + size.targetHeight + ' px';
+        }
+      }
+      return;
+    }
     if (!inputSize) return;
     const plan = referencePlan();
     const first = plan[0];
@@ -2039,7 +2209,7 @@ R"VGFHTML(    list.querySelector('[data-drop-position]')?.removeAttribute('data-
     const match = $('source-size').checked;
     if (width === reference.width && height === reference.height &&
         targetWidth === width && targetHeight === height &&
-        (native ? /^image\/(png|jpeg)$/.test(reference.file.type) : !match)) {
+        (native ? /^image\/(png|jpeg)$/.test(reference.file.type) : !match || startsFromImage())) {
       return reference.file;
     }
     const canvas = document.createElement('canvas');
@@ -2413,7 +2583,9 @@ R"VGFHTML(      $(presetDialog.open ? 'preset-status' : 'library-status').textCo
     if (!hasFiles(event) || !canUpload()) return;
     event.preventDefault();
     const files = [...event.dataTransfer.files];
-    if (files.length) addReferences(files);
+    if (!files.length) return;
+    if (event.target.closest?.('#last-frame-field') && selectedModel()?.video_limits?.last_frame) setLastFrame(files[0]);
+    else addReferences(files);
   });
   document.addEventListener('dragover', event => {
     if (hasFiles(event)) event.preventDefault();

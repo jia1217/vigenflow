@@ -68,8 +68,6 @@ void run_server() {
     if (bind_error) throw beast::system_error(bind_error, "bind");
     acceptor.listen();
 
-    std::cout << "Server running on http://0.0.0.0:" << config::port << "\n";
-    std::cout << "Browser UI: http://127.0.0.1:" << config::port << "/\n";
     std::cout << "Default Model: " << config::default_model_id << "\n";
     for (const auto& model : config::models) {
         if (!model.available) continue;
@@ -100,6 +98,8 @@ void run_server() {
             std::cout << "  LoRAs: " << e.what() << "\n";
         }
     }
+    std::cout << "Server running on http://0.0.0.0:" << config::port << "\n";
+    std::cout << "Browser UI: http://127.0.0.1:" << config::port << "/\n";
     std::cout << "Image Output Dir: " << config::output_dir
               << (config::keep_images ? " (PNGs saved)" : " (temporary files removed after generation)") << "\n";
 

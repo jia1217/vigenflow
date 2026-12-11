@@ -69,6 +69,13 @@ std::string format_seconds(double seconds) {
     return out.str();
 }
 
+std::string format_e2e(double seconds, bool minutes) {
+    std::ostringstream out;
+    out << std::fixed << std::setprecision(2) << seconds << "s";
+    if (minutes) out << " (" << std::setprecision(2) << seconds / 60.0 << " min)";
+    return out.str();
+}
+
 std::string format_whole_seconds(double seconds) {
     const auto rounded = static_cast<long long>(seconds + 0.5);
     return std::to_string(rounded) + "s";
@@ -102,7 +109,7 @@ nlohmann::ordered_json build_generation_info(
         info["7_Vae_decoder"] = format_seconds(*timing.vae_decoder_seconds);
     }
     if (timing.e2e_runtime_seconds) {
-        info["8_E2E_runtime"] = format_seconds(*timing.e2e_runtime_seconds);
+        info["8_E2E_runtime"] = format_e2e(*timing.e2e_runtime_seconds, std::string(params.model->id) == "minimax-h3");
     }
 
     info["9_Worker_wall_time"] = format_seconds(timing.worker_wall_seconds);
@@ -198,7 +205,7 @@ http::message_generator handle_get_models(unsigned version, bool keep_alive) {
                                     {"max_video_tokens", v.max_video_tokens}, {"token_side", v.token_side},
                                     {"latents_per_step", v.latents_per_step}, {"latent_offset", v.latent_offset},
                                     {"max_frames_with_image", v.max_frames_with_image},
-                                    {"audio_prompt", v.audio_prompt}};
+                                    {"audio_prompt", v.audio_prompt}, {"last_frame", v.last_frame}};
         }
         item["size_limits"] = {{"min", model.min_side}, {"max", config::kMaxImageSide},
                                {"multiple", config::kImageSideMultiple}};
@@ -286,6 +293,10 @@ WorkerResult run_generation(GenerationRequest& request) {
         request.params.input_images.push_back(inputs.back().path());
     }
     if (!request.params.input_images.empty()) request.params.input_image = request.params.input_images.front();
+    if (!request.last_image.empty()) {
+        inputs.emplace_back(request.last_image, OriginalReference{});
+        request.params.input_last_image = inputs.back().path();
+    }
     if (original) {
         long long tokens = 0;
         for (const auto& input : inputs) tokens += static_cast<long long>(input.width() / 16) * (input.height() / 16);

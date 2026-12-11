@@ -18,6 +18,7 @@ struct GenParams {
     std::string prompt;  // Omitted prompt keeps the worker's default.
     std::string input_image;  // Edit models: first prepared reference, kept for the one-image path.
     std::vector<std::string> input_images;  // Edit models: references in request order.
+    std::string input_last_image;  // MiniMax-H3: optional last frame, passed as uploaded.
     bool resize_references = false;  // Qwen edit: pass --resize-references.
     // Models with keep_denoising: run in the kept worker (started with --worker --keep_denoising),
     // which holds the denoising weights between images; false stops that worker first. The request
