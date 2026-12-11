@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Check a built Docker/Podman image without an NPU or model weights.
 
-python3 docker/tests/check_image.py vigenflow:beta8 [--engine 'sudo docker']
+python3 docker/tests/check_image.py vigenflow:beta9 [--engine 'sudo docker']
 Starts a temporary container, checks server discovery and packaged checksums, then removes it.
 This does not run image generation or editing. The workers need AVX-512, so their --help check is
 skipped on a machine without it.
@@ -53,7 +53,7 @@ def main():
         assert served == MODELS, served
         run('exec', '-w', APP, container, 'sha256sum', '--check', '--quiet', 'SHA256SUMS')
         help_text = run('exec', container, '/usr/local/bin/vigenflow', '--help')
-        # Beta 8's vgf-serve --help does not list ltx-video-2B; /v1/models above checks it.
+        # vgf-serve --help (Beta 8 and 9) does not list ltx-video-2B; /v1/models above checks it.
         missing = {model for model in MODELS - {'ltx-video-2B'} if model not in help_text}
         assert not missing, missing
         run('exec', container, '/usr/local/bin/vigenflow', 'prepare', '--help')

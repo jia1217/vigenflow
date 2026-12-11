@@ -1,6 +1,6 @@
 # Run VigenFlow with Docker or Podman
 
-The image holds the [Beta 8 Ubuntu package](https://github.com/jia1217/vigenflow/releases/tag/v0.2.0-beta.8):
+The image holds the [Beta 9 Ubuntu package](https://github.com/jia1217/vigenflow/releases/tag/v0.2.0-beta.9):
 `vgf-serve` with its built-in browser UI, the ten image model workers, the SeedVR2-3B upscaler and the LTX-Video 2B
 video worker, their NPU files, the weight downloader, the XRT runtime they need, and `ffmpeg`, which the LTX-Video
 worker uses to write its MP4. On the host you need only the NPU driver and a container
@@ -23,13 +23,14 @@ The installer:
    or choose **5** for Qwen Image 2.1 Turbo text-to-image and editing (one shared 19.6 GB download).
    Choose **6** for FLUX.3 image klein text-to-image and editing (one shared 11.4 GB download),
    **7** for the SeedVR2-3B upscaler (4.7 GB), **8** for MOSS-Image-SFT text-to-image (16 GB;
-   its default LoRA adds 1.2 GB on first use), or **9** for LTX-Video 2B text-to-video (18.6 GB; asks you to accept its license).
+   its default LoRA adds 1.2 GB on first use), or **9** for LTX-Video 2B text-to-video and image-to-video (20.0 GB; asks you to accept its license).
 4. Starts VigenFlow and prints the address to open, **http://localhost:11283/**.
 
 In the browser UI, pick a model you downloaded, type a prompt and generate. The image size and the
 LoRA styles are on the same page, and the editing models take reference images. SeedVR2-3B is in
 the Editing group: give it an image and pick the square output size. LTX-Video 2B is in the Video
-group: describe the video, pick its size and length, and it makes an MP4.
+group: describe the video, pick its size and length, and it makes an MP4. To start the video from
+an image, add it under **First frame (optional)**.
 
 Run the same command again to update VigenFlow, update the weights or add models. To run it without
 questions, set the models on `bash`, for example
@@ -47,19 +48,27 @@ model. Without these settings, the downloader asks on a terminal and skips a mod
 acceptance when there is no terminal.
 
 
+### Updating from Beta 8
+
+Run the installer again. It pulls the Beta 9 image and restarts the `vigenflow` container; your
+weights in the `vigenflow-weights` volume are reused. Beta 9 adds image to video to LTX-Video 2B,
+which needs a new LTX-Video download (20.0 GB, Beta 8's was 18.6 GB): if you use LTX-Video, choose
+**9** (or `VIGENFLOW_MODELS=ltx_video_2B`) together with the models you already have, and the
+downloader replaces the Beta 8 LTX-Video weights.
+
 ### Updating from Beta 7
 
-Run the installer again. It pulls the Beta 8 image and restarts the `vigenflow` container; your
-weights in the `vigenflow-weights` volume are reused. In Beta 8, the image models keep their
+Run the installer again. It pulls the Beta 9 image and restarts the `vigenflow` container; your
+weights in the `vigenflow-weights` volume are reused. Since Beta 8, the image models keep their
 denoising weights loaded between images, so the next image with the same model and size starts
 faster; untick **Keep denoising weights loaded** in the browser UI to free that memory after each
 image. To add LTX-Video 2B, choose **9** (or `VIGENFLOW_MODELS=ltx_video_2B`) together with the
 models you already have. When the installer runs `prepare` for FLUX.2, Krea 2 or Z-Image, the
-Beta 8 downloader also writes text-encoder files that load faster.
+downloader also writes text-encoder files that load faster.
 
 ### Updating from Beta 6
 
-Run the installer again. It pulls the Beta 8 image and restarts the `vigenflow` container; your
+Run the installer again. It pulls the Beta 9 image and restarts the `vigenflow` container; your
 weights in the `vigenflow-weights` volume are reused. We recommend updating if you use
 FLUX.1-schnell, because Beta 6 can sometimes make a different image from the same seed. To add
 MOSS-Image-SFT, choose **8** (or `VIGENFLOW_MODELS=moss_image_sft`) together with the models you
@@ -67,14 +76,14 @@ already have.
 
 ### Updating from Beta 5
 
-Run the installer again. It pulls the Beta 8 image and restarts the `vigenflow` container; your
+Run the installer again. It pulls the Beta 9 image and restarts the `vigenflow` container; your
 weights in the `vigenflow-weights` volume are reused. To add FLUX.3 image klein, choose **6** (or
 `VIGENFLOW_MODELS=flux3_image_klein`) together with the models you already have. In the menu,
 SeedVR2-3B is now **7**.
 
 ### Updating from Beta 4
 
-Run the installer again. It pulls the Beta 8 image and restarts the `vigenflow` container; your
+Run the installer again. It pulls the Beta 9 image and restarts the `vigenflow` container; your
 weights in the `vigenflow-weights` volume are reused, and the weight paths have not changed. To add
 the SeedVR2-3B upscaler, choose **7** (or `VIGENFLOW_MODELS=seedvr2`) together with the models you
 already have.
@@ -108,7 +117,7 @@ The rest of this page does the same steps by hand.
   `ls -l /dev/accel/accel0`.
 - Docker Engine, or Podman. Docker Desktop does not work: it runs containers in a virtual machine
   that cannot see the NPU.
-- About 137 GB of disk space for all nine weight sets, 1.2 GB for each MOSS LoRA, plus up to 10 GB while they download. Qwen
+- About 138 GB of disk space for all nine weight sets, 1.2 GB for each MOSS LoRA, plus up to 10 GB while they download. Qwen
   alone needs about 19.6 GB and serves both tasks.
 
 ## Get the image
@@ -119,7 +128,7 @@ Pull the published image:
 docker pull ghcr.io/jia1217/vigenflow:latest
 ```
 
-`ghcr.io/jia1217/vigenflow:0.2.0-beta.8` is the same image under its version.
+`ghcr.io/jia1217/vigenflow:0.2.0-beta.9` is the same image under its version.
 
 Or build it yourself from a checkout of this repository:
 
@@ -127,7 +136,7 @@ Or build it yourself from a checkout of this repository:
 docker build -f docker/Dockerfile -t ghcr.io/jia1217/vigenflow:latest .
 ```
 
-The build downloads the Beta 8 Ubuntu release zip, checks its sha256, and lays out the package
+The build downloads the Beta 9 Ubuntu release zip, checks its sha256, and lays out the package
 as it is in the zip. It then checks the package's file hashes and the runtime libraries of every
 program. When the build machine has AVX-512, it also starts every worker with `--help`. It needs no
 NPU.
@@ -146,7 +155,7 @@ docker run --rm -it \
 image and upscaler weight sets (about 118 GB); `prepare --only flux2_klein_4B,z_image_turbo` downloads only some. The
 model names are `flux1_schnell`, `flux2_klein_4B`, `z_image_turbo`, `krea2_turbo`,
 `qwen_image_2_1_turbo`, `flux3_image_klein`, `moss_image_sft`, `seedvr2` (the SeedVR2-3B upscaler)
-and `ltx_video_2B`. LTX-Video is an opt-in download: only `prepare --only ltx_video_2B` gets it (18.6 GB). The editing
+and `ltx_video_2B`. LTX-Video is an opt-in download: only `prepare --only ltx_video_2B` gets it (20.0 GB). The editing
 models use the FLUX.2, Qwen and FLUX.3 weights.
 
 Keep `-it`: before it downloads Krea 2 Turbo, Qwen, FLUX.3 or LTX-Video, `prepare` shows that model's

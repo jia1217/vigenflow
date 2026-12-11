@@ -16,9 +16,9 @@ ARG BASE_IMAGE=ubuntu:24.04
 FROM ${BASE_IMAGE} AS package
 
 ARG XRT_PPA=ppa:lemonade-team/stable
-ARG VIGENFLOW_VERSION=0.2.0-beta.8
+ARG VIGENFLOW_VERSION=0.2.0-beta.9
 ARG PACKAGE_URL=https://github.com/jia1217/vigenflow/releases/download/v${VIGENFLOW_VERSION}/vgf_${VIGENFLOW_VERSION}_ubuntu_amd64.zip
-ARG PACKAGE_SHA256=7457c380525578c88cbde25fa80dd15dc025277e2b6577b7701e88eb22d88c50
+ARG PACKAGE_SHA256=27e50d6da40fde2f35eedb309690c04850535d141ca9eb69093b8a7b44d0d003
 ENV DEBIAN_FRONTEND=noninteractive
 
 # The XRT PPA is added here so that the runtime stage can copy its apt source.
@@ -43,7 +43,7 @@ RUN set -eu; \
 FROM ${BASE_IMAGE}
 
 LABEL org.opencontainers.image.title="VigenFlow"
-LABEL org.opencontainers.image.description="FLUX, MOSS, Z-Image, Krea 2 and Qwen Image generation and editing, SeedVR2 upscaling and LTX-Video text-to-video on the AMD Ryzen AI NPU, with a built-in browser UI and an OpenAI-compatible API"
+LABEL org.opencontainers.image.description="FLUX, MOSS, Z-Image, Krea 2 and Qwen Image generation and editing, SeedVR2 upscaling and LTX-Video text-to-video and image-to-video on the AMD Ryzen AI NPU, with a built-in browser UI and an OpenAI-compatible API"
 LABEL org.opencontainers.image.source="https://github.com/jia1217/vigenflow"
 LABEL org.opencontainers.image.licenses="Apache-2.0"
 

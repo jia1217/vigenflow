@@ -164,7 +164,7 @@ Coming from Beta 7 or older? Also see the [Beta 8 release notes](https://github.
 
 ### 🐳 Docker or Podman (Ubuntu)
 
-The Docker image holds the Beta 8 Ubuntu package, XRT and `ffmpeg`. On the host you need only the NPU driver ([above](#-install-the-npu-driver-one-time)). Docker Desktop and WSL2 can't see the NPU, so use Docker Engine or Podman on Linux.
+The Docker image holds the Beta 9 Ubuntu package, XRT and `ffmpeg`. On the host you need only the NPU driver ([above](#-install-the-npu-driver-one-time)). Docker Desktop and WSL2 can't see the NPU, so use Docker Engine or Podman on Linux.
 
 **One command:** it checks the driver, installs Docker if you have neither Docker nor Podman, asks which models to download, and starts VigenFlow:
 

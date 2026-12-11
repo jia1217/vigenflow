@@ -122,8 +122,8 @@ Which models do you want to download?
   6) FLUX.3 image klein  11.4 GB   text-to-image and editing; asks you to accept its license
   7) SeedVR2-3B         4.7 GB   upscales an image (not a text-to-image model)
   8) MOSS-Image-SFT      16 GB   text-to-image; its default LoRA adds 1.2 GB on first use
-  9) LTX-Video 2B      18.6 GB   text-to-video (MP4), about 70 s for a 4 s 1216x704 video; asks you to accept its license
-  a) all nine          about 137 GB
+  9) LTX-Video 2B      20.0 GB   text-to-video and image-to-video (MP4), about 70 s for a 4 s 1216x704 video; asks you to accept its license
+  a) all nine          about 138 GB
 EOF
     fi
     MODELS=""

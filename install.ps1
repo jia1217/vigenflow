@@ -118,7 +118,7 @@ function Install-VigenFlow {
     if (Test-Path -LiteralPath $stateFile) { $defaultRoot = (Get-Content -LiteralPath $stateFile -Raw).Trim() }
     $root = $env:VIGENFLOW_DIR
     if (-not $root) {
-        Write-Host "`nThe install folder needs room for the model weights: 5 to 136 GB, depending on the models."
+        Write-Host "`nThe install folder needs room for the model weights: 5 to 138 GB, depending on the models."
         $root = Ask "Install folder [$defaultRoot]" $defaultRoot
     }
     New-Item -ItemType Directory -Force -Path $root | Out-Null
@@ -193,9 +193,9 @@ Which models do you want to download?
   7) FLUX.3 image klein    11.4 GB   also edits images (up to 10 references); FLUX Kommunity License
                                      (non-commercial), which you are asked to accept. Needs Beta 6 or later
   8) MOSS-Image-SFT         16 GB   its default LoRA adds 1.2 GB on first use. Needs Beta 7 or later
-  9) LTX-Video 2B         18.6 GB   text to video (MP4, up to 4 s); LTXV Open Weights License, which you
-                                     are asked to accept. Needs Beta 8 or later
-  a) all nine         about 136 GB
+  9) LTX-Video 2B         20.0 GB   text or a first image to video (MP4, up to 4 s); LTXV Open Weights
+                                     License, which you are asked to accept. Needs Beta 8 or later
+  a) all nine         about 138 GB
 Models you already have are only updated.
 '@
         $chosen = @()
