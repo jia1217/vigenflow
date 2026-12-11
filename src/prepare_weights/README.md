@@ -28,7 +28,7 @@ vcpkg install nlohmann-json:x64-windows
 `build_windows.bat` uses MSVC (it finds Visual Studio with `vswhere`) and `nlohmann/json.hpp` from vcpkg
 (`VCPKG_ROOT`, default `C:\dev\vcpkg`). It initializes the x64 toolchain even when started from an x86
 Developer Command Prompt and refreshes `vigenflow_win\prepare_models.jsonc` from the current catalog,
-including the opt-in SeedVR2 entry. `--test` needs Python 3.9 or newer; omit it to build without Python.
+including the opt-in SeedVR2 and LTX-Video entries. `--test` needs Python 3.9 or newer; omit it to build without Python.
 The exe has the C runtime linked in, so in the package it needs only
 `prepare_models.jsonc` beside it (`prepare\`). It starts Windows' own `curl.exe` (Windows 10 1803 and later)
 directly, not through `cmd.exe`, so paths with spaces, `&` or `%` work. Its UTF-8 process manifest also
@@ -52,7 +52,8 @@ The check runs the real tool against a local fake Hugging Face server (no networ
 packing, a resumed multi-shard download with parallel byte ranges, a byte-exact unpack, cleanup,
 Unicode paths and packed filenames, config found from the exe's folder, Krea, Qwen and FLUX.3 license
 prompts, Qwen's five-stage package and notices, FLUX.3's notices, SeedVR2's opt-in download without a prompt and its notices,
-disabled-model selection, rejection of missing notices, and the one-run-per-weights-root lock.
+disabled-model selection, the LTX-Video license prompt and Beta 8 upgrade, rejection of missing notices,
+and the one-run-per-weights-root lock.
 
 `curl` (8.3 or newer) does the downloads. Paths do not depend on the current directory:
 `prepare_models.jsonc` is read from next to `prepare_base.exe`, and its `"weights_root"` is relative to that
@@ -72,9 +73,10 @@ relative to the current directory as usual.
 | `flux3_image_klein` | [Kelsey1217/FLUX.3-image-klein-NPU-BFP16](https://huggingface.co/Kelsey1217/FLUX.3-image-klein-NPU-BFP16) | 11.4 GB |
 | `moss_image_sft` | [Kelsey1217/MOSS-Image-SFT-NPU-BFP16](https://huggingface.co/Kelsey1217/MOSS-Image-SFT-NPU-BFP16) | 16 GB |
 | `seedvr2` (opt-in) | [Kelsey1217/SeedVR2-3B-NPU-BFP16](https://huggingface.co/Kelsey1217/SeedVR2-3B-NPU-BFP16) | 4.72 GB / 4.39 GiB |
+| `ltx_video_2B` (opt-in) | [Kelsey1217/LTX-Video-2B-0.9.8-distilled-T2V-I2V-NPU-BFP16](https://huggingface.co/Kelsey1217/LTX-Video-2B-0.9.8-distilled-T2V-I2V-NPU-BFP16) | 20.0 GB / 18.6 GiB |
 
-All eight repositories are public. The first seven are enabled by default (Qwen since Beta 4, FLUX.3 and
-MOSS-Image-SFT since Beta 7); SeedVR2 is opt-in (see below). FLUX.2 text-to-image and image editing share
+All nine repositories are public. The first seven are enabled by default (Qwen since Beta 4, FLUX.3 and
+MOSS-Image-SFT since Beta 7). SeedVR2 and LTX-Video are opt-in. FLUX.2 text-to-image and image editing share
 the `flux2_klein_4B` weights, and FLUX.3 text-to-image and image editing the `flux3_image_klein` weights.
 
 FLUX.3 image klein's weights are under the FLUX Kommunity License: `prepare_base.exe` prints its link and
@@ -151,6 +153,19 @@ are Apache 2.0, so there is no license prompt. `LICENSE` and `Notice` must be in
 unpacked beside the stages, as for Qwen; a package or download without them fails. The Beta 5 release's
 `vgf-serve` serves it as `seedvr2-3B`; the server source in this repo does not have it yet. The published repo (one 4.39 GiB shard, 857 files) downloads and unpacks in about a minute, and a
 second run reports `up to date`.
+
+### LTX-Video 2B (opt-in)
+
+Run this command for a fresh install or to upgrade a Beta 8 installation in the same weights root.
+
+```bash
+./prepare_base.exe --only ltx_video_2B
+```
+
+Beta 9 installs the text-to-video and image-to-video weights together in `all_model_weights/ltx_video_2B/`.
+The VAE file now includes the encoder for the first frame. The downloader prompts for the LTXV Open
+Weights License before fetching shards. For unattended installation, pass `--accept_license` after
+reviewing the terms. Keep `LICENSE`, `LICENSE-T5` and `Notice` with the weights.
 
 ## Choosing models: prepare_models.jsonc
 

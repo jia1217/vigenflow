@@ -2,7 +2,7 @@
 //   prepare.exe       downloads the upstream checkpoint ("source") and converts it to the NPU layout
 //   prepare_base.exe  downloads the pre-packed NPU folder ("packed_repo") as is: no conversion;
 //                     the packed repos are public, so they need no Hugging Face login;
-//                     Krea, Qwen and FLUX.3 show their model license and ask you to type I agree
+//                     Krea, Qwen, FLUX.3 and LTX-Video show their model license and ask you to type I agree
 //
 // weights_root: where the model folders go, relative to this file. ../../all_model_weights is
 // two levels above prepare/, matching vgf-serve; the server passes each model path to its worker.
@@ -125,6 +125,17 @@
       "recipe": "seedvr2",
       "source": "ByteDance-Seed/SeedVR2-3B",
       "revision": "37255ff8cccfb01071b87f635a5948ca8d53117c",
+      "enabled": false,
+      "keep_sources": false
+    },
+    // Beta 9 uses one bundle for text-to-video and image-to-video. Select it with --only ltx_video_2B.
+    {
+      "id": "ltx_video_2B",
+      "packed_repo": "Kelsey1217/LTX-Video-2B-0.9.8-distilled-T2V-I2V-NPU-BFP16",
+      "packed_path": "",
+      "recipe": "ltx_video",
+      "source": "Lightricks/LTX-Video",
+      "revision": "8984fa25007f376c1a299016d0957a37a2f797bb",
       "enabled": false,
       "keep_sources": false
     }

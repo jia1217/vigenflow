@@ -377,6 +377,56 @@ def main():
             assert "missing or empty Notice; SeedVR2" in log, log
             print("PASS: SeedVR2 disabled default, --only without a prompt, all stages, notices required", flush=True)
 
+            # Use the shipped catalog for LTX so this also checks the worker id, repo and packed path.
+            ltx_id = "ltx_video_2B"
+            ltx_repo = "Kelsey1217/LTX-Video-2B-0.9.8-distilled-T2V-I2V-NPU-BFP16"
+            ltx_options = ("--config", Path(__file__).resolve().parents[1] / "prepare_models.jsonc", "--only", ltx_id)
+            ltx_source = root / "ltx source" / ltx_id
+            ltx_packed = root / "ltx packed"
+            ltx_installed = root / "ltx installed" / ltx_id
+            pack_ltx = (*ltx_options, "--pack", "--weights_root", ltx_source.parent, "--pack_dir", ltx_packed)
+            install_ltx = (*ltx_options, "--weights_root", ltx_installed.parent)
+            vae = Path("vae/ltxv-2b-0.9.8-distilled.safetensors")
+            (ltx_source / vae.parent).mkdir(parents=True)
+            (ltx_source / vae).write_bytes(b"encoder and decoder")
+            for name in ("LICENSE", "LICENSE-T5", "Notice"):
+                (ltx_source / name).write_text(name + " fixture", encoding="utf-8")
+            manifest = {"id": "ltx_video", "recipe": "ltx_video", "recipe_version": 2,
+                        "source": "Lightricks/LTX-Video", "commit": "8984fa25007f376c1a299016d0957a37a2f797bb"}
+            (ltx_source / "prepare_manifest.json").write_text(json.dumps(manifest))
+            run(*pack_ltx)
+            repos[ltx_repo] = {p.name: p.read_bytes() for p in (ltx_packed / ltx_id).iterdir()}
+
+            before = len(requests)
+            log = run(*install_ltx, stdin_text="no\n", expected=1)
+            assert "LTXV Open Weights License" in log and "not accepted" in log, log
+            assert not any(path.endswith(".safetensors") for path, _ in requests[before:])
+            assert not ltx_installed.exists()
+            run(*install_ltx, stdin_text="I agree\n")
+            for relative in (vae, "LICENSE", "LICENSE-T5", "Notice"):
+                assert (ltx_installed / relative).read_bytes() == (ltx_source / relative).read_bytes()
+
+            # Beta 8 used the same source commit but recipe version 1 and a decoder-only VAE.
+            old_manifest = dict(manifest, recipe_version=1, packed={
+                "repo": "Kelsey1217/LTX-Video-2B-0.9.8-distilled-NPU-BFP16", "blobs": {},
+            })
+            (ltx_installed / "prepare_manifest.json").write_text(json.dumps(old_manifest))
+            (ltx_installed / vae).write_bytes(b"decoder only")
+            log = run(*install_ltx, "--accept_license")
+            assert "accepted with --accept_license" in log and (ltx_installed / vae).read_bytes() == b"encoder and decoder", log
+            assert json.loads((ltx_installed / "prepare_manifest.json").read_text())["recipe_version"] == 2
+            assert "up to date" in run(*install_ltx)
+
+            index = json.loads(repos[ltx_repo]["model.safetensors.index.json"])
+            del index["weight_map"]["LICENSE-T5"]
+            repos[ltx_repo]["model.safetensors.index.json"] = json.dumps(index).encode()
+            log = run(*install_ltx, "--force", "--accept_license", expected=1)
+            assert "packed index must include LICENSE-T5" in log, log
+            assert (ltx_installed / "LICENSE-T5").read_bytes() == (ltx_source / "LICENSE-T5").read_bytes()
+            (ltx_source / "LICENSE-T5").write_bytes(b"")
+            assert "missing or empty LICENSE-T5" in run(*pack_ltx, expected=1)
+            print("PASS: LTX-Video catalog, license, Beta 8 upgrade and T5 notice validation", flush=True)
+
             # One run per weights root; the lock goes away with the process that held it.
             write_config([dict(tiny, packed_repo="fixture/blocked")])
             lock_root = root / "lock weights"

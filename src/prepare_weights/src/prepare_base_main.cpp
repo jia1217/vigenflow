@@ -14,6 +14,7 @@
 #include <condition_variable>
 #include <exception>
 #include <queue>
+#include <span>
 #include <thread>
 
 #include "cli_common.hpp"
@@ -48,7 +49,7 @@ void usage() {
                  "  --force              download even if the folder is up to date or was not made by these tools\n"
                  "  --keep_sources       keep the downloaded shards after unpacking (default: delete them)\n"
                  "  --accept_license     accept model-specific terms (Krea 2 / Qwen Image 2.1 Turbo /\n"
-                 "                       FLUX.3 image klein) instead of\n"
+                 "                       FLUX.3 image klein / LTX-Video 2B) instead of\n"
                  "                       typing I agree at the prompt, for unattended runs\n"
                  "  --pack               pack <weights_root>/<id> into <pack_dir>/<packed_path> for uploading\n"
                  "  --pack_dir DIR       default: <weights_root>/../packed_weights\n"
@@ -93,23 +94,32 @@ bool is_seedvr2(const ModelEntry& m) {
     return m.id == "seedvr2" || m.recipe == "seedvr2" || m.source == "ByteDance-Seed/SeedVR2-3B";
 }
 
-// Models whose LICENSE and Notice must travel with the weights: Qwen's research license, the FLUX Kommunity
-// License, and SeedVR2's Apache 2.0 (section 4 asks redistributions to keep the license and the NOTICE text).
-const char* notices_model(const ModelEntry& m) {
-    if (is_qwen_image_turbo(m)) return "Qwen";
-    if (is_flux3_image_klein(m)) return "FLUX.3 image klein";
-    if (is_seedvr2(m)) return "SeedVR2";
-    return nullptr;
+bool is_ltx_video(const ModelEntry& m) {
+    return m.id == "ltx_video_2B" || m.recipe == "ltx_video" || m.source == "Lightricks/LTX-Video";
+}
+
+struct ModelNotices {
+    const char* model;
+    std::span<const char* const> files;
+};
+
+ModelNotices required_notices(const ModelEntry& m) {
+    static constexpr const char* standard[] = {"LICENSE", "Notice"};
+    static constexpr const char* ltx[] = {"LICENSE", "LICENSE-T5", "Notice"};
+    if (is_ltx_video(m)) return {"LTX-Video 2B", ltx};
+    if (is_qwen_image_turbo(m)) return {"Qwen", standard};
+    if (is_flux3_image_klein(m)) return {"FLUX.3 image klein", standard};
+    if (is_seedvr2(m)) return {"SeedVR2", standard};
+    return {};
 }
 
 void require_model_notices(const ModelEntry& m, const fs::path& folder) {
-    const char* model = notices_model(m);
-    if (!model) return;
-    for (const char* name : {"LICENSE", "Notice"}) {
+    const auto notices = required_notices(m);
+    for (const char* name : notices.files) {
         const fs::path file = folder / name;
         if (!fs::is_regular_file(file) || fs::file_size(file) == 0)
-            throw std::runtime_error(folder.string() + ": missing or empty " + name + "; " + model +
-                                     " weights must retain the upstream LICENSE and attribution Notice");
+            throw std::runtime_error(folder.string() + ": missing or empty " + name + "; " + notices.model +
+                                     " weights must retain their licenses and attribution notice");
     }
 }
 
@@ -132,6 +142,11 @@ void pack_model(const ModelEntry& m, const Options& opt) {
 std::string own_license(const ModelEntry& m) {
     const std::string packed_url = "https://huggingface.co/" + m.packed_repo + "/blob/" + m.packed_revision + "/" +
                                    (m.packed_path.empty() ? "" : m.packed_path + "/");
+    if (is_ltx_video(m))
+        return "Lightricks LTXV Open Weights License 0.X (" + packed_url + "LICENSE). "
+               "Use and redistribution are subject to paragraph 4 and Attachment A. Commercial use by entities "
+               "with annual revenue of at least US$10 million requires a separate agreement with Lightricks. "
+               "The T5 encoder and tokenizer use Apache 2.0 (" + packed_url + "LICENSE-T5).";
     if (is_qwen_image_turbo(m))
         return "Qwen RESEARCH LICENSE AGREEMENT (" + packed_url + "LICENSE). "
                "Research/evaluation only; commercial use requires a separate license from "
@@ -218,11 +233,10 @@ void download_model(const ModelEntry& m, HfClient& hf, const Options& opt) {
     }
     if (meta.value("format", "") != kPackedFormat)
         throw std::runtime_error(where + kPackedIndex + " is not a " + kPackedFormat + " index");
-    if (const char* model = notices_model(m)) {
-        for (const char* name : {"LICENSE", "Notice"}) {
-            if (!index.at("weight_map").contains(name))
-                throw std::runtime_error(std::string(model) + " packed index must include " + name + " inside the shards");
-        }
+    const auto notices = required_notices(m);
+    for (const char* name : notices.files) {
+        if (!index.at("weight_map").contains(name))
+            throw std::runtime_error(std::string(notices.model) + " packed index must include " + name + " inside the shards");
     }
 
     if (fs::exists(out) && !opt.force) {
