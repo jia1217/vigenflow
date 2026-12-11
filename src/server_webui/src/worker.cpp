@@ -1,6 +1,7 @@
 #include "worker.hpp"
 
 #include "file_utils.hpp"
+#include "lora_list.hpp"
 #include "server_config.hpp"
 
 // Boost 1.86+ moved the classic process API under boost/process/v1/.
@@ -176,7 +177,30 @@ struct KeptWorker {
     std::thread log_reader;
     std::mutex log_mutex;
     std::string recent_log;  // stderr since the current request was sent
+    std::string pending_line;  // stderr after the last line end, not printed yet
+    std::chrono::steady_clock::time_point last_log_time;
     std::uint64_t next_id = 0;
+
+    // The reply comes on stdout, so the end of this image's stderr (its last timing line) may still be
+    // in the pipe. Wait until the log has printed a whole line and stayed quiet briefly (at most 1 s),
+    // so the server's own lines come after it instead of in the middle.
+    void drain_log() {
+        const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(1);
+        while (std::chrono::steady_clock::now() < deadline) {
+            {
+                std::lock_guard lock(log_mutex);
+                if (pending_line.empty() &&
+                    std::chrono::steady_clock::now() - last_log_time > std::chrono::milliseconds(50))
+                    return;
+            }
+            std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        }
+        std::lock_guard lock(log_mutex);
+        if (!pending_line.empty()) {
+            std::cout << pending_line << "\n" << std::flush;
+            pending_line.clear();
+        }
+    }
 };
 std::unique_ptr<KeptWorker> kept_worker;  // used only under run_worker's lock
 
@@ -184,7 +208,7 @@ std::unique_ptr<KeptWorker> kept_worker;  // used only under run_worker's lock
 void stop_kept_worker() {
     if (!kept_worker) return;
     auto& worker = *kept_worker;
-    std::cout << "[INFO] Stopping the kept " << worker.model_id << " worker (releases its denoising weights)\n";
+    if (config::kVerboseConsole) std::cout << "[INFO] Stopping the kept " << worker.model_id << " worker (releases its denoising weights)\n";
     worker.requests.pipe().close();
     const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(60);
     while (worker.child.running() && std::chrono::steady_clock::now() < deadline) {
@@ -202,7 +226,7 @@ KeptWorker& kept_worker_for(const config::ModelConfig& model, const std::vector<
     for (const auto& arg : args) key += '\n' + arg;
     if (kept_worker && (kept_worker->key != key || !kept_worker->child.running())) stop_kept_worker();
     if (kept_worker) {
-        std::cout << "[INFO] Using the kept " << model.id << " worker (denoising weights already loaded)\n";
+        if (config::kVerboseConsole) std::cout << "[INFO] Using the kept " << model.id << " worker (denoising weights already loaded)\n";
         return *kept_worker;
     }
 #ifndef _WIN32
@@ -214,7 +238,18 @@ KeptWorker& kept_worker_for(const config::ModelConfig& model, const std::vector<
     worker->model_id = model.id;
     std::vector<std::string> start_args = args;
     start_args.insert(start_args.end(), {"--worker", "--keep_denoising"});
-    std::cout << "[INFO] Starting a kept " << model.id << " worker; it holds the denoising weights between images\n";
+    if (config::kVerboseConsole) std::cout << "[INFO] Starting a kept " << model.id << " worker; it holds the denoising weights between images\n";
+#ifdef _WIN32
+    // Quoted as for the one-image run: Boost.Process only doubles embedded quotes.
+    std::string command_line = quote_windows_arg(model.worker_exe);
+    for (const auto& arg : start_args) command_line += " " + quote_windows_arg(arg);
+    worker->child = bp::child(
+        bp::cmd(command_line),
+        bp::std_in < worker->requests,
+        bp::std_out > worker->replies,
+        bp::std_err > worker->log,
+        bp::start_dir = fs::path(model.worker_exe).parent_path().string());
+#else
     worker->child = bp::child(
         model.worker_exe,
         bp::args(start_args),
@@ -222,15 +257,24 @@ KeptWorker& kept_worker_for(const config::ModelConfig& model, const std::vector<
         bp::std_out > worker->replies,
         bp::std_err > worker->log,
         bp::start_dir = fs::path(model.worker_exe).parent_path().string());
+#endif
     KeptWorker* raw = worker.get();
     worker->log_reader = std::thread([raw] {
         char ch = '\0';
+        // Printed a whole line at a time ('\r' ends a progress-bar update), so a line is never split.
         while (raw->log.get(ch)) {
-            std::cout.put(ch);
-            if (ch == '\n' || ch == '\r') std::cout.flush();
             std::lock_guard lock(raw->log_mutex);
             raw->recent_log.push_back(ch);
+            raw->pending_line.push_back(ch);
+            raw->last_log_time = std::chrono::steady_clock::now();
+            if (ch == '\n' || ch == '\r') {
+                std::cout << raw->pending_line << std::flush;
+                raw->pending_line.clear();
+            }
         }
+        std::lock_guard lock(raw->log_mutex);
+        if (!raw->pending_line.empty()) std::cout << raw->pending_line << "\n" << std::flush;
+        raw->pending_line.clear();
     });
     kept_worker = std::move(worker);
     return *kept_worker;
@@ -257,9 +301,11 @@ GenerationTimingInfo run_in_kept_worker(const config::ModelConfig& model, const 
         nlohmann::json reply;
         if (!line.empty() && line.front() == '{') reply = nlohmann::json::parse(line, nullptr, false);
         if (!reply.is_object() || reply.value("id", nlohmann::json()) != request["id"]) {
-            std::cout << line << "\n";  // not this request's reply
+            std::lock_guard lock(worker.log_mutex);  // not this request's reply; whole line, between log lines
+            std::cout << line << "\n" << std::flush;
             continue;
         }
+        worker.drain_log();
         if (!reply.value("ok", false)) {
             throw std::runtime_error(reply.value("error", std::string("the worker could not make this image")));
         }
@@ -322,7 +368,7 @@ WorkerResult run_worker(const GenParams& params) {
             std::error_code ec;
             if (fs::is_directory(sibling, ec)) {
                 npu_files = sibling.lexically_normal().string();
-                std::cout << "[INFO] Using multi-reference NPU bundle: " << npu_files << "\n";
+                if (config::kVerboseConsole) std::cout << "[INFO] Using multi-reference NPU bundle: " << npu_files << "\n";
             }
         }
     }
@@ -382,17 +428,39 @@ WorkerResult run_worker(const GenParams& params) {
     }
     exec_args.insert(exec_args.end(), {"--output", fullpath});
 
-    std::cout << "[INFO] Model: " << model.id << "\n";
-    std::cout << "[INFO] Starting " << model.worker_exe << " (seed=" << params.seed
-              << ", steps=" << params.steps << ", size=" << params.width << "x" << params.height
-              << (model.video ? ", frames=" + std::to_string(params.num_frames) + " at " +
-                                    std::to_string(params.frame_rate) + " fps" : "")
-              << (model.edits_image ? ", references=" + std::to_string(reference_paths.size()) : "")
-              << (model.video && !reference_paths.empty() ? ", image to video" : "")
-              << (model.video && !params.input_last_image.empty() ? ", last frame" : "")
-              << (params.resize_references ? ", resize-references" : "")
-              << (params.loras ? ", loras=" + (loras.empty() ? std::string("none") : loras) : "") << ")\n";
-    std::cout << "[INFO] Output path: " << fullpath << "\n";
+    if (config::kVerboseConsole) {
+        std::cout << "[INFO] Model: " << model.id << "\n";
+        std::cout << "[INFO] Starting " << model.worker_exe << " (seed=" << params.seed
+                  << ", steps=" << params.steps << ", size=" << params.width << "x" << params.height
+                  << (model.video ? ", frames=" + std::to_string(params.num_frames) + " at " +
+                                        std::to_string(params.frame_rate) + " fps" : "")
+                  << (model.edits_image ? ", references=" + std::to_string(reference_paths.size()) : "")
+                  << (model.video && !reference_paths.empty() ? ", image to video" : "")
+                  << (model.video && !params.input_last_image.empty() ? ", last frame" : "")
+                  << (params.resize_references ? ", resize-references" : "")
+                  << (params.loras ? ", loras=" + (loras.empty() ? std::string("none") : loras) : "") << ")\n";
+        std::cout << "[INFO] Output path: " << fullpath << "\n";
+    } else {
+        // Beta 7 console: what this request generates; the worker's progress and timings follow.
+        // Without a list the worker applies the LoRAs its configuration enables by default.
+        std::string lora_names;
+        if (params.loras) {
+            for (const auto& name : *params.loras) lora_names += (lora_names.empty() ? "" : ", ") + name;
+        } else if (!model.upscales && !model.video) {
+            try {
+                if (const auto defaults = read_loras(model))
+                    for (const auto& lora : *defaults)
+                        if (lora.enabled) lora_names += (lora_names.empty() ? "" : ", ") + lora.name;
+            } catch (const std::exception&) { lora_names = "default"; }
+        }
+        std::cout << "[INFO] Model: " << model.id << " | Size: " << params.width << "x" << params.height;
+        if (model.video) {
+            std::cout << " | Frames: " << params.num_frames << " at " << params.frame_rate << " fps";
+        } else if (!model.upscales) {
+            std::cout << " | LoRAs: " << (lora_names.empty() ? "none" : lora_names);
+        }
+        std::cout << "\n" << std::flush;
+    }
 
     const auto start_time = std::chrono::steady_clock::now();
     GenerationTimingInfo timing;
@@ -496,8 +564,12 @@ WorkerResult run_worker(const GenParams& params) {
             cleanup_generated_image(fullpath, false);
             throw std::runtime_error("the worker did not write an MP4 video");
         }
-        std::cout << "[INFO] Video ready: " << fullpath << "\n";
-        std::cout << "[INFO] Waiting for next request\n";
+        if (config::kVerboseConsole) {
+            std::cout << "[INFO] Video ready: " << fullpath << "\n";
+            std::cout << "[INFO] Waiting for next request\n";
+        } else {
+            std::cout << std::flush;
+        }
         return {fullpath, timing};
     }
     if (model.writes_png) {
@@ -508,8 +580,12 @@ WorkerResult run_worker(const GenParams& params) {
             cleanup_generated_image(fullpath, false);
             throw;
         }
-        std::cout << "[INFO] Image ready: " << fullpath << "\n";
-        std::cout << "[INFO] Waiting for next request\n";
+        if (config::kVerboseConsole) {
+            std::cout << "[INFO] Image ready: " << fullpath << "\n";
+            std::cout << "[INFO] Waiting for next request\n";
+        } else {
+            std::cout << std::flush;
+        }
         return {fullpath, timing};
     }
 
@@ -532,8 +608,12 @@ WorkerResult run_worker(const GenParams& params) {
         throw;
     }
     cleanup_generated_image(fullpath, false);
-    std::cout << "[INFO] Image ready: " << png_path << "\n";
-    std::cout << "[INFO] Waiting for next request\n";
+    if (config::kVerboseConsole) {
+        std::cout << "[INFO] Image ready: " << png_path << "\n";
+        std::cout << "[INFO] Waiting for next request\n";
+    } else {
+        std::cout << std::flush;
+    }
 
     return {png_path, timing};
 }

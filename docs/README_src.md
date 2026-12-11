@@ -222,9 +222,9 @@ the Beta 7 package. Copy it with the launcher.
 The LTX-Video launcher `src/exe_models_win/ltx_video_2B/run.exe` writes its
 MP4 with FFmpeg, which is not in the repository: it looks for `ffmpeg.exe`
 beside `run.exe`, then on `PATH`, and stops with an install hint
-(`winget install Gyan.FFmpeg`) when there is none. Any FFmpeg build with the
-`libx264` encoder works. The Windows release package puts a minimal FFmpeg
-build, with its source, next to the LTX-Video worker.
+(`winget install Gyan.FFmpeg`) when there is none. Text-to-video uses the `libx264` encoder. Image-to-video (`--image`) also uses H.264
+decoding and raw video I/O to prepare the first frame. The beta9 Windows package supplies
+a compatible FFmpeg build and its source next to the worker.
 
 `check_windows.ps1` checks the result without the NPU: each launcher imports
 only `KERNEL32` and its host DLL, each host DLL exports its entry point, and

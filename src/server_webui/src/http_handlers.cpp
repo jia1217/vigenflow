@@ -645,7 +645,7 @@ http::message_generator handle_chat_completion(
 http::message_generator handle_request(http::request<http::string_body>&& req) {
     const bool keep_alive = req.keep_alive();
     const std::string target = std::string(req.target());
-    std::cout << "[REQ] " << req.method_string() << " " << target << "\n";
+    if (config::kVerboseConsole) std::cout << "[REQ] " << req.method_string() << " " << target << "\n";
 
     try {
         const bool is_get = req.method() == http::verb::get;

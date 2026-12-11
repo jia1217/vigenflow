@@ -67,6 +67,8 @@ foreach ($model in $Models) {
         $help = & $exe --help 2>&1 | Out-String
         if ($LASTEXITCODE -ne 0 -or $help -notmatch '--weights_path') {
             $failures.Add("$model run.exe --help exited with $LASTEXITCODE`n$help")
+        } elseif ($model -eq 'ltx_video_2B' -and $help -notmatch '--image\b') {
+            $failures.Add("The LTX-Video Windows host is missing the --image first-frame option.")
         }
     }
     Write-Host "checked $model"

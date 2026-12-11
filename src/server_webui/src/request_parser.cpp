@@ -358,7 +358,7 @@ GenerationRequest parse_fields(const json& j, bool edit, bool video = false) {
             ignored += (ignored.empty() ? "" : ", ") + item.key();
         }
     }
-    if (!ignored.empty()) {
+    if (!ignored.empty() && config::kVerboseConsole) {
         std::cout << "[INFO] Ignoring request fields not supported by run.exe: "
                   << ignored << "\n";
     }
@@ -467,9 +467,9 @@ void attach_images(GenerationRequest& request, std::vector<std::string> images) 
             throw BadRequest(std::string(request.params.model->id) + " accepts 1 to " +
                              std::to_string(limit) + " reference images");
         }
-        std::cout << "[INFO] Received " << images.size() << " input images; editing the first\n";
+        if (config::kVerboseConsole) std::cout << "[INFO] Received " << images.size() << " input images; editing the first\n";
         images.resize(1);
-    } else if (images.size() > 1) {
+    } else if (images.size() > 1 && config::kVerboseConsole) {
         std::cout << "[INFO] Received " << images.size() << " reference images, in this order\n";
     }
     request.image = images.front();
@@ -620,7 +620,7 @@ GenerationRequest parse_edit_request(const std::string& content_type, const std:
                 throw BadRequest(std::string(request.params.model->id) + " accepts 1 to " +
                                  std::to_string(limit) + " reference images");
             }
-            if (!request.params.model->native_references && image_value.size() > 1) {
+            if (!request.params.model->native_references && image_value.size() > 1 && config::kVerboseConsole) {
                 std::cout << "[INFO] Received " << image_value.size() << " input images; editing the first\n";
             }
             const std::size_t keep = request.params.model->native_references ? image_value.size() : 1;

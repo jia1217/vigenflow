@@ -23,7 +23,11 @@ void set_runtime_env(const char* name, const char* value) {
 
 void configure_worker_runtime_env() {
     set_runtime_env("OMP_WAIT_POLICY", "PASSIVE");
+#ifndef _WIN32
+    // Not on Windows: pinning the workers' OpenMP threads made every model slower on the Ryzen AI 9
+    // HX 370 (Beta 7: Klein 1024 9.4 -> 10.9 s, Qwen 36.4 -> 44.0 s; LTX-Video denoising 53.7 -> 62 s).
     set_runtime_env("KMP_AFFINITY", "granularity=fine,compact,1,0");
+#endif
 }
 
 }  // namespace

@@ -121,8 +121,8 @@ namespace {
 fs::path server_root;
 
 // Whether the file holds this text (an option name in a worker executable).
-bool file_contains(const std::string& path, const std::string& text) {
-    std::ifstream in(fs::path(path), std::ios::binary);
+bool file_contains(const fs::path& path, const std::string& text) {
+    std::ifstream in(path, std::ios::binary);
     if (!in) return false;
     const std::string bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
     return bytes.find(text) != std::string::npos;
@@ -192,8 +192,21 @@ void make_paths_absolute() {
                                 id == "seedvr2-3B") &&
                                file_contains(model.worker_exe, "keep_denoising");
         // LTX-Video workers from Beta 9 on take --image (image to video); Beta 8's would reject it.
-        model.image_to_video = model.video && (file_contains(model.worker_exe, "Image-to-video") ||
-                                               file_contains(model.worker_exe, "image to video: the first frame"));
+        if (model.video) {
+            fs::path host = model.worker_exe;
+#ifdef _WIN32
+            // The repo launcher loads the implementation from ../../lib (windows_launcher.cpp).
+            // A standalone release worker carries its own options, even if a DLL is also installed.
+            constexpr char ltx_dll[] = "host_ltx_video_2B.dll";
+            if (id == "ltx-video-2B" && file_contains(host, ltx_dll)) {
+                const fs::path dir = host.parent_path();
+                host = dir.parent_path().parent_path() / "lib" / ltx_dll;
+                if (!fs::is_regular_file(host)) host = dir / ltx_dll;
+            }
+#endif
+            model.image_to_video = file_contains(host, "Image-to-video") ||
+                                   file_contains(host, "image to video: the first frame");
+        }
     }
     output_dir = fs::absolute(output_dir).lexically_normal().string();
 }

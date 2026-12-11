@@ -188,11 +188,13 @@ WorkerInputImage::WorkerInputImage(const std::string& encoded, int out_width, in
         fs::remove(path_, ec);
         throw;
     }
-    std::cout << "[INFO] Received input image: " << width << "x" << height;
-    if (width != out_width || height != out_height) {
-        std::cout << " (center-cropped and resized to " << out_width << "x" << out_height << ")";
+    if (config::kVerboseConsole) {
+        std::cout << "[INFO] Received input image: " << width << "x" << height;
+        if (width != out_width || height != out_height) {
+            std::cout << " (center-cropped and resized to " << out_width << "x" << out_height << ")";
+        }
+        std::cout << "\n";
     }
-    std::cout << "\n";
 }
 
 WorkerInputImage::WorkerInputImage(const std::string& encoded, OriginalReference) {
@@ -237,8 +239,10 @@ WorkerInputImage::WorkerInputImage(const std::string& encoded, OriginalReference
         fs::remove(path_, ec);
         throw;
     }
-    std::cout << "[INFO] Reference image: " << width << "x" << height
-              << (png || jpeg ? " (original file)\n" : " (saved as PNG at the original size)\n");
+    if (config::kVerboseConsole) {
+        std::cout << "[INFO] Reference image: " << width << "x" << height
+                  << (png || jpeg ? " (original file)\n" : " (saved as PNG at the original size)\n");
+    }
 }
 
 WorkerInputImage::WorkerInputImage(WorkerInputImage&& other) noexcept

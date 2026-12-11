@@ -52,22 +52,8 @@ void do_session(tcp::socket socket) {
     socket.shutdown(tcp::socket::shutdown_send, ec);
 }
 
-}  // namespace
-
-void run_server() {
-    net::io_context ioc{1};
-    tcp::acceptor acceptor{ioc};
-    acceptor.open(tcp::v4());
-    acceptor.set_option(tcp::acceptor::reuse_address(true));
-    beast::error_code bind_error;
-    acceptor.bind({net::ip::make_address("0.0.0.0"), config::port}, bind_error);
-    if (bind_error == net::error::address_in_use) {
-        throw std::runtime_error("port " + std::to_string(config::port) +
-            " is already in use; choose another with --port PORT, or VGF_PORT=PORT ./start.sh");
-    }
-    if (bind_error) throw beast::system_error(bind_error, "bind");
-    acceptor.listen();
-
+// Address, default model, every available model's paths, steps, sizes and LoRAs, and the output folder.
+void print_startup() {
     std::cout << "Default Model: " << config::default_model_id << "\n";
     for (const auto& model : config::models) {
         if (!model.available) continue;
@@ -105,6 +91,30 @@ void run_server() {
 
     if (!config::keep_images) {
         std::cout << "Image URLs: last " << config::kMemoryImageLimit << " images in memory; cleared on restart\n";
+    }
+}
+
+}  // namespace
+
+void run_server() {
+    net::io_context ioc{1};
+    tcp::acceptor acceptor{ioc};
+    acceptor.open(tcp::v4());
+    acceptor.set_option(tcp::acceptor::reuse_address(true));
+    beast::error_code bind_error;
+    acceptor.bind({net::ip::make_address("0.0.0.0"), config::port}, bind_error);
+    if (bind_error == net::error::address_in_use) {
+        throw std::runtime_error("port " + std::to_string(config::port) +
+            " is already in use; choose another with --port PORT, or VGF_PORT=PORT ./start.sh");
+    }
+    if (bind_error) throw beast::system_error(bind_error, "bind");
+    acceptor.listen();
+
+    if (config::kVerboseConsole) {
+        print_startup();
+    } else {
+        // The console shows only this address, timings and errors.
+        std::cout << "Browser UI: http://127.0.0.1:" << config::port << "/\n" << std::flush;
     }
 
     for (;;) {
