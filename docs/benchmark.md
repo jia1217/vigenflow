@@ -4,7 +4,7 @@ One timed run per model and task with the Beta 9 package, on December 11, 2026. 
 
 ## Settings
 
-- AMD Ryzen AI 9 HX 370, Ubuntu, CPU + NPU inference, BFP16 weights, `OMP_NUM_THREADS=12`.
+- AMD Ryzen AI 9 HX 370, Ubuntu, CPU + NPU inference, BFP16 weights.
 - One worker launch per row, run one at a time with no other NPU jobs.
 - Images: 1024 × 1024. Text-to-image rows use the prompt “A red fox standing in a snowy forest clearing at golden hour.”
 - Editing rows use the 1024 × 1024 [reference image](../assets/gallery/flux2_1.jpg) and the prompt “Change the lighting to warm golden hour. Preserve the subject and composition.” SeedVR2 upscales the same image resized to 256 × 256 with Lanczos.
