@@ -1,6 +1,7 @@
 #include "server_config.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
@@ -17,7 +18,7 @@ constexpr const char* kDevWorker = "run.exe";
 #endif
 constexpr const char* kPackagedWorker = "run.exe";
 
-std::array<ModelConfig, 12> models = {{
+std::array<ModelConfig, 13> models = {{
     {"z-image-turbo", "z_image_turbo", "z_image_turbo", "z_image_turbo", {4, 8}, 42},
     {"flux1-schnell", "flux1_schnell", "flux1_schnell", "flux1_schnell", {4}, 0},
     {"flux2-klein-4B", "flux2_klein_4B", "flux2_klein_4B", "flux2_klein_4B/base", {4}, 42},
@@ -50,7 +51,55 @@ std::array<ModelConfig, 12> models = {{
     // LTX-Video 2B 0.9.8 distilled: text to video, multi-scale (7 + 3 fixed steps), MP4 output.
     {"ltx-video-2B", "ltx_video_2B", "ltx_video_2B", "ltx_video_2B", {10}, 42, false, 10, false, 10, config::kMinVideoSide,
      {}, {}, {}, true, 1, false, 0, false, "", false, false, true},
+    // MiniMax-H3 (LightX2V 4-step adapter): text (and optional first frame) to video with audio, MP4 output.
+    {"minimax-h3", "minimax_h3", "minimax_h3", "minimax_h3", {4}, 42, false, 4, false, 4, config::kMinVideoSide,
+     {}, {}, {}, true, 1, false, 0, false, "", false, false, true},
 }};
+
+const VideoSpec& video_spec(const ModelConfig& model) {
+    return std::string(model.id) == "minimax-h3" ? kMinimaxH3VideoSpec : kLtxVideoSpec;
+}
+std::pair<int, int> video_canvas(const VideoSpec& v, int width, int height) {
+    const auto snap = [&](double side) {
+        const int first = (v.min_side + v.multiple - 1) / v.multiple * v.multiple, last = v.max_side / v.multiple * v.multiple;
+        return std::clamp(static_cast<int>(std::nearbyint(side / v.multiple)) * v.multiple, first, last);
+    };
+    if (!v.canvas_short_edge) {
+        // The image's shape at about the default size's area (the browser client's rule).
+        const double scale = std::min(std::sqrt(double(v.width) * v.height / (double(width) * height)),
+                                      double(v.max_side / v.multiple * v.multiple) / std::max(width, height));
+        return {snap(width * scale), snap(height * scale)};
+    }
+    // MiniMax-H3's resolve_canvas_size: short edge first, then the area cap (then max_side); Python's round() is
+    // round-half-to-even, as std::nearbyint in the default rounding mode.
+    const double ratio = double(width) / height;
+    double w = ratio >= 1.0 ? v.canvas_short_edge * ratio : v.canvas_short_edge;
+    double h = ratio >= 1.0 ? v.canvas_short_edge : v.canvas_short_edge / ratio;
+    if (w * h > double(v.canvas_max_pixels)) {
+        const double scale = std::sqrt(double(v.canvas_max_pixels) / (w * h));
+        w *= scale;
+        h *= scale;
+    }
+    // This port's largest side: scale the canvas down to fit, keeping its shape.
+    if (std::max(w, h) > v.max_side) {
+        const double scale = v.max_side / std::max(w, h);
+        w *= scale;
+        h *= scale;
+    }
+    return {snap(w), snap(h)};
+}
+
+int max_frames_for_size(const VideoSpec& v, int width, int height) {
+    if (!v.max_video_tokens) return v.max_frames;
+    const long long per_latent = static_cast<long long>(width / v.token_side) * (height / v.token_side);
+    int frames = v.max_frames;
+    while (frames >= v.min_frames &&
+           per_latent * ((frames - v.frame_offset) / v.frame_step * v.latents_per_step + v.latent_offset) > v.max_video_tokens) {
+        frames -= v.frame_step;
+    }
+    return frames;
+}
+
 std::string default_model_id = "z-image-turbo";
 std::string output_dir = "./images";
 unsigned short port = 11283;
@@ -142,6 +191,9 @@ void make_paths_absolute() {
                                 id == "moss-image-sft" || id == "flux3-image-klein" ||
                                 id == "seedvr2-3B") &&
                                file_contains(model.worker_exe, "keep_denoising");
+        // LTX-Video workers from Beta 9 on take --image (image to video); Beta 8's would reject it.
+        model.image_to_video = model.video && (file_contains(model.worker_exe, "Image-to-video") ||
+                                               file_contains(model.worker_exe, "image to video: the first frame"));
     }
     output_dir = fs::absolute(output_dir).lexically_normal().string();
 }
