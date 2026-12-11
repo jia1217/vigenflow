@@ -16,11 +16,22 @@ Click the preview to open the MP4.
 
 ### Image to video
 
-Beta 9 web UI screenshot. Add an image under **First frame (optional)**. The video starts from that image. The image is center-cropped to the output's aspect ratio.
+Add an image under **First frame (optional)**. The video starts from that image. The image is center-cropped to the output's aspect ratio. Click the preview to open the MP4.
 
 <table>
   <tr>
-    <td width="100%" valign="top"><a href="../../assets/examples/beta9/ltx-video-image-to-video.png"><img src="../../assets/examples/beta9/ltx-video-image-to-video.png" width="100%" alt="VigenFlow Studio with LTX-Video 2B and a 1024 × 1024 first frame of a ladybug on a dewy leaf. The video preview shows the ladybug on the leaf at 1216 × 704"></a><br><sub><b>First frame → video</b><br>1024 × 1024 first frame → 1216 × 704, 121 frames (4.03 s at 30 fps) · seed 42 · 75.5 s</sub></td>
+    <td width="36%" valign="top"><a href="../../assets/examples/beta9/ltx-video-ladybug-input.jpg"><img src="../../assets/examples/beta9/ltx-video-ladybug-input.jpg" width="100%" alt="First frame: a red and black ladybug on a dewy green blade of grass, close up"></a><br><sub><b>First frame</b><br>1024 × 1024</sub></td>
+    <td width="64%" valign="top"><a href="../../assets/examples/beta9/ltx-video-ladybug.mp4"><img src="../../assets/examples/beta9/ltx-video-ladybug.webp" width="100%" alt="LTX-Video 2B video made on the NPU from the first frame: the ladybug walks along the dewy blade of grass in soft morning light"></a><br><sub><b>Image to video</b><br>1216 × 704, 121 frames (4.03 s at 30 fps) · seed 42 · 75.5 s on the NPU</sub></td>
+  </tr>
+</table>
+
+- Prompt: “Macro footage of a small red and black ladybug slowly walking along a dewy green blade of grass, water droplets sparkling in soft morning light, shallow depth of field, gentle breeze”
+
+The same run in the Beta 9 web UI:
+
+<table>
+  <tr>
+    <td width="100%" valign="top"><a href="../../assets/examples/beta9/ltx-video-image-to-video.png"><img src="../../assets/examples/beta9/ltx-video-image-to-video.png" width="100%" alt="VigenFlow Studio with LTX-Video 2B and the 1024 × 1024 ladybug first frame. The video preview shows the ladybug on the leaf at 1216 × 704"></a><br><sub><b>Beta 9 web UI</b><br>First frame, custom 1216 × 704 output, seed 42 · E2E runtime 75.52 s</sub></td>
   </tr>
 </table>
 
