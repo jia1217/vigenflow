@@ -42,8 +42,8 @@ Before/after views in the Beta 4 built-in web UI. The prompt is under each scree
 
 One run on the Beta 9 package. Settings and timing definitions are in the [benchmark summary](../benchmark.md).
 
-| Task | Output | Input | Steps | Seed | LoRA | Text encoder (s) | Vision encoder (s) | VAE encoder (s) | Denoising (s) | VAE decoder (s) | **Inference (s)** | Worker wall (s) |
-| --- | --- | --- | ---: | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Image editing | 1024 × 1024 | 1024 × 1024 | 8 | 42 | – | 1.62 | 1.46 | 1.88 | 36.16 | 2.59 | **43.68** | 57.07 |
+| Task | Output | Input | **Inference (s)** | Steps | Seed | LoRA | Text encoder (s) | Vision encoder (s) | VAE encoder (s) | Denoising (s) | VAE decoder (s) | Worker wall (s) |
+| --- | --- | --- | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Image editing | 1024 × 1024 | 1024 × 1024 | **43.68** | 8 | 42 | – | 1.62 | 1.46 | 1.88 | 36.16 | 2.59 | 57.07 |
 
 - Image editing prompt: “Change the lighting to warm golden hour. Preserve the subject and composition.”

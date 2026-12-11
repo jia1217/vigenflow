@@ -43,8 +43,8 @@ Saved Beta 4 outputs at non-square sizes. Their prompts, seeds and LoRA settings
 
 One run on the Beta 9 package. Settings and timing definitions are in the [benchmark summary](../benchmark.md).
 
-| Task | Output | Input | Steps | Seed | LoRA | Text encoder (s) | Vision encoder (s) | VAE encoder (s) | Denoising (s) | VAE decoder (s) | **Inference (s)** | Worker wall (s) |
-| --- | --- | --- | ---: | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Text to image | 1024 × 1024 | – | 4 | 0 | – | 0.86 | – | – | 16.68 | 1.08 | **18.62** | 32.57 |
+| Task | Output | Input | **Inference (s)** | Steps | Seed | LoRA | Text encoder (s) | Vision encoder (s) | VAE encoder (s) | Denoising (s) | VAE decoder (s) | Worker wall (s) |
+| --- | --- | --- | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Text to image | 1024 × 1024 | – | **18.62** | 4 | 0 | – | 0.86 | – | – | 16.68 | 1.08 | 32.57 |
 
 - Text to image prompt: “A red fox standing in a snowy forest clearing at golden hour.”

@@ -31,8 +31,8 @@ Images from the Beta 4 built-in web UI.
 
 One run on the Beta 9 package. Settings and timing definitions are in the [benchmark summary](../benchmark.md).
 
-| Task | Output | Input | Steps | Seed | LoRA | Text encoder (s) | Vision encoder (s) | VAE encoder (s) | Denoising (s) | VAE decoder (s) | **Inference (s)** | Worker wall (s) |
-| --- | --- | --- | ---: | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Text to image | 1024 × 1024 | – | 8 | 42 | – | 0.31 | – | – | 29.04 | 2.54 | **31.87** | 41.45 |
+| Task | Output | Input | **Inference (s)** | Steps | Seed | LoRA | Text encoder (s) | Vision encoder (s) | VAE encoder (s) | Denoising (s) | VAE decoder (s) | Worker wall (s) |
+| --- | --- | --- | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Text to image | 1024 × 1024 | – | **31.87** | 8 | 42 | – | 0.31 | – | – | 29.04 | 2.54 | 41.45 |
 
 - Text to image prompt: “A red fox standing in a snowy forest clearing at golden hour.”
