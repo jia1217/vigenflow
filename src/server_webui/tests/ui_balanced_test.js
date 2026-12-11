@@ -63,6 +63,18 @@ const delay = ms => new Promise(r => setTimeout(r, ms));
     console.log('PASS: LTX video controls, MP4 preview and download');
     await run(`(() => {
       const $ = id => document.getElementById(id);
+      $('model').value = 'minimax-h3'; $('model').dispatchEvent(new Event('change'));
+      if ($('video-audio').hidden) throw new Error('Sound and Music hidden for MiniMax-H3');
+      if ($('frame-rate').value !== '24' || !$('frame-rate').disabled) throw new Error('MiniMax-H3 frame rate');
+      if (!$('video-length-help').textContent.includes('124 frames')) throw new Error($('video-length-help').textContent);
+      if ($('input-field').hidden || $('ref-heading').textContent !== 'First frame (optional)') throw new Error('first frame control');
+      $('model').value = 'ltx-video-2B'; $('model').dispatchEvent(new Event('change'));
+      if (!$('video-audio').hidden) throw new Error('LTX should not show Sound and Music');
+      if ($('input-field').hidden) throw new Error('LTX first frame hidden');
+    })()`);
+    console.log('PASS: MiniMax-H3 sound, length and first frame; LTX first frame');
+    await run(`(() => {
+      const $ = id => document.getElementById(id);
       $('model').value = 'flux1-schnell'; $('model').dispatchEvent(new Event('change'));
       $('size').value = 'custom'; $('size').dispatchEvent(new Event('change'));
       $('width').value = $('height').value = '512';

@@ -74,6 +74,12 @@ print('E2E runtime: 0.02 s')
     else:
         sample.write_bytes(bytes.fromhex('0000001866747970') + b'isom')
     install_worker('ltx_video_2B', '''
+# Image-to-video
+assert '--steps' not in args
+pathlib.Path(args[args.index('--output')+1]).write_bytes((root / 'sample.mp4').read_bytes())
+''')
+    install_worker('minimax_h3', '''
+# image to video: the first frame
 assert '--steps' not in args
 pathlib.Path(args[args.index('--output')+1]).write_bytes((root / 'sample.mp4').read_bytes())
 ''')
@@ -98,6 +104,7 @@ pathlib.Path(args[args.index('--output')+1]).write_bytes((root / 'sample.mp4').r
     help_text = subprocess.run([str(exe), '--help'], capture_output=True, text=True, timeout=10)
     help_text = (help_text.stdout + help_text.stderr).lower()
     assert '--flux1-mode' not in help_text and 'memory' not in help_text and 'performance' not in help_text
+    assert 'ltx-video-2b' in help_text and 'minimax-h3' in help_text
 
     log_path = root / 'server.log'
     with log_path.open('w') as log:
@@ -150,7 +157,7 @@ pathlib.Path(args[args.index('--output')+1]).write_bytes((root / 'sample.mp4').r
                     time.sleep(0.05)
             else:
                 raise AssertionError('Server did not start')
-            assert len(models) == len(folders) + 2
+            assert len(models) == len(folders) + 3
             moss = next(m for m in models if m['id'] == 'moss-image-sft')
             assert moss['default_steps'] == 50 and moss['size_limits']['min'] == 256, moss
             assert [l.get('steps') for l in moss['loras']] == [4, 8, None], moss['loras']
@@ -160,6 +167,7 @@ pathlib.Path(args[args.index('--output')+1]).write_bytes((root / 'sample.mp4').r
 
             page = urlopen(base + '/', timeout=5).read().decode()
             assert 'mode-field' not in page and 'Memory mode' not in page and 'params.mode' not in page
+            assert 'video-sound' in page and 'startsFromImage' in page
 
             generate(); first = last_launch_is_one_shot()
             generate(seed=2); assert last_launch_is_one_shot()['pid'] != first['pid']
@@ -200,7 +208,9 @@ pathlib.Path(args[args.index('--output')+1]).write_bytes((root / 'sample.mp4').r
             last_launch_is_one_shot('flux3_image_klein')
             generate(keep_denoising=True, expected=400)
 
-            video = next(m for m in models if m.get('video'))
+            video = next(m for m in models if m['id'] == 'ltx-video-2B')
+            assert video['image_to_video'] and video['video_limits']['frame_step'] == 8
+            assert video['video_limits']['time_hint'] == 'about a minute' and not video['video_limits']['audio_prompt']
             assert video['size_limits'] == {'min': 256, 'max': 1280, 'multiple': 32}
             payload = {'model': video['id'], 'prompt': 'Snow falling', 'seconds': 2,
                        'frame_rate': 24, 'size': '768x512', 'response_format': 'url'}
@@ -221,6 +231,52 @@ pathlib.Path(args[args.index('--output')+1]).write_bytes((root / 'sample.mp4').r
             assert post_video(num_frames=10)[0] == 400
             assert post_video(model='flux1-schnell')[0] == 400
             generate(model=video['id'], expected=400)
+            frame = io.BytesIO()
+            Image.new('RGB', (320, 180), (1, 2, 3)).save(frame, format='PNG')
+            data_url = 'data:image/png;base64,' + base64.b64encode(frame.getvalue()).decode()
+            status, _, body = post_video(image=data_url)
+            assert status == 200, body
+            image_arg = last_launch_is_one_shot('ltx_video_2B')['args']
+            assert image_arg[image_arg.index('--image') + 1].endswith('.png')
+
+            h3 = next(m for m in models if m['id'] == 'minimax-h3')
+            assert h3['image_to_video'] and h3['video_limits']['audio_prompt'] and h3['video_limits']['round_up_frames']
+            assert h3['video_limits']['frame_step'] == 17 and h3['video_limits']['frame_rates'] == [24]
+            assert h3['video_limits']['time_hint'] == 'about 7 minutes'
+            assert h3['size_limits'] == {'min': 256, 'max': 1024, 'multiple': 32}
+            assert h3['supported_sizes'][0] == '1024x576'
+            h3_body = {'model': 'minimax-h3', 'prompt': 'A fox', 'seconds': 5, 'frame_rate': 24,
+                       'size': '1024x576', 'response_format': 'url'}
+            def post_h3(**extra):
+                return post('/v1/videos/generations', json.dumps({**h3_body, **extra}).encode())
+            status, _, body = post_h3()
+            assert status == 200, body
+            assert json.loads(body)['metadata']['11_Frames'] == 124
+            h3_args = last_launch_is_one_shot('minimax_h3')['args']
+            assert h3_args[h3_args.index('--num_frames') + 1] == '124'
+            assert h3_args[h3_args.index('--frame_rate') + 1] == '24'
+            assert post_h3(frame_rate=30)[0] == 400
+            assert post_h3(size='1280x768')[0] == 400
+            long_clip = {**h3_body}
+            del long_clip['seconds']
+            assert post('/v1/videos/generations', json.dumps({**long_clip, 'num_frames': 345, 'size': '1024x1024'}).encode())[0] == 400
+            assert post('/v1/videos/generations', json.dumps({**long_clip, 'num_frames': 345, 'size': '1024x576'}).encode())[0] == 200
+            status, _, body = post_h3(image=data_url, size='auto')
+            assert status == 200, body
+            canvas = last_launch_is_one_shot('minimax_h3')['args']
+            assert '--image' in canvas
+            # 320x180 -> short edge 768, area cap 768x1344, then the largest side 1024.
+            ratio = 320 / 180
+            width, height = 768 * ratio, 768.0
+            cap = 768 * 1344
+            scale = (cap / (width * height)) ** 0.5
+            width, height = width * scale, height * scale
+            scale = 1024 / max(width, height)
+            width, height = width * scale, height * scale
+            def snap(side):
+                return min(1024, max(256, round(side / 32) * 32))
+            assert int(canvas[canvas.index('--width') + 1]) == snap(width)
+            assert int(canvas[canvas.index('--height') + 1]) == snap(height)
 
             # MOSS: a selected distilled LoRA sets the steps unless the request gives them.
             def moss_steps(**extra):

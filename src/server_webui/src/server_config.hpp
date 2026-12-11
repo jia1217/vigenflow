@@ -3,6 +3,7 @@
 #include <array>
 #include <cstddef>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace server::config {
@@ -35,6 +36,62 @@ inline constexpr int kDefaultFrameRate = 30;
 inline constexpr double kDefaultVideoSeconds = 4.0;
 inline constexpr std::array<const char*, 6> kVideoSizePresets = {
     "1216x704", "704x1216", "1024x576", "576x1024", "768x512", "512x768"};
+
+// Per video model: size limits, frame rule (frame_step * k + frame_offset frames), frame rates.
+// The limits are the sizes tested on this NPU host (memory and time grow fast past them).
+struct VideoSpec {
+    int width, height;                  // default size
+    int min_side, max_side, multiple;   // each side
+    int min_frames, max_frames;
+    int frame_step, frame_offset;       // valid frame counts: frame_step * k + frame_offset
+    int default_frame_rate;
+    std::array<int, 3> frame_rates;     // offered by the browser client; 0 = unused slot
+    bool fixed_frame_rate;              // only default_frame_rate is accepted
+    double default_seconds;
+    std::array<const char*, 6> size_presets;
+    const char* time_hint;              // browser client: how long a default video takes
+    // Image to video without a size: 0 keeps the default size's area in the image's shape (LTX);
+    // otherwise the model's own canvas rule (MiniMax-H3): short edge canvas_short_edge, area capped at
+    // canvas_max_pixels, both sides rounded to the nearest multiple.
+    int canvas_short_edge = 0;
+    long long canvas_max_pixels = 0;
+    double max_aspect = 0.0;            // nonzero: width/height must lie in [1/max_aspect, max_aspect]
+    const char* image_fit = "It is center-cropped to the video size.";  // how the worker fits the first frame
+    // true (MiniMax-H3, as its pipeline): any frame count or length is rounded up to the next valid count, which
+    // must then lie in min_frames..max_frames. false (LTX): num_frames must be valid, seconds round to nearest.
+    bool round_up_frames = false;
+    // Nonzero: the worker's largest runtime buffer limits the video tokens, (width / token_side) x
+    // (height / token_side) x latent frames, where latent frames = (frames - frame_offset) / frame_step *
+    // latents_per_step + latent_offset. Longer videos need a smaller size.
+    long long max_video_tokens = 0;
+    int token_side = 32, latents_per_step = 0, latent_offset = 0;
+    // Nonzero: the most frames when the request has a first frame (image to video).
+    int max_frames_with_image = 0;
+    // true (MiniMax-H3): the browser client offers Sound and Music boxes and builds the model's three-field prompt
+    // (integrated_multimodal_description / overall_soundscape / non_diegetic_music). The server sends prompts as given.
+    bool audio_prompt = false;
+};
+// Longest valid frame count for this size: max_frames, or less where max_video_tokens applies.
+int max_frames_for_size(const VideoSpec& v, int width, int height);
+// LTX-Video 2B: the constants above.
+inline const VideoSpec kLtxVideoSpec = {kVideoWidth, kVideoHeight, kMinVideoSide, kMaxVideoSide, kVideoSideMultiple,
+                                        9, kMaxVideoFrames, 8, 1, kDefaultFrameRate, {24, 25, 30}, false,
+                                        kDefaultVideoSeconds,
+                                        {"1216x704", "704x1216", "1024x576", "576x1024", "768x512", "512x768"},
+                                        "about a minute"};
+// MiniMax-H3 (video + audio), as the released pipeline: 24 fps only, 17k + 5 frames from 124 (5 s, rounded up
+// to 17k + 5) to 345 (15 s), sides in multiples of 32, aspect 1:4 to 4:1, canvas short edge 768 with the area
+// capped at 768 x 1344, except that every side is at most 1024 here: a larger canvas is scaled down to fit
+// (16:9 default 1024 x 576). A first frame sets the canvas from its own shape. Up to 345 frames:
+// the worker makes clips past 124 frames in overlapping 124-frame windows, one after another; with a first
+// frame, it conditions the first window.
+inline const VideoSpec kMinimaxH3VideoSpec = {1024, 576, 256, 1024, 32, 124, 345, 17, 5, 24, {24, 0, 0}, true, 124.0 / 24.0,
+                                              {"1024x576", "576x1024", "1024x768", "768x1024", "768x768", "1024x1024"},
+                                              "about 7 minutes", 768, 768LL * 1344, 4.0,
+                                              "It is stretched to the video size, which follows the image's shape.", true,
+                                              67536, 32, 5, 2, 0, true};
+// The size a first frame of width x height gets when the request names none.
+std::pair<int, int> video_canvas(const VideoSpec& v, int width, int height);
 
 // Fallback for POST /v1/images/edits when the server default is not an edit model.
 inline constexpr const char* kEditModelId = "flux2-klein-4B-edit";
@@ -80,10 +137,15 @@ struct ModelConfig {
     // Text to video (LTX-Video): POST /v1/videos/generations only; the worker writes an MP4 and
     // takes --num_frames/--frame_rate instead of --steps (its step schedule is fixed).
     bool video = false;
+    // The video worker also takes a first frame (run.exe --image, LTX-Video image to video).
+    // Set at startup when the installed worker has the option.
+    bool image_to_video = false;
 };
 
 // Configured at startup, then read-only while serving requests.
-extern std::array<ModelConfig, 12> models;
+extern std::array<ModelConfig, 13> models;
+// The video rules of a video model (MiniMax-H3 or LTX-Video).
+const VideoSpec& video_spec(const ModelConfig& model);
 extern std::string default_model_id;
 extern std::string output_dir;
 extern unsigned short port;

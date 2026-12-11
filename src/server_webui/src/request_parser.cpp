@@ -1,6 +1,7 @@
 #include "request_parser.hpp"
 
 #include "file_utils.hpp"
+#include "input_image.hpp"
 #include "lora_list.hpp"
 #include "server_config.hpp"
 
@@ -75,11 +76,13 @@ void parse_size(const json& j, const config::ModelConfig& model, GenParams& para
     const auto x = size.find('x');
     const int width = x == std::string::npos ? 0 : parse_side(std::string_view(size).substr(0, x));
     const int height = x == std::string::npos ? 0 : parse_side(std::string_view(size).substr(x + 1));
-    if (model.video && (!width || !height || width % config::kVideoSideMultiple || height % config::kVideoSideMultiple ||
-                        std::min(width, height) < config::kMinVideoSide || std::max(width, height) > config::kMaxVideoSide)) {
-        throw BadRequest("video size must be WIDTHxHEIGHT, each side " + std::to_string(config::kMinVideoSide) + ".." +
-                         std::to_string(config::kMaxVideoSide) + " pixels in multiples of " +
-                         std::to_string(config::kVideoSideMultiple));
+    if (model.video) {
+        const auto& v = config::video_spec(model);
+        if (!width || !height || width % v.multiple || height % v.multiple || std::min(width, height) < v.min_side ||
+            std::max(width, height) > v.max_side) {
+            throw BadRequest("video size must be WIDTHxHEIGHT, each side " + std::to_string(v.min_side) + ".." +
+                             std::to_string(v.max_side) + " pixels in multiples of " + std::to_string(v.multiple));
+        }
     }
     if (!width || !height) {
         throw BadRequest("size must be WIDTHxHEIGHT, each side " + std::to_string(config::kMinImageSide) + ".." +
@@ -173,27 +176,85 @@ const config::ModelConfig& request_model(const json& j, bool edit) {
     return edit && !j.contains("model") ? require_available(edit_default) : parse_model(j);
 }
 
-// Video length: "seconds" (rounded to the nearest 8k + 1 frames at frame_rate) or "num_frames" (8k + 1).
-void parse_video_length(const json& j, GenParams& params) {
-    params.frame_rate = get_int_field(j, "frame_rate", config::kDefaultFrameRate);
+void check_video_aspect(const config::VideoSpec& v, int width, int height, const char* what) {
+    const double ratio = double(width) / height;
+    if (ratio < 1.0 / v.max_aspect || ratio > v.max_aspect) {
+        char text[160];
+        std::snprintf(text, sizeof text, "%s %dx%d is outside the aspect ratios this model supports (1:%g to %g:1)",
+                      what, width, height, v.max_aspect, v.max_aspect);
+        throw BadRequest(text);
+    }
+}
+
+// Video length: "seconds" (rounded to the nearest valid frame count at frame_rate) or "num_frames"
+// (LTX: 8k + 1; MiniMax-H3: 17k + 5 at 24 fps only).
+void parse_video_length(const json& j, const config::ModelConfig& model, GenParams& params) {
+    const auto& v = config::video_spec(model);
+    params.frame_rate = get_int_field(j, "frame_rate", v.default_frame_rate);
     if (params.frame_rate < 1 || params.frame_rate > 60) throw BadRequest("frame_rate must be 1..60");
+    if (v.fixed_frame_rate && params.frame_rate != v.default_frame_rate) {
+        throw BadRequest(std::string(model.id) + " makes " + std::to_string(v.default_frame_rate) + " fps video");
+    }
     if (j.contains("seconds") && j.contains("num_frames")) throw BadRequest("give seconds or num_frames, not both");
-    const int max_frames = config::kMaxVideoFrames;
+    const int max_frames = v.max_frames;
+    const std::string rule = std::to_string(v.frame_step) + "k + " + std::to_string(v.frame_offset);
+    if (v.round_up_frames) {
+        // MiniMax-H3: round up to the next frame_step * k + frame_offset, which must lie in min..max frames.
+        long long frames = v.min_frames;
+        if (j.contains("num_frames")) {
+            frames = get_int_field(j, "num_frames", 0);
+        } else if (j.contains("seconds")) {
+            if (!j["seconds"].is_number()) throw BadRequest("seconds must be a number");
+            const double seconds = j["seconds"].get<double>();
+            if (!(seconds > 0.0) || seconds > 3600.0) throw BadRequest("seconds must be positive");
+            frames = std::llround(seconds * params.frame_rate);
+        }
+        const long long aligned = frames <= v.frame_offset ? v.frame_offset
+            : (frames - v.frame_offset + v.frame_step - 1) / v.frame_step * v.frame_step + v.frame_offset;
+        const int size_max = config::max_frames_for_size(v, params.width, params.height);
+        if (aligned >= v.min_frames && aligned <= max_frames && aligned > size_max) {
+            char text[240];
+            if (size_max < v.min_frames) {
+                std::snprintf(text, sizeof text, "%s cannot make a video at %dx%d on the NPU; choose a smaller size",
+                              model.id, params.width, params.height);
+            } else {
+                std::snprintf(text, sizeof text,
+                              "%s makes at most %d frames (%.2f s) at %dx%d on the NPU; %lld frames round up to %lld. "
+                              "Choose a smaller size for a longer video",
+                              model.id, size_max, double(size_max) / params.frame_rate, params.width, params.height,
+                              frames, aligned);
+            }
+            throw BadRequest(text);
+        }
+        if (aligned < v.min_frames || aligned > max_frames) {
+            char text[200];
+            std::snprintf(text, sizeof text,
+                          "%s makes %d to %d frames (%.2f to %.2f s at %d fps); %lld frames round up to %lld (%s)",
+                          model.id, v.min_frames, max_frames, double(v.min_frames) / params.frame_rate,
+                          double(max_frames) / params.frame_rate, params.frame_rate, frames, aligned, rule.c_str());
+            throw BadRequest(text);
+        }
+        params.num_frames = static_cast<int>(aligned);
+        return;
+    }
     if (j.contains("num_frames")) {
         params.num_frames = get_int_field(j, "num_frames", 0);
-        if (params.num_frames < 9 || params.num_frames > max_frames || (params.num_frames - 1) % 8) {
-            throw BadRequest("num_frames must be 8k + 1, 9.." + std::to_string(max_frames));
+        if (params.num_frames < v.min_frames || params.num_frames > max_frames ||
+            (params.num_frames - v.frame_offset) % v.frame_step) {
+            throw BadRequest("num_frames must be " + rule + ", " + std::to_string(v.min_frames) + ".." +
+                             std::to_string(max_frames));
         }
         return;
     }
-    double seconds = config::kDefaultVideoSeconds;
+    double seconds = v.default_seconds;
     if (j.contains("seconds")) {
         if (!j["seconds"].is_number()) throw BadRequest("seconds must be a number");
         seconds = j["seconds"].get<double>();
         if (!(seconds > 0.0) || seconds > 3600.0) throw BadRequest("seconds must be positive");
     }
-    const double k = std::max(1.0, std::round((seconds * params.frame_rate - 1.0) / 8.0));
-    params.num_frames = static_cast<int>(8.0 * k + 1.0);
+    const double min_k = double(v.min_frames - v.frame_offset) / v.frame_step;
+    const double k = std::max(min_k, std::round((seconds * params.frame_rate - v.frame_offset) / v.frame_step));
+    params.num_frames = static_cast<int>(v.frame_step * k + v.frame_offset);
     if (params.num_frames > max_frames) {
         char limit[64];
         std::snprintf(limit, sizeof limit, "%.1f s at %d fps", double(max_frames) / params.frame_rate, params.frame_rate);
@@ -261,12 +322,20 @@ GenerationRequest parse_fields(const json& j, bool edit, bool video = false) {
     }
     if (get_int_field(j, "n", 1) != 1) throw BadRequest("n must be 1");
     if (model.video) {
-        request.params.width = config::kVideoWidth;
-        request.params.height = config::kVideoHeight;
+        request.params.width = config::video_spec(model).width;
+        request.params.height = config::video_spec(model).height;
     }
     parse_size(j, model, request.params);
     if (model.video) {
-        parse_video_length(j, request.params);
+        const auto& v = config::video_spec(model);
+        for (const int side : {request.params.width, request.params.height}) {
+            if (side < v.min_side || side > v.max_side || side % v.multiple) {
+                throw BadRequest("video size must be WIDTHxHEIGHT, each side " + std::to_string(v.min_side) + ".." +
+                                 std::to_string(v.max_side) + " pixels in multiples of " + std::to_string(v.multiple));
+            }
+        }
+        if (v.max_aspect > 0.0) check_video_aspect(v, request.params.width, request.params.height, "video size");
+        parse_video_length(j, model, request.params);
     }
     if (model.upscales && request.params.width != request.params.height) {
         throw BadRequest(std::string(model.id) + " upscales to a square: size must be NxN, " +
@@ -456,7 +525,50 @@ GenerationRequest parse_video_request(const std::string& body) {
     if (!j.contains("model") && !config::default_model().video) {
         throw BadRequest("select a video model (see GET /v1/models, \"video\": true)");
     }
-    return parse_fields(j, false, true);
+    json fields = j;
+    json image_value;
+    if (fields.contains("image")) {
+        image_value = std::move(fields["image"]);
+        fields.erase("image");
+    }
+    std::string image;
+    if (!image_value.is_null()) {
+        // Image to video: the video starts from this image (LTX center-crops it to the video size,
+        // MiniMax-H3 stretches it).
+        const auto& model = request_model(fields, false);
+        if (!model.video) {
+            throw BadRequest(std::string(model.id) + " does not make videos; select a video model");
+        }
+        if (!model.image_to_video) {
+            throw BadRequest(std::string(model.id) + " does not take an input image");
+        }
+        if (!image_value.is_string()) throw BadRequest("image must be a base64 string or data URL");
+        image = decode_image_data(image_value.get<std::string>());
+        if (image.empty()) throw BadRequest("input image is empty");
+        const auto& v = config::video_spec(model);
+        if (v.canvas_short_edge && (!fields.contains("size") || fields["size"] == "auto")) {
+            // No size: the model's canvas for the image's own shape, as its released pipeline does
+            // (set before the length is checked against what that size allows).
+            const auto [width, height] = encoded_image_size(image);
+            check_video_aspect(v, width, height, "input image");
+            const auto [canvas_width, canvas_height] = config::video_canvas(v, width, height);
+            fields["size"] = std::to_string(canvas_width) + "x" + std::to_string(canvas_height);
+        }
+    }
+    GenerationRequest request = parse_fields(fields, false, true);
+    if (!image.empty()) {
+        const auto& v = config::video_spec(*request.params.model);
+        if (v.max_frames_with_image && request.params.num_frames > v.max_frames_with_image) {
+            char text[200];
+            std::snprintf(text, sizeof text, "%s makes at most %d frames (%.2f s) from a first frame; got %d frames",
+                          request.params.model->id, v.max_frames_with_image,
+                          double(v.max_frames_with_image) / request.params.frame_rate, request.params.num_frames);
+            throw BadRequest(text);
+        }
+        request.image = image;
+        request.images.push_back(std::move(image));
+    }
+    return request;
 }
 
 GenerationRequest parse_edit_request(const std::string& content_type, const std::string& body) {

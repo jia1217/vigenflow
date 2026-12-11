@@ -1,6 +1,7 @@
 #pragma once
 
 #include <string>
+#include <utility>
 
 namespace server {
 
@@ -11,6 +12,9 @@ struct OriginalReference {};
 // ratio and resizes to the requested RGB dimensions. OriginalReference keeps a PNG or JPEG
 // byte-for-byte, and saves a BMP or GIF as a PNG at its original size. The file is removed
 // when this object is destroyed. Throws BadRequest for images that cannot be decoded.
+// Width and height of a PNG, JPEG, BMP or GIF; throws BadRequest for other data.
+std::pair<int, int> encoded_image_size(const std::string& encoded);
+
 class WorkerInputImage {
 public:
     WorkerInputImage(const std::string& encoded, int width, int height);

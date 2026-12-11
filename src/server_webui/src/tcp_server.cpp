@@ -80,10 +80,15 @@ void run_server() {
                   << "  Supported steps: "
                   << config::supported_steps_text(model) << "\n"
                   << "  Sizes: "
-                  << (model.edits_image ? std::to_string(config::kImageWidth) + "x" + std::to_string(config::kImageHeight)
-                                        : "WIDTHxHEIGHT, " + std::to_string(config::kMinImageSide) + ".." +
-                                              std::to_string(config::kMaxImageSide) + " in multiples of " +
-                                              std::to_string(config::kImageSideMultiple))
+                  << (model.video
+                          ? "WIDTHxHEIGHT, " + std::to_string(config::video_spec(model).min_side) + ".." +
+                                std::to_string(config::video_spec(model).max_side) + " in multiples of " +
+                                std::to_string(config::video_spec(model).multiple)
+                          : model.edits_image
+                                ? std::to_string(config::kImageWidth) + "x" + std::to_string(config::kImageHeight)
+                                : "WIDTHxHEIGHT, " + std::to_string(config::kMinImageSide) + ".." +
+                                      std::to_string(config::kMaxImageSide) + " in multiples of " +
+                                      std::to_string(config::kImageSideMultiple))
                   << "\n";
         try {
             if (const auto loras = read_loras(model)) {

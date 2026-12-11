@@ -87,7 +87,7 @@ nlohmann::ordered_json build_generation_info(
     if (timing.text_encoder_seconds) {
         info["5_Text_encoder"] = format_seconds(*timing.text_encoder_seconds);
     }
-    // Edits only. Keeps the existing numbered keys; it sorts with the text encoder.
+    // Edits and image to video. Keeps the existing numbered keys; it sorts with the text encoder.
     if (timing.vae_encoder_seconds) {
         info["5_Vae_encoder"] = format_seconds(*timing.vae_encoder_seconds);
     }
@@ -181,16 +181,30 @@ http::message_generator handle_get_models(unsigned version, bool keep_alive) {
         if (model.keep_denoising) item["keep_denoising"] = true;  // the request may set keep_denoising
         if (model.video) {  // POST /v1/videos/generations with seconds or num_frames, frame_rate
             item["video"] = true;
-            item["supported_sizes"] = config::kVideoSizePresets;
-            item["video_limits"] = {{"max_frames", config::kMaxVideoFrames},
-                                    {"default_seconds", config::kDefaultVideoSeconds},
-                                    {"default_frame_rate", config::kDefaultFrameRate}};
+            if (model.image_to_video) item["image_to_video"] = true;  // optional "image": the first frame
+            const auto& v = config::video_spec(model);
+            item["supported_sizes"] = json::array();
+            for (const char* size : v.size_presets) item["supported_sizes"].push_back(size);
+            json rates = json::array();
+            for (const int rate : v.frame_rates) if (rate) rates.push_back(rate);
+            item["video_limits"] = {{"max_frames", v.max_frames}, {"min_frames", v.min_frames},
+                                    {"frame_step", v.frame_step}, {"frame_offset", v.frame_offset},
+                                    {"default_seconds", v.default_seconds},
+                                    {"default_frame_rate", v.default_frame_rate}, {"frame_rates", rates},
+                                    {"time_hint", v.time_hint}, {"image_fit", v.image_fit},
+                                    {"canvas_short_edge", v.canvas_short_edge},
+                                    {"canvas_max_pixels", v.canvas_max_pixels}, {"max_aspect", v.max_aspect},
+                                    {"round_up_frames", v.round_up_frames},
+                                    {"max_video_tokens", v.max_video_tokens}, {"token_side", v.token_side},
+                                    {"latents_per_step", v.latents_per_step}, {"latent_offset", v.latent_offset},
+                                    {"max_frames_with_image", v.max_frames_with_image},
+                                    {"audio_prompt", v.audio_prompt}};
         }
         item["size_limits"] = {{"min", model.min_side}, {"max", config::kMaxImageSide},
                                {"multiple", config::kImageSideMultiple}};
         if (model.video) {
-            item["size_limits"] = {{"min", config::kMinVideoSide}, {"max", config::kMaxVideoSide},
-                                   {"multiple", config::kVideoSideMultiple}};
+            const auto& v = config::video_spec(model);
+            item["size_limits"] = {{"min", v.min_side}, {"max", v.max_side}, {"multiple", v.multiple}};
         }
         // Read on every listing, so edits to loras.jsonc show after a refresh.
         try {
@@ -264,8 +278,10 @@ WorkerResult run_generation(GenerationRequest& request) {
     std::vector<std::string> encoded = request.images;
     if (encoded.empty() && !request.image.empty()) encoded.push_back(request.image);
     const bool original = request.params.model && request.params.model->native_references;
+    // A video's first frame is passed as uploaded: the worker crops and prepares it itself.
+    const bool keep_as_is = original || (request.params.model && request.params.model->video);
     for (const auto& bytes : encoded) {
-        if (original) inputs.emplace_back(bytes, OriginalReference{});
+        if (keep_as_is) inputs.emplace_back(bytes, OriginalReference{});
         else inputs.emplace_back(bytes, request.params.width, request.params.height);
         request.params.input_images.push_back(inputs.back().path());
     }
@@ -329,7 +345,8 @@ http::message_generator handle_image_generation(
     return make_generation_response(req, request, result, version, keep_alive);
 }
 
-// POST /v1/videos/generations: text to video; the response has the MP4 as a URL or base64 (b64_json).
+// POST /v1/videos/generations: text to video, or image to video with "image"; the response has the
+// MP4 as a URL or base64 (b64_json).
 http::message_generator handle_video_generation(
     const http::request<http::string_body>& req, unsigned version, bool keep_alive) {
     GenerationRequest request = parse_video_request(req.body());

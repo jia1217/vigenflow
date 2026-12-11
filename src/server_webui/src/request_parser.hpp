@@ -31,7 +31,8 @@ std::string decode_image_data(const std::string& text);
 // POST /v1/images/generations: parse and validate inputs for a text-to-image worker.
 GenerationRequest parse_generation_request(const std::string& body);
 
-// POST /v1/videos/generations: a video model; adds "seconds" or "num_frames" and "frame_rate".
+// POST /v1/videos/generations: a video model; adds "seconds" or "num_frames" and "frame_rate",
+// and for image to video an optional "image" (base64 or a data URL) that becomes the first frame.
 GenerationRequest parse_video_request(const std::string& body);
 
 // POST /v1/images/edits: an OpenAI multipart form ("image" or "image[]" file) or a
