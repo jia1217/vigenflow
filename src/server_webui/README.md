@@ -1,4 +1,4 @@
-# vgf-serve with the built-in web UI (Beta 8)
+# vgf-serve with the built-in web UI (Beta 9)
 
 The browser UI at `/` supports image generation, LoRA styles, editing with up to 10 reference
 images, before/after comparisons, upscaling, text-to-video and image-to-video generation. It previews generated
@@ -59,6 +59,12 @@ build_windows.bat               &rem -> vigenflow_win\vgf-serve.exe, libpng16.dl
 
 Copy the three files into an extracted Windows package's `server_running\`. Its workers are the
 launchers in `src/exe_models_win` with `src/lib` as `server_running\lib` (see `docs/README_src.md`).
+In the beta9 Windows package, launch `start_windows.bat`, open the printed address and select
+`ltx-video-2B`. Add a PNG or JPEG under **First frame (optional)** for image-to-video, or leave it
+empty for text-to-video. Enter a prompt and select **Generate** to preview or download the MP4.
+Image-to-video uses the T2V/I2V weights and beta9's FFmpeg. The server detects the first-frame
+option in both the standalone worker and the DLL-backed launcher.
+
 MSVC allows at most 16380 bytes in one string literal, so `src/web_ui.hpp` keeps the page as adjacent
 raw strings; keep each piece below that size when editing it.
 

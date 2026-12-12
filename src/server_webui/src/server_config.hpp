@@ -8,6 +8,15 @@
 
 namespace server::config {
 
+// Console detail. Windows packages keep the Beta 7 console: the browser address, one line per
+// request, the worker's progress and timings, and errors. Other builds also print the model list
+// at startup and every request, worker launch and output path.
+#ifdef _WIN32
+inline constexpr bool kVerboseConsole = false;
+#else
+inline constexpr bool kVerboseConsole = true;
+#endif
+
 // Default output size when size is omitted or "auto".
 inline constexpr int kImageHeight = 1024;
 inline constexpr int kImageWidth = 1024;
