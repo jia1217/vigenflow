@@ -1,0 +1,28 @@
+// Beta7: FLUX.3 image klein LoRAs. Optional styles are off by default; selecting one downloads its missing weights.
+// LoRAs this run.exe can turn on by name. Run from this directory.
+//
+//   ./run.exe --list_loras
+//   ./run.exe --lora monet_oil -p "mnt_oil, an oil painting of a harbour at sunrise"
+//   ./run.exe --lora "/path/to/lora.safetensors" --lora_scale 0.8
+//   ./run.exe --lora none
+//
+// With no --lora, entries whose "enabled" is true are merged. The merge happens in memory
+// while the packed BFP16 weights are read; the files on disk stay as they are.
+// FLUX.3 LoRAs in ComfyUI / original naming (diffusion_model.single_blocks.0.q_proj) and in
+// diffusers naming (transformer.single_transformer_blocks.0.attn.to_q) both work. Text-to-image
+// does not run the reference-image (image_cond) blocks, so a LoRA's modules for them are skipped.
+{
+    // Paste your Civitai API key here. CIVITAI_TOKEN takes precedence when set.
+    "civitai_token": "",
+    "loras": [
+        {
+            "name": "monet_oil",
+            "file": "../../../../all_model_weights/flux3_image_klein/loras/mnt_oil_klein3.safetensors",
+            "scale": 1.0,
+            "trigger": "mnt_oil",
+            "source": "https://huggingface.co/pjecuacion/flux3-klein-mnt-oil-monet-lora/resolve/main/mnt_oil_klein3.safetensors",
+            "license": "flux-kommunity-license",
+            "enabled": false
+        }
+    ]
+}

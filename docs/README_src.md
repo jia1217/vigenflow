@@ -183,20 +183,21 @@ under the NPU bundle root. See [server setup](../src/server_unified/README.md#qw
 
 ## Compile Model Worker Launchers on Windows
 
-Windows uses the same launcher sources for nine models; the two FLUX.3 image klein
-workers have no Windows host library here yet. On Windows they
+Windows uses the same launcher sources for all twelve models. On Windows they
 call the host DLL instead of embedding the host runtime. Their prebuilt host
 libraries are in `src/lib` next to the Ubuntu ones:
 `host_<model>.dll` with its import library `host_<model>.lib`, and the runtime
 DLLs they load (Boost, XRT `xrt_coreutil.dll`, LLVM OpenMP, zlib, libjpeg-turbo
-for Qwen editing, and the VC++ runtime).
+for Qwen and FLUX.3 editing, and the VC++ runtime). FLUX.3 Klein (text to image
+and edit) and SeedVR2 have Windows launchers only; Ubuntu runs the standalone
+`src/exe_models/seedvr2_3B/run.exe`.
 
 From a Developer Command Prompt, or any prompt with Visual Studio 2022
 installed:
 
 ```bat
 cd vigenflow\src\models
-build_windows.bat                    &rem all nine launchers
+build_windows.bat                    &rem all twelve launchers
 build_windows.bat flux2_klein_4B     &rem or only some
 ..\exe_models_win\flux2_klein_4B\run.exe --help
 ```
@@ -217,7 +218,8 @@ runtime.
 
 `src/exe_models_win/moss_image_sft/` also has the Windows package's
 `loras.jsonc`, which turns on the `turbo4` LoRA (4 steps) by default, as in
-the Beta 7 package. Copy it with the launcher.
+the Beta 7 package. Copy it with the launcher. `flux3_image_klein/` and
+`flux3_image_klein_edit/` have the package's FLUX.3 LoRA lists (all off).
 
 The LTX-Video launcher `src/exe_models_win/ltx_video_2B/run.exe` writes its
 MP4 with FFmpeg, which is not in the repository: it looks for `ffmpeg.exe`
@@ -239,8 +241,9 @@ powershell -ExecutionPolicy Bypass -File check_windows.ps1
 
 The host DLLs are built outside the repository from each model's Windows host
 build (for Qwen, the `NPU_qwen_turbo` and `NPU_qwen_image` builds that their
-`README_WINDOWS.md` describes; for MOSS-Image-SFT, its `MOSS_RELEASE=ON`
-package build), with the same compiler options as its `run.exe`, and export
+`README_WINDOWS.md` describes; for MOSS-Image-SFT and FLUX.3 Klein, their
+`MOSS_RELEASE=ON` / `FLUX3_RELEASE=ON` package builds; for SeedVR2, the
+`seedvr2_3B_square` Windows build), with the same compiler options as its `run.exe`, and export
 `<model>_host_main`.
 
 ## Optional CMake Build for a Model Launcher
