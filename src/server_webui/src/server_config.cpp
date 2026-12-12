@@ -183,27 +183,30 @@ void make_paths_absolute() {
         }
         model.weights_path = fs::absolute(model.weights_path).lexically_normal().string();
         model.npu_files_path = fs::absolute(model.npu_files_path).lexically_normal().string();
-        // Older builds of these workers reject --keep_denoising. Check the installed executable.
+        // The file that holds the worker's options. On Windows the repo launcher loads them from
+        // host_<folder>.dll in ../../lib (windows_launcher.cpp); a standalone release worker carries its
+        // own, even if a DLL is also installed.
+        fs::path host = model.worker_exe;
+#ifdef _WIN32
+        {
+            const fs::path dir = host.parent_path();
+            const std::string dll = "host_" + dir.filename().string() + ".dll";
+            if (file_contains(host, dll)) {
+                host = dir.parent_path().parent_path() / "lib" / dll;
+                if (!fs::is_regular_file(host)) host = dir / dll;
+            }
+        }
+#endif
+        // Older builds of these workers reject --keep_denoising. Check the installed worker.
         const std::string id = model.id;
         model.keep_denoising = (id == "flux1-schnell" || id == "flux2-klein-4B" || id == "krea2-turbo" ||
                                 id == "z-image-turbo" || id == "flux2-klein-4B-edit" ||
                                 id == "qwen-image-2.1-turbo" || id == "qwen-image-2.1-turbo-edit" ||
                                 id == "moss-image-sft" || id == "flux3-image-klein" ||
                                 id == "seedvr2-3B") &&
-                               file_contains(model.worker_exe, "keep_denoising");
+                               file_contains(host, "keep_denoising");
         // LTX-Video workers from Beta 9 on take --image (image to video); Beta 8's would reject it.
         if (model.video) {
-            fs::path host = model.worker_exe;
-#ifdef _WIN32
-            // The repo launcher loads the implementation from ../../lib (windows_launcher.cpp).
-            // A standalone release worker carries its own options, even if a DLL is also installed.
-            constexpr char ltx_dll[] = "host_ltx_video_2B.dll";
-            if (id == "ltx-video-2B" && file_contains(host, ltx_dll)) {
-                const fs::path dir = host.parent_path();
-                host = dir.parent_path().parent_path() / "lib" / ltx_dll;
-                if (!fs::is_regular_file(host)) host = dir / ltx_dll;
-            }
-#endif
             model.image_to_video = file_contains(host, "Image-to-video") ||
                                    file_contains(host, "image to video: the first frame");
         }
