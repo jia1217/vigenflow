@@ -352,6 +352,28 @@ Most Civitai LoRAs need an API key: start the container with `-e CIVITAI_TOKEN=<
 `prepare` refuses to download into the container itself, because the weights would be lost when the
 container is removed. Add the `-v` option shown above.
 
+## Third-party software in the image
+
+VigenFlow's own code is under the Apache License 2.0. The rest of the image comes unmodified from
+Ubuntu 24.04 packages: the base system, `ffmpeg` and the libraries it needs, and XRT (`libxrt-npu2`)
+from the Lemonade team's PPA. Each keeps its own license, and its copyright file is in
+`/usr/share/doc/<package>/copyright` in the image. FFmpeg is Ubuntu's build, under the GNU General
+Public License version 2 or later; the video workers run it as a separate program.
+
+`/opt/vigenflow/third_party/` in the image has a short notice (`README.txt`) and `packages.tsv`, which
+lists every installed package with its version and the source package and version it was built from:
+
+```bash
+docker run --rm --entrypoint cat ghcr.io/jia1217/vigenflow:latest /opt/vigenflow/third_party/packages.tsv
+```
+
+The source of each package is available from Ubuntu for that exact version, with
+`apt-get source <source package>=<source version>` or at
+`https://launchpad.net/ubuntu/+source/<source package>/<source version>`. For at least three years
+after an image is published, we will also provide the complete corresponding source of its GPL and
+LGPL packages on request, for no more than the cost of the transfer: open an
+[issue](https://github.com/jia1217/vigenflow/issues) and name the image tag.
+
 ## For maintainers: publishing the image
 
 [`docker/Dockerfile`](../docker/Dockerfile) builds the image from a published Ubuntu release zip,
@@ -369,8 +391,8 @@ tag is pushed or the workflow is run by hand. It is published under the `VIGENFL
 zip, which adds one to that asset's download count.
 
 Before publishing, CI checks installer selection and license handling, builds the
-image, then starts its server without NPU inference to verify health, the browser UI, all twelve
-model IDs, `ffmpeg` with H.264, entrypoint options and package checksums. The same checks can be run
+image, then starts its server without NPU inference to verify health, the browser UI, all thirteen
+model IDs, `ffmpeg` with H.264, the third-party notice and package list, entrypoint options and package checksums. The same checks can be run
 locally:
 
 ```bash

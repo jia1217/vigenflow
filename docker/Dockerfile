@@ -69,6 +69,13 @@ RUN apt-get update \
         tini \
     && rm -rf /var/lib/apt/lists/*
 
+# The installed packages and the source packages they come from, for the GPL source offer in
+# docker/THIRD_PARTY_SOFTWARE.txt (see docs/docker.md, "Third-party software in the image").
+COPY docker/THIRD_PARTY_SOFTWARE.txt /opt/vigenflow/third_party/README.txt
+RUN dpkg-query -W -f='${binary:Package}\t${Version}\t${source:Package}\t${source:Version}\n' \
+        | sort > /opt/vigenflow/third_party/packages.tsv \
+    && grep -q '^ffmpeg\s' /opt/vigenflow/third_party/packages.tsv
+
 COPY --from=package /out/vigenflow /opt/vigenflow/app
 COPY docker/entrypoint.sh /usr/local/bin/vigenflow
 
