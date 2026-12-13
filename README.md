@@ -4,29 +4,24 @@
 
 VigenFlow runs on your CPU and NPU, with a browser UI built in. Your prompts and images stay on your PC. The packages need no Python or Docker.
 
-**[Download for Windows](https://github.com/jia1217/vigenflow/releases/download/v0.2.0-beta.9/vgf_0.2.0-beta.9_windows_amd64.zip)** · **[Download for Ubuntu](https://github.com/jia1217/vigenflow/releases/download/v0.2.0-beta.9/vgf_0.2.0-beta.9_ubuntu_amd64.zip)** · **[Docker (Ubuntu)](#-docker-or-podman-ubuntu)** · **[Get started](#-getting-started)** · **[Models](#-supported-models)** · **[Gallery](#-gallery)** · **[ComfyUI nodes](https://github.com/jia1217/ComfyUI-vigenflow)**
+**[Download for Windows (v0.2.1)](https://github.com/jia1217/vigenflow/releases/download/v0.2.1/vgf_0.2.1_windows_amd64.zip)** · **[Download for Ubuntu (Beta 9)](https://github.com/jia1217/vigenflow/releases/download/v0.2.0-beta.9/vgf_0.2.0-beta.9_ubuntu_amd64.zip)** · **[Docker (Ubuntu)](#-docker-or-podman-ubuntu)** · **[Get started](#-getting-started)** · **[Models](#-supported-models)** · **[Gallery](#-gallery)** · **[ComfyUI nodes](https://github.com/jia1217/ComfyUI-vigenflow)**
 
 ---
 
-## ✨ What's New in Beta 9
+## ✨ What's New in v0.2.1 (Windows)
 
-- **Image-to-video with LTX-Video 2B.** Add an image under **First frame (optional)** and the video starts from it. The default video (1216 × 704, 121 frames) takes about 74 s.
-- **Video size from your image.** With a first frame, choose a preset in the image's shape, **Match input** or a custom size.
-- **New LTX-Video weights** (20.0 GB) with the VAE encoder that image-to-video needs. If you used LTX-Video in Beta 8, download them once (see [Upgrading from Beta 8](#upgrading-from-beta-8)).
+- **Video with sound: MiniMax-H3.** Make a video from a prompt, or from a first frame (and an optional last frame). Its soundtrack is generated together with the picture: describe the background in **Sound** and **Music**, and put speech or a sound at one moment in the prompt. Videos are 5.17 to 14.38 s at 24 fps. A 5.17 s image-to-video at 576 × 768 takes about 5.5 minutes on Windows.
+- **Weights made on your PC.** VigenFlow does not redistribute MiniMax-H3's weights. `.\prepare\prepare_base.exe --only minimax_h3` shows the [MiniMax H3 Community License](https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/12253298adb81e36757eabebb81d2ba1c0cc70cc/LICENSE), then reads the official checkpoints and the LightX2V 4-step LoRA from Hugging Face and converts them for the NPU (about 74 GB on disk). The license grants no rights in the United States, the EU, the UK or South Korea unless MiniMax gives you a license: [apply here](https://platform.minimax.io/h3-license) first if you are there.
+- **Only Windows for now.** v0.2.1 is a Windows package with the 12 Beta 9 models plus MiniMax-H3. The Ubuntu package and the Docker image stay at Beta 9.
 
-See the [Beta 9 release notes](https://github.com/jia1217/vigenflow/releases/tag/v0.2.0-beta.9) for details, or the [update logs](docs/updated_logs.md) for changes in every version.
+See the [v0.2.1 release notes](https://github.com/jia1217/vigenflow/releases/tag/v0.2.1) for details, or the [update logs](docs/updated_logs.md) for changes in every version.
 
-<table>
-  <tr>
-    <td colspan="2" align="center" valign="top"><a href="assets/examples/beta9/ltx-video-image-to-video.png"><img src="assets/examples/beta9/ltx-video-image-to-video.png" width="100%" alt="VigenFlow Studio with LTX-Video 2B: the 1024 × 1024 ladybug image added as the first frame, a custom 1216 × 704 output size, and the finished video preview with Download MP4 and Open video buttons"></a><br><sub><b>Beta 9 web UI</b> · first frame added, custom 1216 × 704 output · E2E runtime 75.52 s</sub></td>
-  </tr>
-  <tr>
-    <td width="36%" align="center" valign="top"><a href="docs/examples/ltx-video-2B.md#image-to-video"><img src="assets/examples/beta9/ltx-video-ladybug-input.jpg" width="100%" alt="First frame: a red and black ladybug on a dewy green blade of grass, close up"></a><br><sub><b>First frame</b></sub></td>
-    <td width="64%" align="center" valign="top"><a href="assets/examples/beta9/ltx-video-ladybug.mp4"><img src="assets/examples/beta9/ltx-video-ladybug.webp" width="100%" alt="LTX-Video 2B video made on the NPU from the first frame: the ladybug walks along the dewy blade of grass in soft morning light"></a><br><sub><b>LTX-Video 2B · image to video</b> · 1216 × 704, 121 frames · 75.5 s on the NPU · click for the MP4</sub></td>
-  </tr>
-</table>
+<p align="center">
+  <a href="assets/examples/v0.2.1/minimax-h3-web-ui.png"><img src="assets/examples/v0.2.1/minimax-h3-web-ui.png" width="100%" alt="VigenFlow Studio on Windows with MiniMax-H3 selected: a first frame added, 576 × 896 output, 5.17 s at 24 fps, the Sound and Music boxes, a prompt about an elven woman with butterflies, and the preview while the video is being generated"></a><br>
+  <sub><b>v0.2.1 web UI</b> · MiniMax-H3 image to video, 576 × 896, 124 frames, with <b>Sound</b> and <b>Music</b></sub>
+</p>
 
-<p align="center"><sub>More videos, prompts and timings: <a href="docs/examples/ltx-video-2B.md">LTX-Video 2B examples</a> · <a href="docs/benchmark.md">Beta 9 benchmark</a></sub></p>
+<p align="center"><sub>More about MiniMax-H3: <a href="docs/examples/minimax-h3.md">MiniMax-H3 examples</a> · Beta 9 LTX-Video examples: <a href="docs/examples/ltx-video-2B.md">LTX-Video 2B examples</a></sub></p>
 
 ---
 
@@ -64,8 +59,11 @@ Each editing model uses the same download as its text-to-image model.
 | Model | Model ID | Tasks | Download size | Steps | Time | Windows | Ubuntu |
 | --- | --- | --- | ---: | ---: | ---: | :---: | :---: |
 | **LTX-Video 2B** (0.9.8 distilled) | `ltx-video-2B` | Text to video, image to video | 20.0 GB | 10 | about 72 s / 74 s | ✅ | ✅ |
+| **MiniMax-H3** (LightX2V 4-step LoRA) | `minimax-h3` | Text or image to video, with sound | about 74 GB, converted on your PC | 4 | about 5.5 min | ✅ (v0.2.1) | – |
 
 The times are for the default video, text to video / image to video: 1216 × 704, 4 s at 30 fps (121 frames). A 768 × 512, 2 s video takes about 19 s. For image to video, the first frame is center-cropped to the video size. Sizes are 256 to 1280 pixels per side, in multiples of 32. On Ubuntu, LTX-Video needs `ffmpeg` to save the MP4; `start.sh` offers to install it.
+
+The MiniMax-H3 time is for a 5.17 s video (124 frames at 24 fps) at 576 × 768 from a first frame, on Windows. Its default is 1024 × 576. Videos are 124 to 345 frames (5.17 to 14.38 s), 256 to 1024 pixels per side in multiples of 32. The Windows package includes the FFmpeg it needs for the sound.
 
 **Image sizes:** 16 to 2048 pixels per side, in multiples of 16. FLUX.3 starts at 64 pixels. SeedVR2-3B makes square images only.
 
@@ -134,14 +132,14 @@ prepare/prepare_base.exe --only flux2_klein_4B
 
 Open **http://127.0.0.1:11285/**.
 
-> **Use `--only` to choose a model.** Without it, the command downloads every image model (about 118 GB on Ubuntu). LTX-Video is only downloaded when you name it.
+> **Use `--only` to choose a model.** Without it, the command downloads every image model (about 118 GB on Ubuntu). LTX-Video and MiniMax-H3 are only downloaded when you name them.
 
 To download a different model, use one of these names with `--only`:
 
 - **Text-to-image:** `flux1_schnell`, `krea2_turbo`, `moss_image_sft`, `z_image_turbo`
 - **Text-to-image and editing:** `flux2_klein_4B`, `flux3_image_klein`, `qwen_image_2_1_turbo`
 - **Upscaling:** `seedvr2` (4.7 GB)
-- **Video:** `ltx_video_2B` (20.0 GB)
+- **Video:** `ltx_video_2B` (20.0 GB); on Windows also `minimax_h3` (about 74 GB, converted on your PC after you accept its license; see [Model licenses](#model-licenses))
 
 ### 3. Make an image
 
@@ -150,6 +148,13 @@ To download a different model, use one of these names with `--only`:
 3. Click **Generate image**.
 
 Press **Ctrl+C** in the terminal to stop VigenFlow.
+
+### Upgrading to v0.2.1 (Windows)
+
+1. Stop the Beta 9 server.
+2. Extract v0.2.1 beside your `all_model_weights` folder. All Beta 9 models keep using the weights you already have.
+3. For MiniMax-H3, run `.\prepare\prepare_base.exe --only minimax_h3` once from the v0.2.1 folder.
+4. If you added your own LoRAs, copy those entries into the same model's `loras.jsonc` file in v0.2.1.
 
 ### Upgrading from Beta 8
 
@@ -343,11 +348,12 @@ VigenFlow's source code uses the [Apache License 2.0](LICENSE). **Model weights 
 
 ### Model licenses
 
-Check [MODEL_LICENSES.md](MODEL_LICENSES.md) before using a model commercially. The downloader asks you to accept the terms for these four models:
+Check [MODEL_LICENSES.md](MODEL_LICENSES.md) before using a model commercially. The downloader asks you to accept the terms for these five models:
 
 - **FLUX.3 image klein:** non-commercial use. You can use generated images commercially only if you and your affiliates have less than USD 5 million in annual revenue. See the [FLUX Kommunity License](https://bfl.ai/licensing).
 - **Krea 2 Turbo:** limited commercial use. See the [Krea 2 Community License](https://www.krea.ai/krea-2-licensing).
 - **Qwen Image 2.1 Turbo:** research and evaluation only. Commercial use needs a separate license.
+- **MiniMax-H3:** no rights in the United States, the EU, the UK or South Korea unless MiniMax grants you a license. Elsewhere, its Acceptable Use Policy applies, commercial products must show "MiniMax H3", and more than US$20 million in revenue needs MiniMax's written permission. See the [MiniMax H3 Community License](https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/12253298adb81e36757eabebb81d2ba1c0cc70cc/LICENSE).
 - **LTX-Video 2B:** companies with US$10 million or more in annual revenue need a separate agreement with Lightricks for commercial use. See the [LTXV Open Weights License](https://huggingface.co/Lightricks/LTX-Video/blob/8984fa25007f376c1a299016d0957a37a2f797bb/LTX-Video-Open-Weights-License-0.X.txt).
 
 The other models use Apache-2.0.
