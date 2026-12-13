@@ -1,7 +1,7 @@
 # VigenFlow server image: the published Ubuntu release package (vgf-serve with its built-in browser UI,
-# the ten NPU image model workers, the SeedVR2-3B upscaler and the LTX-Video 2B video worker, their NPU
-# files and the weight downloader) on Ubuntu 24.04 with XRT and ffmpeg (the LTX-Video worker writes its
-# MP4 with it).
+# the ten NPU image model workers, the SeedVR2-3B upscaler and the LTX-Video 2B and MiniMax H3 video workers,
+# their NPU files and the weight downloader) on Ubuntu 24.04 with XRT and ffmpeg (the video workers write
+# their MP4 with it; MiniMax H3 adds an AAC soundtrack).
 # The model weights are not in the image; `prepare` downloads them into a volume mounted at
 # /opt/vigenflow/all_model_weights. The host needs only the amdxdna driver: XRT is in the image.
 #
@@ -16,9 +16,9 @@ ARG BASE_IMAGE=ubuntu:24.04
 FROM ${BASE_IMAGE} AS package
 
 ARG XRT_PPA=ppa:lemonade-team/stable
-ARG VIGENFLOW_VERSION=0.2.0-beta.9
+ARG VIGENFLOW_VERSION=0.2.1
 ARG PACKAGE_URL=https://github.com/jia1217/vigenflow/releases/download/v${VIGENFLOW_VERSION}/vgf_${VIGENFLOW_VERSION}_ubuntu_amd64.zip
-ARG PACKAGE_SHA256=27e50d6da40fde2f35eedb309690c04850535d141ca9eb69093b8a7b44d0d003
+ARG PACKAGE_SHA256=f0c4fa3ff782f7f5539157e43c655e7f73281e68d6207d1d97f92a0ef635f088
 ENV DEBIAN_FRONTEND=noninteractive
 
 # The XRT PPA is added here so that the runtime stage can copy its apt source.
@@ -43,7 +43,7 @@ RUN set -eu; \
 FROM ${BASE_IMAGE}
 
 LABEL org.opencontainers.image.title="VigenFlow"
-LABEL org.opencontainers.image.description="FLUX, MOSS, Z-Image, Krea 2 and Qwen Image generation and editing, SeedVR2 upscaling and LTX-Video text-to-video and image-to-video on the AMD Ryzen AI NPU, with a built-in browser UI and an OpenAI-compatible API"
+LABEL org.opencontainers.image.description="FLUX, MOSS, Z-Image, Krea 2 and Qwen Image generation and editing, SeedVR2 upscaling, and LTX-Video and MiniMax H3 (with sound) text-to-video and image-to-video on the AMD Ryzen AI NPU, with a built-in browser UI and an OpenAI-compatible API"
 LABEL org.opencontainers.image.source="https://github.com/jia1217/vigenflow"
 LABEL org.opencontainers.image.licenses="Apache-2.0"
 
@@ -100,7 +100,10 @@ RUN set -eu; \
     done; \
     test -d all_npu_files/moss_image_sft; \
     test -d all_npu_files/ltx_video_2B; \
-    ffmpeg -hide_banner -encoders | grep -qw libx264
+    test -d all_npu_files/minimax_h3; \
+    encoders="$(ffmpeg -hide_banner -encoders)"; \
+    printf '%s\n' "$encoders" | grep -qw libx264; \
+    printf '%s\n' "$encoders" | grep -qw aac
 
 WORKDIR /opt/vigenflow/app/server_running
 EXPOSE 11283

@@ -11,11 +11,12 @@
 # Unattended runs:
 #   VIGENFLOW_MODELS=flux2_klein_4B,z_image_turbo   models to download, or "all" (default: ask; 1 = FLUX.2;
 #                                                   seedvr2 = the SeedVR2-3B upscaler,
-#                                                   ltx_video_2B = LTX-Video text-to-video)
+#                                                   ltx_video_2B = LTX-Video, minimax_h3 = MiniMax H3 video)
 #   VIGENFLOW_ACCEPT_KREA_LICENSE=yes               accept Krea 2 Turbo's license (krea2_turbo)
 #   VIGENFLOW_ACCEPT_QWEN_LICENSE=yes               accept Qwen's license (qwen_image_2_1_turbo)
 #   VIGENFLOW_ACCEPT_FLUX3_LICENSE=yes              accept the FLUX.3 license (flux3_image_klein)
 #   VIGENFLOW_ACCEPT_LTX_LICENSE=yes                accept the LTX-Video license (ltx_video_2B)
+#   VIGENFLOW_ACCEPT_MINIMAX_H3_LICENSE=yes         accept the MiniMax H3 license (minimax_h3)
 #   CIVITAI_TOKEN, HF_TOKEN                         passed to VigenFlow for LoRA downloads
 #   VIGENFLOW_IMAGE                                 another image
 set -euo pipefail
@@ -107,7 +108,7 @@ D="${DOCKER[*]}"  # for the commands printed at the end
 
 # --- Models -------------------------------------------------------------------------------------------
 ALL_MODELS=(flux2_klein_4B z_image_turbo krea2_turbo flux1_schnell qwen_image_2_1_turbo flux3_image_klein seedvr2
-            moss_image_sft ltx_video_2B)
+            moss_image_sft ltx_video_2B minimax_h3)
 MODELS="${VIGENFLOW_MODELS:-}"
 if [ -z "$MODELS" ]; then
     if [ -n "$TTY" ]; then
@@ -123,13 +124,17 @@ Which models do you want to download?
   7) SeedVR2-3B         4.7 GB   upscales an image (not a text-to-image model)
   8) MOSS-Image-SFT      16 GB   text-to-image; its default LoRA adds 1.2 GB on first use
   9) LTX-Video 2B      20.0 GB   text-to-video and image-to-video (MP4), about 70 s for a 4 s 1216x704 video; asks you to accept its license
-  a) all nine          about 138 GB
+ 10) MiniMax H3         69 GB   text-to-video and image-to-video with sound, about 7 min for a 5 s 1024x576 video;
+                               converted on your computer (needs about 80 GB free); asks you to accept its
+                               license, which grants no rights in the US, EU, UK or South Korea without
+                               MiniMax's approval: https://platform.minimax.io/h3-license
+  a) all ten           about 212 GB
 EOF
     fi
     MODELS=""
     for choice in $(ask 'Type the numbers separated by spaces [1]:' 1); do
         case "$choice" in
-            1|2|3|4|5|6|7|8|9) MODELS="$MODELS,${ALL_MODELS[choice - 1]}" ;;
+            1|2|3|4|5|6|7|8|9|10) MODELS="$MODELS,${ALL_MODELS[choice - 1]}" ;;
             a|A|all) MODELS=all ;;
             *) die "Unknown choice: $choice" ;;
         esac
@@ -171,6 +176,9 @@ for m in "${SELECTED_MODELS[@]}"; do
         ltx_video_2B)
             [ "${VIGENFLOW_ACCEPT_LTX_LICENSE:-}" = yes ] && PREPARE_ARGS+=(--accept_license)
             ;;
+        minimax_h3)
+            [ "${VIGENFLOW_ACCEPT_MINIMAX_H3_LICENSE:-}" = yes ] && PREPARE_ARGS+=(--accept_license)
+            ;;
     esac
     if [ -n "$TTY" ]; then  # a terminal, so prepare can ask for the model's license
         "${DOCKER[@]}" run --rm -it -v "$WEIGHTS_VOLUME:$WEIGHTS_DIR" "$IMAGE" prepare "${PREPARE_ARGS[@]}" < "$TTY" || prepare_ok=0
@@ -187,7 +195,7 @@ for m in "${ALL_MODELS[@]}"; do
 done
 [ ${#INSTALLED[@]} -gt 0 ] || die "No model weights were downloaded; see the messages above."
 # The server's default model: z-image-turbo, vgf-serve's own default, when it is here; otherwise the
-# first image model. The SeedVR2 upscaler or the LTX-Video model is the default only when no image model is here.
+# first image model. The SeedVR2 upscaler or a video model is the default only when no image model is here.
 server_id() {  # weights folder -> vgf-serve model ID
     case "$1" in
         qwen_image_2_1_turbo) echo qwen-image-2.1-turbo ;;
@@ -199,7 +207,7 @@ server_id() {  # weights folder -> vgf-serve model ID
 DEFAULT_MODEL=""
 for m in "${INSTALLED[@]}"; do
     if [ "$m" = z_image_turbo ]; then DEFAULT_MODEL=z-image-turbo; break; fi
-    if [ -z "$DEFAULT_MODEL" ] && [ "$m" != seedvr2 ] && [ "$m" != ltx_video_2B ]; then DEFAULT_MODEL="$(server_id "$m")"; fi
+    if [ -z "$DEFAULT_MODEL" ] && [ "$m" != seedvr2 ] && [ "$m" != ltx_video_2B ] && [ "$m" != minimax_h3 ]; then DEFAULT_MODEL="$(server_id "$m")"; fi
 done
 [ -n "$DEFAULT_MODEL" ] || DEFAULT_MODEL="$(server_id "${INSTALLED[0]}")"
 [ "$prepare_ok" = 1 ] || say "Some models were not downloaded (see above). Starting with the ones that are here."
@@ -233,7 +241,7 @@ printf '  Models downloaded: %s\n' "${INSTALLED[*]}"
 cat <<EOF
   Open http://localhost:$PORT/ in your browser, pick a model you downloaded, type a prompt and
   generate. The image size and LoRA styles are on the same page; the editing models take an image,
-  and LTX-Video is in the Video group.
+  and LTX-Video and MiniMax H3 are in the Video group.
 
   Log:                               $D logs -f vigenflow
   Stop / start:                      $D stop vigenflow   /   $D start vigenflow

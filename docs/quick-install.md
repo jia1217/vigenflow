@@ -2,7 +2,7 @@
 
 [← Back to VigenFlow](../README.md)
 
-On Ubuntu, the command below installs **Beta 9** with its built-in browser UI. For the Beta 9 package without Docker, use the [Beta 9 release instructions](https://github.com/jia1217/vigenflow/releases/tag/v0.2.0-beta.9).
+On Ubuntu, the command below installs **v0.2.1** with its built-in browser UI. For the v0.2.1 package without Docker, use the [v0.2.1 release instructions](https://github.com/jia1217/vigenflow/releases/tag/v0.2.1).
 
 The quickest way to try VigenFlow: one command installs it, downloads the models you choose, and starts it with its built-in web UI. Press Enter at the model question for FLUX.2-klein-4B (8 GB), the fastest. Run the same command again to update VigenFlow or add models.
 
