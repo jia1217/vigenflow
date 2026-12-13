@@ -63,6 +63,10 @@ def main():
         run('exec', container, 'test', '!', '-e', APP + '/server_running/lib')
         run('exec', container, 'sh', '-ec', 'e="$(ffmpeg -hide_banner -encoders)"; '
             'printf "%s\\n" "$e" | grep -qw libx264; printf "%s\\n" "$e" | grep -qw aac')
+        # The third-party notice and the package list for the GPL source offer.
+        run('exec', container, 'sh', '-ec', 'test -s /opt/vigenflow/third_party/README.txt; '
+            'grep -q "^ffmpeg\t" /opt/vigenflow/third_party/packages.tsv; '
+            'test -s /usr/share/doc/libavcodec60/copyright')
         checked = 'workers without lib/'
         if 'avx512f' in Path('/proc/cpuinfo').read_text().split():
             run('exec', container, 'sh', '-ec',
@@ -71,7 +75,7 @@ def main():
             checked += ' and their --help'
         else:
             print('No AVX-512 on this machine: worker --help check skipped')
-        print('PASS: image checksums, entrypoint help, health, browser UI, all thirteen model IDs, ffmpeg with libx264 and aac, ' + checked)
+        print('PASS: image checksums, entrypoint help, health, browser UI, all thirteen model IDs, ffmpeg with libx264 and aac, third-party notice, ' + checked)
     except Exception:
         print(run('logs', container))
         raise

@@ -1,0 +1,31 @@
+Third-party software in the VigenFlow image
+===========================================
+
+VigenFlow's own code (/opt/vigenflow/app) is under the Apache License 2.0; its LICENSE and
+THIRD_PARTY_NOTICES.md are in that folder.
+
+Everything else in this image comes unmodified from Ubuntu 24.04 packages (the base image plus
+ffmpeg, XRT and the libraries they need). XRT (libxrt-npu2) comes from the Lemonade team's PPA,
+ppa:lemonade-team/stable. Each package keeps its own license; its copyright file, with the license
+text or a pointer to /usr/share/common-licenses, is in /usr/share/doc/<package>/copyright.
+
+FFmpeg (/usr/bin/ffmpeg and its libav* libraries) is Ubuntu's build, licensed under the GNU General
+Public License, version 2 or later, because it includes GPL parts such as x264. The video workers
+run it as a separate program to write their MP4s. It is not linked into VigenFlow.
+
+packages.tsv, next to this file, lists every installed package with its version and the source
+package and version it was built from, as recorded when the image was built.
+
+Source code
+-----------
+The complete source of each package is available from Ubuntu, for the exact version in
+packages.tsv:
+  - with apt:  apt-get source <source package>=<source version>
+    (for example: apt-get source ffmpeg=7:6.1.1-3ubuntu5)
+  - on the web: https://launchpad.net/ubuntu/+source/<source package>/<source version>
+  - XRT: https://launchpad.net/~lemonade-team/+archive/ubuntu/stable
+
+For at least three years after we publish an image, we will also give anyone a copy of the
+complete corresponding source code of the GPL and LGPL packages in it, for no more than the cost
+of the transfer. Ask in an issue at https://github.com/jia1217/vigenflow/issues and name the image
+tag (for example ghcr.io/jia1217/vigenflow:0.2.1).

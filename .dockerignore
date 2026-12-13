@@ -2,3 +2,4 @@
 # entry point from the checkout (the build-environment Dockerfile copies nothing).
 *
 !docker/entrypoint.sh
+!docker/THIRD_PARTY_SOFTWARE.txt
