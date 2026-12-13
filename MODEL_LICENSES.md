@@ -23,6 +23,25 @@ The text encoders and VAEs are the ones distributed in the upstream repositories
 
 LTX-Video 2B 0.9.8 distilled ([Lightricks/LTX-Video](https://huggingface.co/Lightricks/LTX-Video), Beta 8 package) is downloaded with `prepare_base.exe --only ltx_video_2B`. The denoiser, VAE and upscaler use the [LTXV Open Weights License 0.X](https://huggingface.co/Lightricks/LTX-Video/blob/8984fa25007f376c1a299016d0957a37a2f797bb/LTX-Video-Open-Weights-License-0.X.txt). Paragraph 4 and Attachment A apply to use and downstream distribution. Commercial use by entities with at least US$10 million in annual revenue requires a separate agreement with Lightricks. The T5-XXL text encoder and tokenizer ([google/t5-v1_1-xxl](https://huggingface.co/google/t5-v1_1-xxl)) use Apache-2.0. `prepare_base.exe` asks you to accept the terms, then unpacks `LICENSE`, `LICENSE-T5` and `Notice` into `all_model_weights/ltx_video_2B/`. Keep those files with any copy you make.
 
+**MiniMax H3 (text or image to video with audio).** The base model and the LightX2V 4-step LoRA it runs with
+are both under the [MiniMax H3 Community License Agreement](model_licenses/minimax_h3/LICENSE)
+([upstream](https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/12253298adb81e36757eabebb81d2ba1c0cc70cc/LICENSE), checked on 2026-12-12). The license grants rights only outside the Excluded Territories: the European Union,
+the United Kingdom, the Republic of Korea and the United States of America. **If you are in one of them, apply to
+MiniMax for a license before you use MiniMax H3: <https://platform.minimax.io/h3-license>.** Use must also follow
+the Acceptable Use Policy (Exhibit A of the license). Commercial products must show "MiniMax H3" in their
+interface, and companies with more than US$20 million in yearly revenue need MiniMax's written authorization.
+
+VigenFlow does not distribute these weights. The v0.2.1 package's `prepare_base.exe --only minimax_h3` shows the terms, asks you to
+type I agree, then downloads the official files and converts them on your computer into `all_model_weights/minimax_h3/`,
+together with the LICENSE and a NOTICE file. Keep both with the folder. The same LICENSE and the
+[NOTICE](model_licenses/minimax_h3/NOTICE) that the license requires are also in `model_licenses/minimax_h3/`. The sources are:
+
+| Part | Source | License |
+| --- | --- | --- |
+| DiT (pruned, bf16), Qwen3-VL-32B text encoder, video and audio VAEs | [Comfy-Org/MiniMax-H3](https://huggingface.co/Comfy-Org/MiniMax-H3/tree/4b53a35191437de05370da548e59aeabe2a5a09a) | MiniMax H3 Community License (the text encoder builds on Qwen3-VL-32B, Apache-2.0) |
+| LICENSE, tokenizer | [MiniMaxAI/MiniMax-H3](https://huggingface.co/MiniMaxAI/MiniMax-H3/tree/12253298adb81e36757eabebb81d2ba1c0cc70cc) | MiniMax H3 Community License |
+| 4-step distillation LoRA `minimax_h3_fl2v_turbo_4step_v1.0_768p_comfyui_bf16`, by LightX2V | [lightx2v/Minimax-h3-Turbo](https://huggingface.co/lightx2v/Minimax-h3-Turbo/tree/ff0edf44b7a96e1b1b4a0c84287dfe9f6a7d133e) | MiniMax H3 Community License (the repo's LICENSE is identical to MiniMax's) |
+
 MOSS-Image-SFT weights are downloaded with the Beta 7 package's `prepare_base.exe --only moss_image_sft`. It unpacks `LICENSE`, `LICENSE-Qwen3.5-9B` (text encoder) and `Notice` into `all_model_weights/moss_image_sft/`. Keep those files with any copy you make.
 
 SeedVR2-3B weights are downloaded with `prepare_base.exe --only seedvr2`, which saves the upstream `LICENSE` and a `Notice` with them. Keep those files with any copy you make.
