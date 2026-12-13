@@ -10,9 +10,9 @@ VigenFlow runs on your CPU and NPU, with a browser UI built in. Your prompts and
 
 ## ✨ What's New in v0.2.1
 
-- **Video with sound: MiniMax-H3.** Make a video from a prompt, or from a first frame (and an optional last frame). Its soundtrack is generated together with the picture: describe the background in **Sound** and **Music**, and put speech or a sound at one moment in the prompt. Videos are 5.17 to 14.38 s at 24 fps. A 5.17 s image-to-video at 576 × 768 takes about 5.5 minutes on Windows.
-- **Weights made on your PC.** VigenFlow does not redistribute MiniMax-H3's weights. `prepare_base.exe --only minimax_h3` (Windows: `.\prepare\prepare_base.exe`, Ubuntu: `prepare/prepare_base.exe`) shows the [MiniMax H3 Community License](https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/12253298adb81e36757eabebb81d2ba1c0cc70cc/LICENSE), then reads the official checkpoints and the LightX2V 4-step LoRA from Hugging Face and converts them for the NPU (about 74 GB on disk). The license grants no rights in the United States, the EU, the UK or South Korea unless MiniMax gives you a license: [apply here](https://platform.minimax.io/h3-license) first if you are there.
-- **Windows and Ubuntu.** Both v0.2.1 packages and the Docker image have the 12 Beta 9 models plus MiniMax-H3.
+- **Video with sound: MiniMax-H3.** Text or image to video (optional last frame), 5.17 to 14.38 s at 24 fps. Describe the soundtrack in **Sound** and **Music**. A 5.17 s video at 576 × 768 takes about 5.5 minutes.
+- **Weights converted on your PC** (about 74 GB): run `prepare_base.exe --only minimax_h3`. Its [license](https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/12253298adb81e36757eabebb81d2ba1c0cc70cc/LICENSE) gives no rights in the US, EU, UK or South Korea without MiniMax's approval ([apply here](https://platform.minimax.io/h3-license)).
+- **Windows, Ubuntu and Docker** all have MiniMax-H3 plus the 12 Beta 9 models.
 
 See the [v0.2.1 release notes](https://github.com/jia1217/vigenflow/releases/tag/v0.2.1) for details, or the [update logs](docs/updated_logs.md) for changes in every version.
 
