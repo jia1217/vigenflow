@@ -12,7 +12,7 @@ VigenFlow runs on your CPU and NPU, with a browser UI built in. Your prompts and
 
 - **Video with sound: MiniMax-H3.** Make a video from a prompt, or from a first frame (and an optional last frame). Its soundtrack is generated together with the picture: describe the background in **Sound** and **Music**, and put speech or a sound at one moment in the prompt. Videos are 5.17 to 14.38 s at 24 fps. A 5.17 s image-to-video at 576 × 768 takes about 5.5 minutes on Windows.
 - **Weights made on your PC.** VigenFlow does not redistribute MiniMax-H3's weights. `prepare_base.exe --only minimax_h3` (Windows: `.\prepare\prepare_base.exe`, Ubuntu: `prepare/prepare_base.exe`) shows the [MiniMax H3 Community License](https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/12253298adb81e36757eabebb81d2ba1c0cc70cc/LICENSE), then reads the official checkpoints and the LightX2V 4-step LoRA from Hugging Face and converts them for the NPU (about 74 GB on disk). The license grants no rights in the United States, the EU, the UK or South Korea unless MiniMax gives you a license: [apply here](https://platform.minimax.io/h3-license) first if you are there.
-- **Windows and Ubuntu.** Both v0.2.1 packages have the 12 Beta 9 models plus MiniMax-H3. The Docker image stays at Beta 9.
+- **Windows and Ubuntu.** Both v0.2.1 packages and the Docker image have the 12 Beta 9 models plus MiniMax-H3.
 
 See the [v0.2.1 release notes](https://github.com/jia1217/vigenflow/releases/tag/v0.2.1) for details, or the [update logs](docs/updated_logs.md) for changes in every version.
 
@@ -171,7 +171,7 @@ Coming from Beta 7 or older? Also see the [Beta 8 release notes](https://github.
 
 ### 🐳 Docker or Podman (Ubuntu)
 
-The Docker image holds the Beta 9 Ubuntu package, XRT and `ffmpeg`. On the host you need only the NPU driver ([above](#-install-the-npu-driver-one-time)). Docker Desktop and WSL2 can't see the NPU, so use Docker Engine or Podman on Linux.
+The Docker image holds the v0.2.1 Ubuntu package, XRT and `ffmpeg`. On the host you need only the NPU driver ([above](#-install-the-npu-driver-one-time)). Docker Desktop and WSL2 can't see the NPU, so use Docker Engine or Podman on Linux.
 
 **One command:** it checks the driver, installs Docker if you have neither Docker nor Podman, asks which models to download, and starts VigenFlow:
 
@@ -207,7 +207,7 @@ docker run -d --name vigenflow --device /dev/accel --ulimit memlock=-1:-1 \
 
 - **Edit images:** choose an editing model, add your images and describe the change. Type **@** in the prompt to mention an image. Use the before/after slider to compare the result.
 - **Upscale an image:** choose `seedvr2-3B`, add an image, pick a square size and click **Upscale image**. You don't need a prompt.
-- **Make a video:** choose `ltx-video-2B` in the **Video** group, describe the video and generate. The result is an MP4. To start from an image, add it under **First frame (optional)**.
+- **Make a video:** choose `ltx-video-2B` or `minimax-h3` in the **Video** group, describe the video and generate. The result is an MP4 (with sound for MiniMax-H3). To start from an image, add it under **First frame (optional)**; MiniMax-H3 also takes an optional **Last frame**.
 - **Keep the model loaded:** this is on by default, so the next image with the same model, size and LoRAs starts faster. It uses memory between images (for example about 8 GB for FLUX.2-klein-4B). To free the memory after every image, untick **Keep denoising weights loaded**.
 - **Use LoRA styles:** select them in the browser. All ten generation and editing models support LoRAs; SeedVR2-3B doesn't. To add or remove styles, edit `server_running/exe_models/<model>/loras.jsonc`, then refresh the page. Most Civitai downloads need your API key in that file's `"civitai_token"` field. Remove the key before you share the file.
 - **Reuse prompts:** save a prompt with **Save as preset**, then type **/** in the prompt box to use it again.

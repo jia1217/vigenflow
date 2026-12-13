@@ -19,6 +19,7 @@
 #   VIGENFLOW_ACCEPT_QWEN_LICENSE  yes accepts Qwen's license (qwen_image_2_1_turbo)
 #   VIGENFLOW_ACCEPT_FLUX3_LICENSE yes accepts the FLUX Kommunity License (flux3_image_klein)
 #   VIGENFLOW_ACCEPT_LTX_LICENSE   yes accepts the LTXV Open Weights License (ltx_video_2B)
+#   VIGENFLOW_ACCEPT_MINIMAX_H3_LICENSE  yes accepts the MiniMax H3 Community License (minimax_h3)
 #   VIGENFLOW_WEBUI                1 or 0: also start OpenWebUI or not (default: ask; VigenFlow has its own web UI)
 #
 # Written for Windows PowerShell 5.1, which irm | iex runs in by default.
@@ -31,7 +32,7 @@ function Install-VigenFlow {
     $apiPort = 11283
     $webuiVersion = '0.11.4'  # the OpenWebUI version VigenFlow is tested with
     $allModels = @('flux2_klein_4B', 'z_image_turbo', 'krea2_turbo', 'flux1_schnell', 'qwen_image_2_1_turbo', 'seedvr2',
-                   'flux3_image_klein', 'moss_image_sft', 'ltx_video_2B')
+                   'flux3_image_klein', 'moss_image_sft', 'ltx_video_2B', 'minimax_h3')
     $interactive = [Environment]::UserInteractive -and -not [Console]::IsInputRedirected
 
     function Say([string]$text) { Write-Host "`n==> $text" -ForegroundColor Cyan }
@@ -118,7 +119,7 @@ function Install-VigenFlow {
     if (Test-Path -LiteralPath $stateFile) { $defaultRoot = (Get-Content -LiteralPath $stateFile -Raw).Trim() }
     $root = $env:VIGENFLOW_DIR
     if (-not $root) {
-        Write-Host "`nThe install folder needs room for the model weights: 5 to 138 GB, depending on the models."
+        Write-Host "`nThe install folder needs room for the model weights: 5 to 212 GB, depending on the models`n(MiniMax H3 needs about 80 GB free while it is converted)."
         $root = Ask "Install folder [$defaultRoot]" $defaultRoot
     }
     New-Item -ItemType Directory -Force -Path $root | Out-Null
@@ -195,13 +196,17 @@ Which models do you want to download?
   8) MOSS-Image-SFT         16 GB   its default LoRA adds 1.2 GB on first use. Needs Beta 7 or later
   9) LTX-Video 2B         20.0 GB   text or a first image to video (MP4, up to 4 s); LTXV Open Weights
                                      License, which you are asked to accept. Needs Beta 8 or later
-  a) all nine         about 138 GB
+ 10) MiniMax H3           69 GB   text or a first image to video with sound; converted on your PC (about
+                                     80 GB free while converting). MiniMax H3 Community License, which you
+                                     are asked to accept: no rights in the US, EU, UK or South Korea without
+                                     MiniMax's approval (https://platform.minimax.io/h3-license). Needs v0.2.1
+  a) all ten          about 212 GB
 Models you already have are only updated.
 '@
         $chosen = @()
         foreach ($choice in ((Ask 'Type the numbers separated by spaces [1]' '1') -split '[\s,]+')) {
             if ($choice -in @('a', 'all')) { $chosen = @('all'); break }
-            if ($choice -match '^[1-9]$') { $chosen += $allModels[[int]$choice - 1] }
+            if ($choice -match '^([1-9]|10)$') { $chosen += $allModels[[int]$choice - 1] }
             elseif ($choice) { throw "Unknown choice: $choice" }
         }
         $models = @($chosen | Select-Object -Unique) -join ','
@@ -227,7 +232,8 @@ Models you already have are only updated.
     $prepareOk = $true
     $catalog = Get-Content -LiteralPath (Join-Path (Join-Path $package 'prepare') 'prepare_models.jsonc') -Raw
     foreach ($m in $selected) {
-        # A model newer than this release (FLUX.3 before Beta 6, MOSS before Beta 7, LTX-Video before Beta 8)
+        # A model newer than this release (FLUX.3 before Beta 6, MOSS before Beta 7, LTX-Video before Beta 8,
+        # MiniMax H3 before v0.2.1)
         # is not in its catalog.
         if ($catalog -notmatch ('"id"\s*:\s*"' + [regex]::Escape($m) + '"')) {
             if ($models -ne 'all') {
@@ -240,7 +246,8 @@ Models you already have are only updated.
         if (($m -eq 'krea2_turbo' -and $env:VIGENFLOW_ACCEPT_KREA_LICENSE -eq 'yes') -or
             ($m -eq 'qwen_image_2_1_turbo' -and $env:VIGENFLOW_ACCEPT_QWEN_LICENSE -eq 'yes') -or
             ($m -eq 'flux3_image_klein' -and $env:VIGENFLOW_ACCEPT_FLUX3_LICENSE -eq 'yes') -or
-            ($m -eq 'ltx_video_2B' -and $env:VIGENFLOW_ACCEPT_LTX_LICENSE -eq 'yes')) {
+            ($m -eq 'ltx_video_2B' -and $env:VIGENFLOW_ACCEPT_LTX_LICENSE -eq 'yes') -or
+            ($m -eq 'minimax_h3' -and $env:VIGENFLOW_ACCEPT_MINIMAX_H3_LICENSE -eq 'yes')) {
             $prepareArgs += '--accept_license'
         }
         & (Join-Path (Join-Path $package 'prepare') 'prepare_base.exe') @prepareArgs
@@ -256,8 +263,8 @@ Models you already have are only updated.
     if (-not $installed) { throw 'No model weights were downloaded; see the messages above.' }
     if (-not $prepareOk) { Say 'Some models were not downloaded (see above). Starting with the ones that are here.' }
     # z-image-turbo is vgf-serve's own default; otherwise the first image model that is here, and the
-    # SeedVR2 upscaler or LTX-Video only when nothing else is here.
-    $imageModels = @($installed | Where-Object { $_ -notin @('seedvr2', 'ltx_video_2B') })
+    # SeedVR2 upscaler or a video model only when nothing else is here.
+    $imageModels = @($installed | Where-Object { $_ -notin @('seedvr2', 'ltx_video_2B', 'minimax_h3') })
     $first = if ($imageModels) { $imageModels[0] } else { $installed[0] }
     $defaultModel = switch ($first) {
         'qwen_image_2_1_turbo' { 'qwen-image-2.1-turbo' }  # the one ID with a dot

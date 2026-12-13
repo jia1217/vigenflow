@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Check a built Docker/Podman image without an NPU or model weights.
 
-python3 docker/tests/check_image.py vigenflow:beta9 [--engine 'sudo docker']
+python3 docker/tests/check_image.py vigenflow:v0.2.1 [--engine 'sudo docker']
 Starts a temporary container, checks server discovery and packaged checksums, then removes it.
 This does not run image generation or editing. The workers need AVX-512, so their --help check is
 skipped on a machine without it.
@@ -16,7 +16,8 @@ from urllib.request import urlopen
 
 MODELS = {'flux1-schnell', 'flux2-klein-4B', 'flux2-klein-4B-edit', 'krea2-turbo',
           'z-image-turbo', 'qwen-image-2.1-turbo', 'qwen-image-2.1-turbo-edit', 'flux3-image-klein',
-          'flux3-image-klein-edit', 'moss-image-sft', 'seedvr2-3B', 'ltx-video-2B'}
+          'flux3-image-klein-edit', 'moss-image-sft', 'seedvr2-3B', 'ltx-video-2B', 'minimax-h3'}
+VIDEO = {'ltx-video-2B', 'minimax-h3'}
 APP = '/opt/vigenflow/app'
 
 
@@ -53,14 +54,15 @@ def main():
         assert served == MODELS, served
         run('exec', '-w', APP, container, 'sha256sum', '--check', '--quiet', 'SHA256SUMS')
         help_text = run('exec', container, '/usr/local/bin/vigenflow', '--help')
-        # vgf-serve --help (Beta 8 and 9) does not list ltx-video-2B; /v1/models above checks it.
-        missing = {model for model in MODELS - {'ltx-video-2B'} if model not in help_text}
+        # vgf-serve --help (Beta 8 to v0.2.1) does not list the video models; /v1/models above checks them.
+        missing = {model for model in MODELS - VIDEO if model not in help_text}
         assert not missing, missing
         run('exec', container, '/usr/local/bin/vigenflow', 'prepare', '--help')
         with urlopen(base + '/', timeout=5) as response:
             assert response.status == 200 and b'<html' in response.read().lower(), 'no browser UI at /'
         run('exec', container, 'test', '!', '-e', APP + '/server_running/lib')
-        run('exec', container, 'sh', '-ec', 'ffmpeg -hide_banner -encoders | grep -qw libx264')
+        run('exec', container, 'sh', '-ec', 'e="$(ffmpeg -hide_banner -encoders)"; '
+            'printf "%s\\n" "$e" | grep -qw libx264; printf "%s\\n" "$e" | grep -qw aac')
         checked = 'workers without lib/'
         if 'avx512f' in Path('/proc/cpuinfo').read_text().split():
             run('exec', container, 'sh', '-ec',
@@ -69,7 +71,7 @@ def main():
             checked += ' and their --help'
         else:
             print('No AVX-512 on this machine: worker --help check skipped')
-        print('PASS: image checksums, entrypoint help, health, browser UI, all twelve model IDs, ffmpeg with libx264, ' + checked)
+        print('PASS: image checksums, entrypoint help, health, browser UI, all thirteen model IDs, ffmpeg with libx264 and aac, ' + checked)
     except Exception:
         print(run('logs', container))
         raise
