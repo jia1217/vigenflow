@@ -7,7 +7,7 @@
 [CmdletBinding()]
 param([string[]]$Models = @('flux1_schnell', 'flux2_klein_4B', 'flux2_klein_4B_edit', 'krea2_turbo', 'z_image_turbo',
                             'qwen_image_2_1_turbo', 'qwen_image_2_1_turbo_edit', 'moss_image_sft',
-                            'flux3_image_klein', 'flux3_image_klein_edit', 'seedvr2_3B', 'ltx_video_2B'))
+                            'flux3_image_klein', 'flux3_image_klein_edit', 'seedvr2_3B', 'ltx_video_2B', 'minimax_h3'))
 
 $ErrorActionPreference = 'Stop'
 $srcRoot = Split-Path -Parent $PSScriptRoot
@@ -70,6 +70,8 @@ foreach ($model in $Models) {
             $failures.Add("$model run.exe --help exited with $LASTEXITCODE`n$help")
         } elseif ($model -eq 'ltx_video_2B' -and $help -notmatch '--image\b') {
             $failures.Add("The LTX-Video Windows host is missing the --image first-frame option.")
+        } elseif ($model -eq 'minimax_h3' -and ($help -notmatch '--first_image\b' -or $help -notmatch '--last_image\b')) {
+            $failures.Add("The MiniMax-H3 Windows host is missing the --first_image or --last_image option.")
         }
     }
     Write-Host "checked $model"

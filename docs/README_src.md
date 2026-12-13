@@ -183,7 +183,7 @@ under the NPU bundle root. See [server setup](../src/server_unified/README.md#qw
 
 ## Compile Model Worker Launchers on Windows
 
-Windows uses the same launcher sources for all twelve models. On Windows they
+Windows uses the same launcher sources for all thirteen models. On Windows they
 call the host DLL instead of embedding the host runtime. Their prebuilt host
 libraries are in `src/lib` next to the Ubuntu ones:
 `host_<model>.dll` with its import library `host_<model>.lib`, and the runtime
@@ -197,7 +197,7 @@ installed:
 
 ```bat
 cd vigenflow\src\models
-build_windows.bat                    &rem all twelve launchers
+build_windows.bat                    &rem all thirteen launchers
 build_windows.bat flux2_klein_4B     &rem or only some
 ..\exe_models_win\flux2_klein_4B\run.exe --help
 ```
@@ -227,6 +227,15 @@ beside `run.exe`, then on `PATH`, and stops with an install hint
 (`winget install Gyan.FFmpeg`) when there is none. Text-to-video uses the `libx264` encoder. Image-to-video (`--image`) also uses H.264
 decoding and raw video I/O to prepare the first frame. The beta9 Windows package supplies
 a compatible FFmpeg build and its source next to the worker.
+
+The MiniMax-H3 launcher `src/exe_models_win/minimax_h3/run.exe` (Windows only
+for now; there is no `libhost_minimax_h3.so` in `src/lib`) finds FFmpeg the
+same way. Its MP4 has a soundtrack, so its FFmpeg needs the `aac` encoder,
+the `wav` demuxer with `pcm_s16le`, and the `apad`, `atrim`, `aresample` and
+`aformat` filters as well as `libx264`. The v0.2.1 Windows package has its
+own FFmpeg build with these, and its source, in `exe_models/minimax_h3/`. Its
+weights are not downloaded: `prepare_base.exe --only minimax_h3` from the
+v0.2.1 package converts the official MiniMax-H3 checkpoints on the user's PC.
 
 `check_windows.ps1` checks the result without the NPU: each launcher imports
 only `KERNEL32` and its host DLL, each host DLL exports its entry point, and
