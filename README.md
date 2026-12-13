@@ -4,15 +4,15 @@
 
 VigenFlow runs on your CPU and NPU, with a browser UI built in. Your prompts and images stay on your PC. The packages need no Python or Docker.
 
-**[Download for Windows (v0.2.1)](https://github.com/jia1217/vigenflow/releases/download/v0.2.1/vgf_0.2.1_windows_amd64.zip)** · **[Download for Ubuntu (Beta 9)](https://github.com/jia1217/vigenflow/releases/download/v0.2.0-beta.9/vgf_0.2.0-beta.9_ubuntu_amd64.zip)** · **[Docker (Ubuntu)](#-docker-or-podman-ubuntu)** · **[Get started](#-getting-started)** · **[Models](#-supported-models)** · **[Gallery](#-gallery)** · **[ComfyUI nodes](https://github.com/jia1217/ComfyUI-vigenflow)**
+**[Download for Windows (v0.2.1)](https://github.com/jia1217/vigenflow/releases/download/v0.2.1/vgf_0.2.1_windows_amd64.zip)** · **[Download for Ubuntu (v0.2.1)](https://github.com/jia1217/vigenflow/releases/download/v0.2.1/vgf_0.2.1_ubuntu_amd64.zip)** · **[Docker (Ubuntu)](#-docker-or-podman-ubuntu)** · **[Get started](#-getting-started)** · **[Models](#-supported-models)** · **[Gallery](#-gallery)** · **[ComfyUI nodes](https://github.com/jia1217/ComfyUI-vigenflow)**
 
 ---
 
-## ✨ What's New in v0.2.1 (Windows)
+## ✨ What's New in v0.2.1
 
 - **Video with sound: MiniMax-H3.** Make a video from a prompt, or from a first frame (and an optional last frame). Its soundtrack is generated together with the picture: describe the background in **Sound** and **Music**, and put speech or a sound at one moment in the prompt. Videos are 5.17 to 14.38 s at 24 fps. A 5.17 s image-to-video at 576 × 768 takes about 5.5 minutes on Windows.
-- **Weights made on your PC.** VigenFlow does not redistribute MiniMax-H3's weights. `.\prepare\prepare_base.exe --only minimax_h3` shows the [MiniMax H3 Community License](https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/12253298adb81e36757eabebb81d2ba1c0cc70cc/LICENSE), then reads the official checkpoints and the LightX2V 4-step LoRA from Hugging Face and converts them for the NPU (about 74 GB on disk). The license grants no rights in the United States, the EU, the UK or South Korea unless MiniMax gives you a license: [apply here](https://platform.minimax.io/h3-license) first if you are there.
-- **Only Windows for now.** v0.2.1 is a Windows package with the 12 Beta 9 models plus MiniMax-H3. The Ubuntu package and the Docker image stay at Beta 9.
+- **Weights made on your PC.** VigenFlow does not redistribute MiniMax-H3's weights. `prepare_base.exe --only minimax_h3` (Windows: `.\prepare\prepare_base.exe`, Ubuntu: `prepare/prepare_base.exe`) shows the [MiniMax H3 Community License](https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/12253298adb81e36757eabebb81d2ba1c0cc70cc/LICENSE), then reads the official checkpoints and the LightX2V 4-step LoRA from Hugging Face and converts them for the NPU (about 74 GB on disk). The license grants no rights in the United States, the EU, the UK or South Korea unless MiniMax gives you a license: [apply here](https://platform.minimax.io/h3-license) first if you are there.
+- **Windows and Ubuntu.** Both v0.2.1 packages have the 12 Beta 9 models plus MiniMax-H3. The Docker image stays at Beta 9.
 
 See the [v0.2.1 release notes](https://github.com/jia1217/vigenflow/releases/tag/v0.2.1) for details, or the [update logs](docs/updated_logs.md) for changes in every version.
 
@@ -59,11 +59,11 @@ Each editing model uses the same download as its text-to-image model.
 | Model | Model ID | Tasks | Download size | Steps | Time | Windows | Ubuntu |
 | --- | --- | --- | ---: | ---: | ---: | :---: | :---: |
 | **LTX-Video 2B** (0.9.8 distilled) | `ltx-video-2B` | Text to video, image to video | 20.0 GB | 10 | about 72 s / 74 s | ✅ | ✅ |
-| **MiniMax-H3** (LightX2V 4-step LoRA) | `minimax-h3` | Text or image to video, with sound | about 74 GB, converted on your PC | 4 | about 5.5 min | ✅ (v0.2.1) | – |
+| **MiniMax-H3** (LightX2V 4-step LoRA) | `minimax-h3` | Text or image to video, with sound | about 74 GB, converted on your PC | 4 | about 5.5 min | ✅ (v0.2.1) | ✅ (v0.2.1) |
 
 The times are for the default video, text to video / image to video: 1216 × 704, 4 s at 30 fps (121 frames). A 768 × 512, 2 s video takes about 19 s. For image to video, the first frame is center-cropped to the video size. Sizes are 256 to 1280 pixels per side, in multiples of 32. On Ubuntu, LTX-Video needs `ffmpeg` to save the MP4; `start.sh` offers to install it.
 
-The MiniMax-H3 time is for a 5.17 s video (124 frames at 24 fps) at 576 × 768 from a first frame, on Windows. Its default is 1024 × 576. Videos are 124 to 345 frames (5.17 to 14.38 s), 256 to 1024 pixels per side in multiples of 32. The Windows package includes the FFmpeg it needs for the sound.
+The MiniMax-H3 time is for a 5.17 s video (124 frames at 24 fps) at 576 × 768 from a first frame, on Windows. Its default is 1024 × 576. Videos are 124 to 345 frames (5.17 to 14.38 s), 256 to 1024 pixels per side in multiples of 32. On Ubuntu, a 1024 × 576, 5.17 s text-to-video takes about 7 minutes. The Windows package includes the FFmpeg it needs for the sound; on Ubuntu, MiniMax-H3 needs `ffmpeg` like LTX-Video.
 
 **Image sizes:** 16 to 2048 pixels per side, in multiples of 16. FLUX.3 starts at 64 pixels. SeedVR2-3B makes square images only.
 
@@ -139,7 +139,7 @@ To download a different model, use one of these names with `--only`:
 - **Text-to-image:** `flux1_schnell`, `krea2_turbo`, `moss_image_sft`, `z_image_turbo`
 - **Text-to-image and editing:** `flux2_klein_4B`, `flux3_image_klein`, `qwen_image_2_1_turbo`
 - **Upscaling:** `seedvr2` (4.7 GB)
-- **Video:** `ltx_video_2B` (20.0 GB); on Windows also `minimax_h3` (about 74 GB, converted on your PC after you accept its license; see [Model licenses](#model-licenses))
+- **Video:** `ltx_video_2B` (20.0 GB), `minimax_h3` (about 74 GB, converted on your PC after you accept its license; see [Model licenses](#model-licenses))
 
 ### 3. Make an image
 
@@ -149,11 +149,13 @@ To download a different model, use one of these names with `--only`:
 
 Press **Ctrl+C** in the terminal to stop VigenFlow.
 
-### Upgrading to v0.2.1 (Windows)
+### Upgrading to v0.2.1
 
 1. Stop the Beta 9 server.
 2. Extract v0.2.1 beside your `all_model_weights` folder. All Beta 9 models keep using the weights you already have.
-3. For MiniMax-H3, run `.\prepare\prepare_base.exe --only minimax_h3` once from the v0.2.1 folder.
+3. For MiniMax-H3, run the downloader once from the v0.2.1 folder:
+   - Windows: `.\prepare\prepare_base.exe --only minimax_h3`
+   - Ubuntu: `prepare/prepare_base.exe --only minimax_h3`
 4. If you added your own LoRAs, copy those entries into the same model's `loras.jsonc` file in v0.2.1.
 
 ### Upgrading from Beta 8
