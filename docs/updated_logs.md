@@ -4,11 +4,10 @@
 
 The main changes in each VigenFlow release, newest first. Select a version to see its full release notes and downloads. Times are approximate, for one 1024 × 1024 image on the Ryzen AI 9 HX 370.
 
-## [v0.2.1](https://github.com/jia1217/vigenflow/releases/tag/v0.2.1) (Windows)
+## [v0.2.1](https://github.com/jia1217/vigenflow/releases/tag/v0.2.1)
 
 - **New:** MiniMax-H3, text or image to video with a generated soundtrack (5.17 to 14.38 s at 24 fps). A 5.17 s image-to-video at 576 × 768 takes about 5.5 minutes.
 - **New:** `prepare_base.exe --only minimax_h3` converts MiniMax-H3's official weights on your PC (about 74 GB) after you accept its license. The license grants no rights in the US, the EU, the UK or South Korea without a license from MiniMax.
-- **Changed:** Windows only. The Ubuntu package and the Docker image stay at Beta 9.
 
 ## [v0.2.0 Beta 9](https://github.com/jia1217/vigenflow/releases/tag/v0.2.0-beta.9)
 
