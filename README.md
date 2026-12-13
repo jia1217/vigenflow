@@ -11,7 +11,7 @@ VigenFlow runs on your CPU and NPU, with a browser UI built in. Your prompts and
 ## ✨ What's New in v0.2.1
 
 - **Video with sound: MiniMax-H3.** Text or image to video (optional last frame), 5.17 to 14.38 s at 24 fps. Describe the soundtrack in **Sound** and **Music**. A 5.17 s video at 576 × 768 takes about 5.5 minutes.
-- **Weights converted on your PC** (about 74 GB of BFP16 weights): run `prepare_base.exe --only minimax_h3`. Its [license](https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/12253298adb81e36757eabebb81d2ba1c0cc70cc/LICENSE) gives no rights in the US, EU, UK or South Korea without MiniMax's approval ([apply here](https://platform.minimax.io/h3-license)).
+- **Weights converted on your PC** (about 74 GB of BFP16 weights): run `prepare_base.exe --only minimax_h3`. Its [license](https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/12253298adb81e36757eabebb81d2ba1c0cc70cc/LICENSE) gives no rights in the US, EU, UK or South Korea without MiniMax's approval ([apply here](https://platform.minimax.io/h3-license)). The weights are read from disk a layer at a time, so peak RAM use stays under 7 GB (6.8 GB for a 1024 × 576, 14.38 s video on Ubuntu).
 - **Windows, Ubuntu and Docker** all have MiniMax-H3 plus the 12 Beta 9 models.
 
 See the [v0.2.1 release notes](https://github.com/jia1217/vigenflow/releases/tag/v0.2.1) for details, or the [update logs](docs/updated_logs.md) for changes in every version.
