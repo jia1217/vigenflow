@@ -17,7 +17,7 @@ VigenFlow runs on your CPU and NPU, with a browser UI built in. Your prompts and
 See the [v0.2.1 release notes](https://github.com/jia1217/vigenflow/releases/tag/v0.2.1) for details, or the [update logs](docs/updated_logs.md) for changes in every version.
 
 <p align="center">
-  <a href="assets/examples/v0.2.1/minimax-h3-web-ui.png"><img src="assets/examples/v0.2.1/minimax-h3-web-ui.png" width="100%" alt="VigenFlow Studio on Windows with MiniMax-H3 selected: a first frame added, 576 × 896 output, 5.17 s at 24 fps, the Sound and Music boxes, a prompt about an elven woman with butterflies, and the preview while the video is being generated"></a><br>
+  <a href="assets/examples/v0.2.1/minimax-h3-web-ui.png"><img src="assets/examples/v0.2.1/minimax-h3-web-ui.png" width="100%" alt="VigenFlow Studio with MiniMax-H3 selected: a first frame added, 576 × 896 output, the optional Last frame box, 5.17 s at 24 fps, the Sound and Music boxes, a prompt about an elven woman with butterflies, and the preview while the video is being generated"></a><br>
   <sub><b>v0.2.1 web UI</b> · MiniMax-H3 image to video, 576 × 896, 124 frames, with <b>Sound</b> and <b>Music</b></sub>
 </p>
 
