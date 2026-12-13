@@ -11,7 +11,7 @@ VigenFlow runs on your CPU and NPU, with a browser UI built in. Your prompts and
 ## ✨ What's New in v0.2.1
 
 - **Video with sound: MiniMax-H3.** Text or image to video (optional last frame), 5.17 to 14.38 s at 24 fps. Describe the soundtrack in **Sound** and **Music**. A 5.17 s video at 576 × 768 takes about 5.5 minutes.
-- **Weights converted on your PC** (about 74 GB): run `prepare_base.exe --only minimax_h3`. Its [license](https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/12253298adb81e36757eabebb81d2ba1c0cc70cc/LICENSE) gives no rights in the US, EU, UK or South Korea without MiniMax's approval ([apply here](https://platform.minimax.io/h3-license)).
+- **Weights converted on your PC** (about 74 GB of BFP16 weights): run `prepare_base.exe --only minimax_h3`. Its [license](https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/12253298adb81e36757eabebb81d2ba1c0cc70cc/LICENSE) gives no rights in the US, EU, UK or South Korea without MiniMax's approval ([apply here](https://platform.minimax.io/h3-license)).
 - **Windows, Ubuntu and Docker** all have MiniMax-H3 plus the 12 Beta 9 models.
 
 See the [v0.2.1 release notes](https://github.com/jia1217/vigenflow/releases/tag/v0.2.1) for details, or the [update logs](docs/updated_logs.md) for changes in every version.
@@ -27,19 +27,21 @@ See the [v0.2.1 release notes](https://github.com/jia1217/vigenflow/releases/tag
 
 ## 🧠 Supported Models
 
-Use the **model ID** in the browser or API. To download a model, see [Getting Started](#-getting-started).
+Use the **model ID** in the browser or API. To download a model, see [Getting Started](#-getting-started). Click a model name to see its examples.
 
 ### Text-to-Image
 
-| Model | Model ID | Download size | Steps | Time | Windows | Ubuntu |
+| Model | Model ID | Weights (BFP16) | Steps | Time | Windows | Ubuntu |
 | --- | --- | ---: | ---: | ---: | :---: | :---: |
-| **FLUX.1-schnell** | `flux1-schnell` | 27 GB | 4 | 18.2 s | ✅ | ✅ |
-| **FLUX.2-klein-4B** | `flux2-klein-4B` | 8.6 GB | 4 | 7.7 s | ✅ | ✅ |
-| **FLUX.3 image klein** | `flux3-image-klein` | 11.4 GB | 16 | 29.4 s | ✅ | ✅ |
-| **Krea 2 Turbo** | `krea2-turbo` | 20.3 GB | 8 | 42.4 s | ✅ | ✅ |
-| **MOSS-Image-SFT** | `moss-image-sft` | 16 GB + LoRA | 4 | 12.6 s | ✅ | ✅ |
-| **Qwen Image 2.1 Turbo** | `qwen-image-2.1-turbo` | 19.6 GB | 8 | 30.1 s | ✅ | ✅ |
-| **Z-Image-Turbo** | `z-image-turbo` | 12 GB | 4 or 8 | 16.8 s (4 steps) | ✅ | ✅ |
+| **[FLUX.1-schnell](docs/examples/flux1-schnell.md)** | `flux1-schnell` | 27 GB | 4 | 18.2 s | ✅ | ✅ |
+| **[FLUX.2-klein-4B](docs/examples/flux2-klein-4B.md)** | `flux2-klein-4B` | 8.6 GB | 4 | 7.7 s | ✅ | ✅ |
+| **[FLUX.3 image klein](docs/examples/flux3-image-klein.md)** | `flux3-image-klein` | 11.4 GB | 16 | 29.4 s | ✅ | ✅ |
+| **[Krea 2 Turbo](docs/examples/krea2-turbo.md)** | `krea2-turbo` | 20.3 GB | 8 | 42.4 s | ✅ | ✅ |
+| **[MOSS-Image-SFT](docs/examples/moss-image-sft.md)** | `moss-image-sft` | 16 GB + LoRA | 4 | 12.6 s | ✅ | ✅ |
+| **[Qwen Image 2.1 Turbo](docs/examples/qwen-image-2.1-turbo.md)** | `qwen-image-2.1-turbo` | 19.6 GB | 8 | 30.1 s | ✅ | ✅ |
+| **[Z-Image-Turbo](docs/examples/z-image-turbo.md)** | `z-image-turbo` | 12 GB | 4 or 8 | 16.8 s (4 steps) | ✅ | ✅ |
+
+**Weights (BFP16)** is the download size of the model weights, which come already converted, mostly to BFP16, the block format the NPU uses. MiniMax-H3 is the exception: its official weights are read from Hugging Face (about 93 GB) and converted on your PC, keeping about 74 GB.
 
 The MOSS row uses its default `turbo4` LoRA. The `dmd8` LoRA uses 8 steps and takes about 23.6 s (one run). Use one or the other, not both. Each is a 1.2 GB download the first time you use it. Without either LoRA, MOSS uses 50 steps and takes about 4.5 minutes.
 
@@ -47,19 +49,19 @@ The MOSS row uses its default `turbo4` LoRA. The `dmd8` LoRA uses 8 steps and ta
 
 | Model | Model ID | Input images | Steps | Time | Windows | Ubuntu |
 | --- | --- | ---: | ---: | ---: | :---: | :---: |
-| **FLUX.2-klein-4B Edit** | `flux2-klein-4B-edit` | 1–4 | 4 | 17.2 s | ✅ | ✅ |
-| **FLUX.3 image klein Edit** | `flux3-image-klein-edit` | 1–10 | 16 | 65.8 s | ✅ | ✅ |
-| **Qwen Image 2.1 Turbo Edit** | `qwen-image-2.1-turbo-edit` | 1–10 | 8 | 41.6 s | ✅ | ✅ |
-| **SeedVR2-3B** (upscaling) | `seedvr2-3B` | 1 | 1 | 5.3 s | ✅ | ✅ |
+| **[FLUX.2-klein-4B Edit](docs/examples/flux2-klein-4B-edit.md)** | `flux2-klein-4B-edit` | 1–4 | 4 | 17.2 s | ✅ | ✅ |
+| **[FLUX.3 image klein Edit](docs/examples/flux3-image-klein-edit.md)** | `flux3-image-klein-edit` | 1–10 | 16 | 65.8 s | ✅ | ✅ |
+| **[Qwen Image 2.1 Turbo Edit](docs/examples/qwen-image-2.1-turbo-edit.md)** | `qwen-image-2.1-turbo-edit` | 1–10 | 8 | 41.6 s | ✅ | ✅ |
+| **[SeedVR2-3B](docs/examples/seedvr2-3B.md)** (upscaling) | `seedvr2-3B` | 1 | 1 | 5.3 s | ✅ | ✅ |
 
 Each editing model uses the same download as its text-to-image model.
 
 ### Video
 
-| Model | Model ID | Tasks | Download size | Steps | Time | Windows | Ubuntu |
+| Model | Model ID | Tasks | Weights (BFP16) | Steps | Time | Windows | Ubuntu |
 | --- | --- | --- | ---: | ---: | ---: | :---: | :---: |
-| **LTX-Video 2B** (0.9.8 distilled) | `ltx-video-2B` | Text to video, image to video | 20.0 GB | 10 | about 72 s / 74 s | ✅ | ✅ |
-| **MiniMax-H3** (LightX2V 4-step LoRA) | `minimax-h3` | Text or image to video, with sound | about 74 GB, converted on your PC | 4 | about 5.5 min | ✅ (v0.2.1) | ✅ (v0.2.1) |
+| **[LTX-Video 2B](docs/examples/ltx-video-2B.md)** (0.9.8 distilled) | `ltx-video-2B` | Text to video, image to video | 20.0 GB | 10 | about 72 s / 74 s | ✅ | ✅ |
+| **[MiniMax-H3](docs/examples/minimax-h3.md)** (LightX2V 4-step LoRA) | `minimax-h3` | Text or image to video, with sound | about 74 GB, converted on your PC (reads about 93 GB) | 4 | about 5.5 min | ✅ (v0.2.1) | ✅ (v0.2.1) |
 
 The times are for the default video, text to video / image to video: 1216 × 704, 4 s at 30 fps (121 frames). A 768 × 512, 2 s video takes about 19 s. For image to video, the first frame is center-cropped to the video size. Sizes are 256 to 1280 pixels per side, in multiples of 32. On Ubuntu, LTX-Video needs `ffmpeg` to save the MP4; `start.sh` offers to install it.
 
@@ -139,7 +141,7 @@ To download a different model, use one of these names with `--only`:
 - **Text-to-image:** `flux1_schnell`, `krea2_turbo`, `moss_image_sft`, `z_image_turbo`
 - **Text-to-image and editing:** `flux2_klein_4B`, `flux3_image_klein`, `qwen_image_2_1_turbo`
 - **Upscaling:** `seedvr2` (4.7 GB)
-- **Video:** `ltx_video_2B` (20.0 GB), `minimax_h3` (about 74 GB, converted on your PC after you accept its license; see [Model licenses](#model-licenses))
+- **Video:** `ltx_video_2B` (20.0 GB), `minimax_h3` (about 74 GB of BFP16 weights, converted on your PC after you accept its license; see [Model licenses](#model-licenses))
 
 ### 3. Make an image
 
