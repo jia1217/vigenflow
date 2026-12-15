@@ -288,7 +288,10 @@ void stop_kept_worker() {
     kept_worker.reset();
 }
 
-KeptWorker& kept_worker_for(const config::ModelConfig& model, const std::vector<std::string>& args) {
+// first_prompt: the prompt of the request that starts the worker, so the worker's own start-up line
+// ("Prompt = ...") shows it. Not part of the key: later prompts come in the requests.
+KeptWorker& kept_worker_for(const config::ModelConfig& model, const std::vector<std::string>& args,
+                            const std::string& first_prompt) {
     std::string key = model.worker_exe;
     for (const auto& arg : args) key += '\n' + arg;
     if (kept_worker && (kept_worker->key != key || !kept_worker->child.running())) stop_kept_worker();
@@ -305,6 +308,7 @@ KeptWorker& kept_worker_for(const config::ModelConfig& model, const std::vector<
     worker->model_id = model.id;
     std::vector<std::string> start_args = args;
     start_args.insert(start_args.end(), {"--worker", "--keep_denoising"});
+    if (!model.is_ideogram() && !first_prompt.empty()) start_args.push_back("--prompt=" + first_prompt);
     if (config::kVerboseConsole) std::cout << "[INFO] Starting a kept " << model.id << " worker; it holds the denoising weights between images\n";
 #ifdef _WIN32
     // Quoted as for the one-image run: Boost.Process only doubles embedded quotes.
@@ -352,7 +356,7 @@ KeptWorker& kept_worker_for(const config::ModelConfig& model, const std::vector<
 GenerationTimingInfo run_in_kept_worker(const config::ModelConfig& model, const std::vector<std::string>& args,
                                         const GenParams& params, const std::string& output,
                                         const std::vector<std::string>& references) {
-    auto& worker = kept_worker_for(model, args);
+    auto& worker = kept_worker_for(model, args, params.prompt);
     {
         std::lock_guard lock(worker.log_mutex);
         worker.recent_log.clear();
