@@ -264,7 +264,7 @@ pathlib.Path(args[args.index('--output')+1]).write_bytes((root / 'sample.mp4').r
             status, _, body = post_h3(image=data_url, size='auto')
             assert status == 200, body
             canvas = last_launch_is_one_shot('minimax_h3')['args']
-            assert '--image' in canvas
+            assert '--first_image' in canvas  # MiniMax-H3 takes its first frame as --first_image
             # 320x180 -> short edge 768, area cap 768x1344, then the largest side 1024.
             ratio = 320 / 180
             width, height = 768 * ratio, 768.0

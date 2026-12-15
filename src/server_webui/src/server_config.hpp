@@ -107,6 +107,10 @@ std::pair<int, int> video_canvas(const VideoSpec& v, int width, int height);
 // Fallback for POST /v1/images/edits when the server default is not an edit model.
 inline constexpr const char* kEditModelId = "flux2-klein-4B-edit";
 
+// Longest side of a preview frame ("preview": {"size": ...}).
+inline constexpr int kMinPreviewSide = 64;
+inline constexpr int kMaxPreviewSide = 1024;
+
 struct ModelConfig {
     const char* id;
     // worker: ../<directory>/run.exe, else exe_models/<directory>/run.exe; on Windows
@@ -131,7 +135,7 @@ struct ModelConfig {
     // with resize_references, may downsize them. Output size is always sent explicitly
     // because that worker's own default is not 1024x1024.
     bool native_references = false;
-    // Native references: combined size limit in 16 x 16 pixel tokens (0 = none).
+    // Native references: combined token limit (0 = none).
     int reference_token_limit = 0;
     // Upscaler (SeedVR2): one input image, no prompt, square output only. The worker
     // takes -i <image> -u <side> instead of a prompt, steps, LoRAs and --height/--width.
@@ -151,10 +155,20 @@ struct ModelConfig {
     // The video worker also takes a first frame (run.exe --image, LTX-Video image to video).
     // Set at startup when the installed worker has the option.
     bool image_to_video = false;
+    int reference_patch_size = 16;
+    int max_aspect_ratio = 0; // 0 means no additional limit for images
+    // The worker writes preview frames while denoising (run.exe --preview, or "preview" in a kept
+    // worker's request). Set at startup when the installed worker has the option.
+    bool supports_preview = false;
+    // The worker stops the current image on SIGUSR1 and keeps running (POST /v1/cancel).
+    // Set at startup when the installed worker has the option; Ubuntu only.
+    bool supports_cancel = false;
+
+    bool is_ideogram() const { return std::string(directory) == "ideogram_4_6_dev"; }
 };
 
 // Configured at startup, then read-only while serving requests.
-extern std::array<ModelConfig, 13> models;
+extern std::array<ModelConfig, 15> models;
 // The video rules of a video model (MiniMax-H3 or LTX-Video).
 const VideoSpec& video_spec(const ModelConfig& model);
 extern std::string default_model_id;

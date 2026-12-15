@@ -118,6 +118,8 @@ input::file-selector-button {
 .studio { min-width: 0; display: grid; gap: 14px; }
 .preview-panel { padding: 14px; scroll-margin-top: 10px; }
 .preview-heading { margin: 0 3px 12px; }
+.preview-status { display: flex; align-items: center; gap: 8px; }
+#stop { min-height: 28px; padding: 4px 12px; }
 .preview-placeholder, .image-stage {
   display: grid; place-items: center; min-height: clamp(220px, 40vh, 420px); border-radius: 10px;
   border: 1px solid light-dark(#d8dbee,#262936); background-color: light-dark(#f8f9fc,#11131a);
@@ -132,6 +134,8 @@ input::file-selector-button {
 }
 .empty-state strong { font-size: 16px; color: var(--ink); }
 .empty-state p { max-width: 270px; font-size: 12px; }
+#live-frame { display: block; max-width: 100%; max-height: 46vh; width: auto; height: auto; border-radius: 5px; }
+#live-frame[hidden] { display: none; }
 .preview-panel[data-busy="true"] #preview-state { background: light-dark(#e6e8fa,#2a2b49); color: var(--accent); }
 .preview-panel[data-busy="true"] #preview-state::before {
   content: ''; width: 9px; height: 9px; border: 2px solid light-dark(#b2b7dd,#646890); border-top-color: var(--accent);
@@ -472,7 +476,12 @@ R"VGFHTML(                  <span id="sending-tooltip" role="tooltip">Edit sizes
 
                 <div id="keep-denoising-field" class="field" hidden>
                   <label class="ratio-toggle"><input id="keep-denoising" type="checkbox" checked aria-describedby="keep-denoising-help"> Keep denoising weights loaded</label>
-                  <small id="keep-denoising-help" class="help">Images after the first are faster, but memory stays in use (about 11 GB for FLUX.1, 8 GB for FLUX.2, 15 GB for Krea 2, 7 GB for Z-Image, 6 GB for FLUX.2 Edit, 8 GB for Qwen, 9 GB for Qwen Edit, 7 GB for MOSS, 7 GB for FLUX.3, 5 GB for SeedVR2). It is freed by the next image made without this, with another model, or at another size or style.</small>
+                  <small id="keep-denoising-help" class="help">Images after the first are faster, but memory stays in use (about 11 GB for FLUX.1, 8 GB for FLUX.2, 15 GB for Krea 2, 7 GB for Z-Image, 6 GB for FLUX.2 Edit, 8 GB for Qwen, 9 GB for Qwen Edit, 7 GB for MOSS, 7 GB for FLUX.3, 11 GB for Ideogram, 5 GB for SeedVR2). It is freed by the next image made without this, with another model, or at another size or style.</small>
+                </div>
+
+                <div id="live-preview-field" class="field" hidden>
+                  <label class="ratio-toggle"><input id="live-preview" type="checkbox" checked aria-describedby="live-preview-help"> Live preview</label>
+                  <small id="live-preview-help" class="help">Shows a rough version of the image after each step, so you can see where it is going. Adds a few milliseconds per step.</small>
                 </div>
 
               <div class="grid">
@@ -502,7 +511,10 @@ R"VGFHTML(                  <span id="sending-tooltip" role="tooltip">Edit sizes
       <section id="preview-panel" class="preview-panel panel" aria-labelledby="result-heading">
       <div class="preview-heading">
         <h2 id="result-heading">Preview</h2>
-        <span id="preview-state" class="badge">Waiting for input</span>
+        <div class="preview-status">
+          <span id="preview-state" class="badge">Waiting for input</span>
+          <button id="stop" type="button" hidden>Stop</button>
+        </div>
       </div>
       <div id="preview-placeholder" class="preview-placeholder">
         <div class="empty-state">
@@ -510,6 +522,7 @@ R"VGFHTML(                  <span id="sending-tooltip" role="tooltip">Edit sizes
         <strong id="preview-message">No image yet</strong>
         <p id="preview-hint">Enter a prompt to start.</p>
         </div>
+        <img id="live-frame" alt="Preview of the image being made" hidden>
       </div>
       <div id="result" hidden>
         <div class="result-actions">
@@ -731,9 +744,58 @@ R"VGFHTML(          <label for="compare-position">Slide to compare</label>
     catch { throw new Error(`Invalid response (HTTP ${response.status}).`); }
     if (!response.ok) {
       const error = typeof data.error === 'string' ? data.error : data.error?.message;
-      throw new Error(error || `Request failed (HTTP ${response.status}).`);
+      throw Object.assign(new Error(error || `Request failed (HTTP ${response.status}).`),
+                          { cancelled: data.cancelled === true });
     }
     return data;
+  }
+
+  // Stop: ask the server to stop the running image (models with supports_cancel). The generation
+  // request then ends with "cancelled" and the submit handler shows it as stopped.
+  async function stopGeneration() {
+    $('stop').disabled = true;
+    $('stop').textContent = 'Stopping…';
+    status('Stopping…');
+    try {
+      await readResponse(await fetch(new URL('cancel', api), { method: 'POST' }));
+    } catch {
+      $('stop').disabled = false;  // already finished, or the server could not stop it
+      $('stop').textContent = 'Stop';
+    }
+  }
+
+  // "stream": true replies: server-sent events. onFrame gets each partial image; the completed event
+  // becomes the same { data, metadata } a plain reply has. Errors before the stream are JSON.
+  async function readEvents(response, onFrame) {
+    if (!(response.headers.get('content-type') || '').startsWith('text/event-stream')) return readResponse(response);
+    const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+    let buffer = '';
+    let completed = null;
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += value;
+      for (let end; (end = buffer.indexOf('\n\n')) >= 0;) {
+        const block = buffer.slice(0, end);
+        buffer = buffer.slice(end + 2);
+        let name = 'message';
+        let text = '';
+        for (const line of block.split('\n')) {
+          if (line.startsWith('event: ')) name = line.slice(7);
+          else if (line.startsWith('data: ')) text += line.slice(6);
+        }
+        let payload;
+        try { payload = JSON.parse(text); } catch { continue; }
+        if (name === 'error') {
+          throw Object.assign(new Error(payload.error?.message || 'Request failed.'),
+                              { cancelled: payload.error?.code === 'cancelled' });
+        }
+        if (name.endsWith('.completed')) completed = payload;
+        else if (name.endsWith('.partial_image')) onFrame(payload);
+      }
+    }
+    if (!completed) throw new Error('The server stopped before sending the image.');
+    return { data: [{ b64_json: completed.b64_json, url: completed.url }], metadata: completed.metadata };
   }
 
   function fillOptions(select, values, selected) {
@@ -757,6 +819,7 @@ R"VGFHTML(    const [w, h] = size.split('x').map(Number);
   let inputSize = null;
   const referenceLimit = (model = selectedModel()) => model?.reference_limit || 1;
   const referenceBudget = (model = selectedModel()) => model?.reference_token_limit || 0;
+  const referencePatch = (model = selectedModel()) => model?.reference_patch_size || 16;
   // Workers that resize references themselves (FLUX.3): tokens are counted after that step.
   const workerPreparation = (model = selectedModel()) => model?.reference_preparation || '';
   const showsTokens = (model = selectedModel()) => Boolean(referenceBudget(model) || workerPreparation(model));
@@ -963,6 +1026,8 @@ R"VGFHTML(    const custom = edit ? ready : $('size').value === 'custom';
       throw new Error(`Each side must be ${limits.min}–${limits.max} px · step ${limits.multiple}.`);
     }
     if (model.upscales && sides[0] !== sides[1]) throw new Error('Upscaling output is square: use the same width and height.');
+    if (limits.max_aspect && !model.video && Math.max(...sides) > limits.max_aspect * Math.min(...sides))
+      throw new Error('Output aspect ratio must be at most ' + limits.max_aspect + ':1.');
     return `${sides[0]}x${sides[1]}`;
   }
 
@@ -1096,6 +1161,7 @@ R"VGFHTML(    const custom = edit ? ready : $('size').value === 'custom';
     if (!preserve) $('seed').value = model.default_seed;
     $('input-field').hidden = !takesImage(model);
     $('keep-denoising-field').hidden = !model.keep_denoising;
+    $('live-preview-field').hidden = !model.supports_preview;
     $('video-length').hidden = !model.video;
     $('video-audio').hidden = !model.video_limits?.audio_prompt;
     applyVideoDefaults(model);
@@ -1355,6 +1421,16 @@ R"VGFHTML(      const frames = wanted <= rule.offset ? rule.offset : Math.ceil((
       return;
     }
     const plan = model.edits_image ? referencePlan() : [];
+    if (model.native_references && model.size_limits) {
+      const { min, max_aspect: ratio } = model.size_limits;
+      for (const { targetWidth: w, targetHeight: h } of plan) {
+        if (Math.min(w, h) < min || (ratio && Math.max(w, h) > ratio * Math.min(w, h))) {
+          status('Each aligned reference needs at least ' + min + ' px per side' +
+            (ratio ? ' and an aspect ratio up to ' + ratio + ':1.' : '.'), true);
+          return;
+        }
+      }
+    }
     const budget = referenceBudget(model);
     if (budget && tokenCount(plan) > budget) {
       status('Choose Auto or a smaller input limit to fit the reference token budget.', true);
@@ -1405,6 +1481,11 @@ R"VGFHTML(      status('Prompt must be 1–16384 bytes, without NUL.', true);
     }
     if (model.loras) params.loras = [...$('lora-list').querySelectorAll('input:checked')].map(box => box.value);
     if (model.keep_denoising) params.keep_denoising = $('keep-denoising').checked;
+    const livePreview = Boolean(model.supports_preview && $('live-preview').checked);
+    if (livePreview) {
+      params.stream = true;
+      params.preview = { interval: 1, size: 512 };
+    }
     const firstFrame = startsFromImage(model) ? activeReferences()[0] : null;
     const endingFrame = model.video_limits?.last_frame ? lastFrame : null;
     const frameDataUrl = async (reference, label) => {
@@ -1429,7 +1510,9 @@ R"VGFHTML(      status('Prompt must be 1–16384 bytes, without NUL.', true);
     const headers = { Accept: 'application/json' };
     if (model.edits_image) {
       body = new FormData();
-      for (const [key, value] of Object.entries(params)) body.append(key, String(value));
+      for (const [key, value] of Object.entries(params)) {
+        body.append(key, typeof value === 'object' ? JSON.stringify(value) : String(value));
+      }
 
     } else {
       headers['Content-Type'] = 'application/json';
@@ -1449,9 +1532,31 @@ R"VGFHTML(      status('Prompt must be 1–16384 bytes, without NUL.', true);
     }
     status(`${words.busy} your ${words.noun || 'image'}…`);
 )VGFHTML"
-R"VGFHTML(    const progress = () => { $('preview-state').textContent = `${words.busy} · ${elapsed().toFixed(0)} s`; };
+R"VGFHTML(    let frameStep = '';
+    const progress = () => {
+      $('preview-state').textContent = `${words.busy}${frameStep ? ' · step ' + frameStep : ''} · ${elapsed().toFixed(0)} s`;
+    };
+    // Live preview: each frame replaces the panel's content until the image is ready.
+    const showFrame = frame => {
+      if (!frame.b64_json) return;
+      $('live-frame').src = 'data:image/jpeg;base64,' + frame.b64_json;
+      $('live-frame').hidden = false;
+      $('preview-placeholder').querySelector('.empty-state').hidden = true;
+      $('preview-placeholder').hidden = false;
+      $('result').hidden = true;
+      frameStep = `${frame.step}/${frame.steps}`;
+      progress();
+    };
+    const hideFrames = () => {
+      $('live-frame').hidden = true;
+      $('live-frame').removeAttribute('src');
+      $('preview-placeholder').querySelector('.empty-state').hidden = false;
+    };
     progress();
     const timer = setInterval(progress, 1000);
+    $('stop').hidden = !model.supports_cancel;
+    $('stop').disabled = false;
+    $('stop').textContent = 'Stop';
     let nextUrl = '';
     let nextBeforeUrl = '';
     try {
@@ -1463,7 +1568,8 @@ R"VGFHTML(    const progress = () => { $('preview-state').textContent = `${words
         }
       }
       const route = isVideo ? 'videos/generations' : model.edits_image ? 'images/edits' : 'images/generations';
-      const data = await readResponse(await fetch(new URL(route, api), { method: 'POST', headers, body }));
+      const response = await fetch(new URL(route, api), { method: 'POST', headers, body });
+      const data = livePreview ? await readEvents(response, showFrame) : await readResponse(response);
       const item = data.data?.[0];
       let blob;
       if (item?.b64_json) {
@@ -1532,6 +1638,7 @@ R"VGFHTML(    const progress = () => { $('preview-state').textContent = `${words
       $('result-summary').textContent = `${shownWidth} × ${shownHeight} px${videoText} · Seed ${params.seed} · ${runtimeLabel}: ${runtime}`;
       $('output-prompt').textContent = prompt;
       $('preview-state').textContent = isVideo ? 'Video ready' : 'Image ready';
+      hideFrames();
       $('result').hidden = false;
       $('preview-placeholder').hidden = true;
       clearInterval(timer);
@@ -1541,6 +1648,11 @@ R"VGFHTML(    const progress = () => { $('preview-state').textContent = `${words
       }
     } catch (error) {
       clearInterval(timer);
+      hideFrames();
+      if (outputUrl) {  // a live preview hid the last image
+        $('result').hidden = false;
+        $('preview-placeholder').hidden = true;
+      }
       if (nextUrl) URL.revokeObjectURL(nextUrl);
       if (nextBeforeUrl) URL.revokeObjectURL(nextBeforeUrl);
       $('preview-state').textContent = outputUrl ? 'Previous image' : 'Try again';
@@ -1548,9 +1660,19 @@ R"VGFHTML(    const progress = () => { $('preview-state').textContent = `${words
         $('preview-message').textContent = `Your ${isVideo ? 'video' : 'image'} could not be created`;
         $('preview-hint').textContent = 'Check the error below.';
       }
-      status(`${isVideo ? 'Video' : 'Image'} request failed: ${error.message}`, true);
+      if (error.cancelled) {
+        $('preview-state').textContent = 'Stopped';
+        if (!outputUrl) {
+          $('preview-message').textContent = 'Generation stopped';
+          $('preview-hint').textContent = 'Change the prompt or settings and try again.';
+        }
+        status('Stopped.');
+      } else {
+        status(`${isVideo ? 'Video' : 'Image'} request failed: ${error.message}`, true);
+      }
     } finally {
       clearInterval(timer);
+      $('stop').hidden = true;
       disableControls(false);
       $('generation-form').removeAttribute('aria-busy');
       $('preview-panel').dataset.busy = 'false';
@@ -1558,6 +1680,7 @@ R"VGFHTML(    const progress = () => { $('preview-state').textContent = `${words
       $('generate').textContent = taskWords(model).action;
     }
   });
+  $('stop').addEventListener('click', stopGeneration);
   const composer = $('prompt');
   const nameSegments = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
   let lastSelection = [0, 0];
@@ -1804,7 +1927,7 @@ R"VGFHTML(    parts.forEach((part, index) => {
     $('reference-budget-help').hidden = !showsTokens();
     $('reference-budget-help').textContent = workerPreparation()
       ? 'Each 16 × 16 block is one token. FLUX.3 resizes the references itself: one reference to at most 4 megapixels, several to at most 1024 × 1024 pixels each (the size it uses is shown). There is no total limit.'
-      : 'Each 16 × 16 block is one token. Auto fits the budget by reducing larger images first. Smaller images keep their size until needed.';
+      : 'Each ' + referencePatch() + ' × ' + referencePatch() + ' block is one token. Auto fits the budget by reducing larger images first. Smaller images keep their size until needed.';
     if (!inputSize) {
       $('source-size').checked = false;
       toggleMatchSize();
@@ -2055,12 +2178,14 @@ R"VGFHTML(    list.querySelector('[data-drop-position]')?.removeAttribute('data-
   function preparedDimensions(reference, factor, align) {
     const width = Math.max(1, Math.round(reference.width * factor));
     const height = Math.max(1, Math.round(reference.height * factor));
-    const trim = side => align ? Math.max(16, Math.floor(side / 16) * 16) : side;
+    const patch = referencePatch();
+    const trim = side => align ? Math.max(patch, Math.floor(side / patch) * patch) : side;
     return { reference, width, height, targetWidth: trim(width), targetHeight: trim(height) };
   }
 
   function referenceTokens({ targetWidth, targetHeight }) {
-    return targetWidth / 16 * (targetHeight / 16);
+    const patch = referencePatch();
+    return Math.floor(targetWidth / patch) * Math.floor(targetHeight / patch);
   }
 
   function tokenCount(plan) {
@@ -2217,7 +2342,9 @@ R"VGFHTML(    for (;;) {
     canvas.height = targetHeight;
     const ctx = canvas.getContext('2d');
     ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(reference.image, Math.ceil((targetWidth - width) / 2), Math.ceil((targetHeight - height) / 2), width, height);
+    // Match Ideogram's full-frame resize onto its 32-pixel reference grid.
+    if (referencePatch() === 32) ctx.drawImage(reference.image, 0, 0, targetWidth, targetHeight);
+    else ctx.drawImage(reference.image, Math.ceil((targetWidth - width) / 2), Math.ceil((targetHeight - height) / 2), width, height);
     const jpeg = (native || !match) && reference.file.type === 'image/jpeg';
     const blob = await new Promise(resolve => canvas.toBlob(resolve, jpeg ? 'image/jpeg' : 'image/png', 0.94));
     if (!blob) throw new Error('Could not resize ' + reference.file.name + '.');

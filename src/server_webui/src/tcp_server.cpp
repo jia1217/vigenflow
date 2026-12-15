@@ -9,8 +9,15 @@
 #include <boost/beast/http.hpp>
 #include <filesystem>
 #include <iostream>
+#include <mutex>
 #include <stdexcept>
 #include <thread>
+
+#ifdef _WIN32
+#include <windows.h>
+#else
+#include <fcntl.h>
+#endif
 
 namespace beast = boost::beast;
 namespace http = beast::http;
@@ -20,6 +27,67 @@ using tcp = net::ip::tcp;
 namespace server {
 
 namespace {
+
+// Workers started while a socket is open must not inherit it: a kept worker would otherwise hold
+// the listening port (and open connections) after the server has exited.
+template <typename Socket>
+void keep_from_workers(Socket& socket) {
+#ifdef _WIN32
+    SetHandleInformation(reinterpret_cast<HANDLE>(socket.native_handle()), HANDLE_FLAG_INHERIT, 0);
+#else
+    const int fd = socket.native_handle();
+    const int flags = fcntl(fd, F_GETFD);
+    if (flags >= 0) fcntl(fd, F_SETFD, flags | FD_CLOEXEC);
+#endif
+}
+
+// Server-sent events on the connection: a 200 text/event-stream header, then one chunk per event.
+// Events may come from a worker's output thread, so writes are serialized.
+class SocketEvents : public EventStream {
+public:
+    SocketEvents(tcp::socket& socket, unsigned version, bool keep_alive)
+        : socket_(socket), version_(version), keep_alive_(keep_alive) {}
+
+    bool send(const std::string& name, const std::string& data) override {
+        std::lock_guard lock(mutex_);
+        if (ec_) return false;
+        if (!started_) {
+            started_ = true;
+            http::response<http::empty_body> res{http::status::ok, version_};
+            res.set(http::field::content_type, "text/event-stream");
+            res.set(http::field::cache_control, "no-cache");
+            res.set("X-Accel-Buffering", "no");  // proxies: pass each event on as it comes
+            res.keep_alive(keep_alive_);
+            res.chunked(true);
+            http::response_serializer<http::empty_body> serializer{res};
+            http::write_header(socket_, serializer, ec_);
+            if (ec_) return false;
+        }
+        const std::string text = "event: " + name + "\ndata: " + data + "\n\n";
+        net::write(socket_, http::make_chunk(net::buffer(text)), ec_);
+        return !ec_;
+    }
+
+    bool started() const override {
+        std::lock_guard lock(mutex_);
+        return started_;
+    }
+
+    // Ends the response: false if the connection failed.
+    bool finish() {
+        std::lock_guard lock(mutex_);
+        if (!ec_) net::write(socket_, http::make_chunk_last(), ec_);
+        return !ec_;
+    }
+
+private:
+    tcp::socket& socket_;
+    unsigned version_;
+    bool keep_alive_;
+    mutable std::mutex mutex_;
+    bool started_ = false;
+    beast::error_code ec_;
+};
 
 void do_session(tcp::socket socket) {
     beast::flat_buffer buffer;
@@ -40,7 +108,14 @@ void do_session(tcp::socket socket) {
         http::request<http::string_body> request = parser.release();
         const bool keep_alive = request.keep_alive();
 
-        beast::write(socket, handle_request(std::move(request)), ec);
+        SocketEvents events(socket, request.version(), keep_alive);
+        auto response = handle_request(std::move(request), events);
+        if (events.started()) {
+            if (!events.finish()) return;  // the client left during the stream
+            if (!keep_alive) break;
+            continue;
+        }
+        beast::write(socket, std::move(response), ec);
 
         if (ec) {
             std::cerr << "write error: " << ec.message() << "\n";
@@ -100,6 +175,7 @@ void run_server() {
     net::io_context ioc{1};
     tcp::acceptor acceptor{ioc};
     acceptor.open(tcp::v4());
+    keep_from_workers(acceptor);
     acceptor.set_option(tcp::acceptor::reuse_address(true));
     beast::error_code bind_error;
     acceptor.bind({net::ip::make_address("0.0.0.0"), config::port}, bind_error);
@@ -120,6 +196,7 @@ void run_server() {
     for (;;) {
         tcp::socket socket{ioc};
         acceptor.accept(socket);
+        keep_from_workers(socket);
         std::thread{do_session, std::move(socket)}.detach();
     }
 }

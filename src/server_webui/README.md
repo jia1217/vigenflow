@@ -6,8 +6,8 @@ images and videos and offers them for download as PNG or MP4. The page is in `sr
 Its model list comes from `src/server_config.cpp` and the available LoRAs from each worker's
 `loras.jsonc`.
 
-The server recognizes 13 models across the FLUX, Krea, MOSS, Qwen, Z-Image, SeedVR2, LTX and
-MiniMax families. Each model appears when its worker is installed in `exe_models/`.
+The server recognizes 15 models across the FLUX, Ideogram, Krea, MOSS, Qwen, Z-Image,
+SeedVR2, LTX and MiniMax families. Each model appears when its worker is installed in `exe_models/`.
 
 - **LTX-Video 2B** generates an MP4 from a prompt. Select the model, size, duration and frame rate
   in the UI, or send a JSON request to `POST /v1/videos/generations`. For example,
@@ -27,6 +27,34 @@ MiniMax families. Each model appears when its worker is installed in `exe_models
   `keep_denoising` in `GET /v1/models`. Compatible requests reuse the running worker. Turning the
   option off (or sending `"keep_denoising": false`) releases it on the next generation. A change
   to the model, size or LoRA selection can also require a new worker.
+- **Live preview** shows a rough image after each denoising step for models that advertise
+  `supports_preview` in `GET /v1/models` (Ideogram 4.6 dev for now). It is on by default in the
+  page's Advanced settings. Each frame maps the latent straight to RGB without the VAE decoder:
+  about 9 ms a frame at 1024 × 1024, which is not counted as denoising time.
+  API clients send `"stream": true` to `POST /v1/images/generations` or `/v1/images/edits`. The
+  reply is then server-sent events in OpenAI's image streaming format:
+  - an `image_generation.partial_image` event (`image_edit.partial_image` for edits) for each
+    frame, with a JPEG `b64_json`, `partial_image_index`, `step` and `steps`;
+  - one `image_generation.completed` (`image_edit.completed`) event with the final image as
+    `b64_json`, or as `url` with `"response_format": "url"`, and the `metadata`;
+  - an `error` event instead, if the request fails after the stream has started.
+
+  Ask for frames with `"preview": {"interval": 1, "size": 256}` (`true` uses these defaults; `size`
+  is the longest side, 64–1024 pixels) or OpenAI's `"partial_images": N` (at most N frames, spread
+  over the steps). Multipart edits send `preview` as JSON text. Frames without `"stream": true`
+  are refused. A model without previews sends only the completed event.
+
+  ```bash
+  curl -N http://127.0.0.1:11283/v1/images/generations -H 'Content-Type: application/json' \
+    -d '{"model":"ideogram-4.6-dev","prompt":"A lighthouse in a storm","stream":true,"preview":true}'
+  ```
+- **Stop** appears next to the progress badge while a model that advertises `supports_cancel` in
+  `GET /v1/models` is working (Ideogram 4.6 dev on Ubuntu). It sends `POST /v1/cancel`, which
+  answers `{"stopping": true}`, or 409 when nothing is running or the running model cannot stop.
+  The worker stops within about a second, after its current step, and a kept worker keeps its
+  weights loaded. The stopped request then fails with 409 and `"cancelled": true`; a stream ends
+  with an `error` event whose `code` is `cancelled`. A request finished before the stop is
+  delivered as usual.
 
 - **MOSS-Image-SFT** uses a selected LoRA's steps unless the request gives `steps`; see
   [MOSS-Image-SFT](#moss-image-sft).
@@ -34,6 +62,17 @@ MiniMax families. Each model appears when its worker is installed in `exe_models
   Edit takes 1 to 4, FLUX.3 image klein Edit and Qwen Image 2.1 Turbo Edit 1 to 10. FLUX.3 resizes the
   references itself, as the official pipeline does (`reference_preparation: flux3`).
 - **SeedVR2-3B** upscales to a square size and needs no prompt.
+- **Ideogram 4.6 dev** provides `ideogram-4.6-dev` for generation and
+  `ideogram-4.6-dev-edit` for edits. Both use the optional Ubuntu worker
+  `exe_models/ideogram_4_6_dev/run.exe`. See the [runtime setup](../models/ideogram_4_6_dev/README.md).
+  For a development build, select the model with `--model` and pass
+  `--exe-path /path/to/ideo_npu_test/run.exe`. For these models
+  `-w` overrides the text weights and `-n` the DiT bundle. The default is 12
+  steps. Send 1–10 ordered images to `/v1/images/edits`. References use a
+  32 × 32 grid and share 20,480 tokens. The WebUI Auto setting reduces
+  large inputs to fit. Each aligned input and the requested output must have
+  256–2048 pixels per side and an aspect ratio up to 6:1. Output dimensions
+  use increments of 16. The worker supports base weights only.
 
 `../server_unified` is the earlier server source, used by the Beta 3 packaging scripts.
 
