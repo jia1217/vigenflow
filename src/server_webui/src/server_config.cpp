@@ -18,7 +18,23 @@ constexpr const char* kDevWorker = "run.exe";
 #endif
 constexpr const char* kPackagedWorker = "run.exe";
 
-std::array<ModelConfig, 13> models = {{
+static ModelConfig ideogram(bool edit) {
+    ModelConfig model{edit ? "ideogram-4.6-dev-edit" : "ideogram-4.6-dev", "ideogram_4_6_dev", "", "", {1, 4, 8, 12}, 42};
+    model.edits_image = edit;
+    model.default_steps = 12;
+    model.writes_png = true;
+    model.min_side = 256;
+    model.max_aspect_ratio = 6;
+    if (edit) {
+        model.native_references = true;
+        model.max_references = 10;
+        model.reference_token_limit = 20480;
+        model.reference_patch_size = 32;
+    }
+    return model;
+}
+
+std::array<ModelConfig, 15> models = {{
     {"z-image-turbo", "z_image_turbo", "z_image_turbo", "z_image_turbo", {4, 8}, 42},
     {"flux1-schnell", "flux1_schnell", "flux1_schnell", "flux1_schnell", {4}, 0},
     {"flux2-klein-4B", "flux2_klein_4B", "flux2_klein_4B", "flux2_klein_4B/base", {4}, 42},
@@ -45,6 +61,8 @@ std::array<ModelConfig, 13> models = {{
     // pipeline does (EXIF rotation, Lanczos fit to its pixel budget, padding), no token limit.
     {"flux3-image-klein-edit", "flux3_image_klein_edit", "flux3_image_klein", "flux3_image_klein/base", {16}, 42, true, 16, true, 0, kMinImageSide,
      {}, {}, {}, true, 10, true, 0, false, "flux3"},
+    ideogram(false),
+    ideogram(true),
     // SeedVR2-3B upscaler: one Euler step, no prompt; writes PNG for a .png output path.
     {"seedvr2-3B", "seedvr2_3B", "seedvr2", "seedvr2_3B", {1}, 0, true, 1, true, 1, kMinImageSide,
      {}, {}, {}, true, 1, false, 0, true},
@@ -106,6 +124,7 @@ unsigned short port = 11283;
 bool keep_images = false;  // Set true, or pass -k true, to save generated PNGs on disk.
 
 ModelConfig* find_model(const std::string& id) {
+    if (id == "ideo_npu_test" || id == "ideo_npu") return find_model("ideogram-4.6-dev-edit");
     for (auto& model : models) {
         if (id == model.id || id == model.directory) return &model;
     }
@@ -146,6 +165,11 @@ void initialize_default_paths(const char* argv0) {
 #endif
         model.worker_exe = (is_worker(dev.string()) || !is_worker(packaged.string()) ? dev : packaged)
                                .lexically_normal().string();
+        if (model.is_ideogram()) {
+            const auto test = server_dir / ".." / "ideo_npu_test" / kDevWorker;
+            if (is_worker(packaged.string())) model.worker_exe = packaged.lexically_normal().string();
+            else if (is_worker(test.string())) model.worker_exe = test.lexically_normal().string();
+        }
     }
 }
 
@@ -164,6 +188,22 @@ bool is_worker(const std::string& path) {
 void make_paths_absolute() {
     for (auto& model : models) {
         model.worker_exe = fs::absolute(model.worker_exe).lexically_normal().string();
+        // Ideogram resolves its separate text, DiT and Klein assets from the
+        // worker directory. Only forward overrides explicitly given on the CLI.
+        if (model.is_ideogram()) {
+            for (auto* path : {&model.weights_path, &model.npu_files_path})
+                if (!path->empty()) *path = fs::absolute(*path).lexically_normal().string();
+            // Older Ideogram workers reject --keep_denoising. Check the installed worker.
+            model.keep_denoising = file_contains(fs::path(model.worker_exe), "keep_denoising");
+            model.supports_preview = file_contains(fs::path(model.worker_exe), "preview_interval");
+#ifndef _WIN32
+            // Release workers carry libideogram.so inside run.exe; development builds load it from build/host.
+            model.supports_cancel = file_contains(fs::path(model.worker_exe), "Stopped by request") ||
+                                    file_contains(fs::path(model.worker_exe).parent_path() / "build/host/libideogram.so",
+                                                  "Stopped by request");
+#endif
+            continue;
+        }
         const auto& root = server_root;
         if (model.weights_path.empty()) {
             const fs::path shared = root / ".." / "all_model_weights" / model.weights_directory;

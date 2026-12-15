@@ -2,11 +2,19 @@
 
 #include "server_config.hpp"
 
+#include <functional>
 #include <optional>
 #include <string>
 #include <vector>
 
 namespace server {
+
+// A preview frame the worker wrote while denoising: a JPEG, removed after the callback returns.
+struct PreviewFrame {
+    int step = 0;
+    int steps = 0;
+    std::string path;
+};
 
 // Per-request inputs forwarded to the selected model worker.
 struct GenParams {
@@ -30,6 +38,11 @@ struct GenParams {
     // Video models: frames (8k + 1, from "seconds" or "num_frames") and frames per second.
     int num_frames = 0;
     int frame_rate = 0;
+    // Models with supports_preview: a preview frame after every preview_interval steps (0 = none),
+    // at most preview_size pixels on its longest side, passed to on_preview as it is written.
+    int preview_interval = 0;
+    int preview_size = 256;
+    std::function<void(const PreviewFrame&)> on_preview;
 };
 
 }  // namespace server

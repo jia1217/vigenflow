@@ -20,6 +20,7 @@ void print_usage(const char* prog_name) {
               << "                                 krea2-turbo, qwen-image-2.1-turbo,\n"
               << "                                 " << config::kEditModelId << ", qwen-image-2.1-turbo-edit,\n"
               << "                                 flux3-image-klein, flux3-image-klein-edit,\n"
+              << "                                 ideogram-4.6-dev, ideogram-4.6-dev-edit,\n"
               << "                                 moss-image-sft,\n"
               << "                                 seedvr2-3B (upscaler),\n"
               << "                                 ltx-video-2B, minimax-h3 (video)\n"

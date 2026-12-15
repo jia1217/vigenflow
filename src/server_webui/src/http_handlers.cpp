@@ -8,6 +8,7 @@
 #include "worker.hpp"
 #include "web_ui.hpp"
 
+#include <algorithm>
 #include <atomic>
 #include <cctype>
 #include <ctime>
@@ -175,6 +176,8 @@ http::message_generator handle_get_models(unsigned version, bool keep_alive) {
                      {"native_references", model.native_references},
                      {"reference_token_limit", model.native_references ? model.reference_token_limit : 0},
                      {"reference_preparation", model.native_references ? model.reference_preparation : ""},
+                     {"supports_preview", model.supports_preview},
+                     {"supports_cancel", model.supports_cancel},
                      {"supported_steps", model.supported_steps},
                      {"default_steps", model.default_steps}, {"default_seed", model.default_seed},
                      {"supported_sizes", json::array({std::to_string(config::kImageWidth) + "x" +
@@ -182,6 +185,7 @@ http::message_generator handle_get_models(unsigned version, bool keep_alive) {
                      {"is_default", config::default_model_id == model.id}};
         // All workers accept these output dimensions, including image editing.
         item["supported_sizes"] = config::kSizePresets;
+        if (model.native_references) item["reference_patch_size"] = model.reference_patch_size;
         if (model.upscales) {  // square outputs only
             item["supported_sizes"] = json::array({"512x512", "768x768", "1024x1024", "1536x1536", "2048x2048"});
         }
@@ -209,6 +213,7 @@ http::message_generator handle_get_models(unsigned version, bool keep_alive) {
         }
         item["size_limits"] = {{"min", model.min_side}, {"max", config::kMaxImageSide},
                                {"multiple", config::kImageSideMultiple}};
+        if (model.max_aspect_ratio) item["size_limits"]["max_aspect"] = model.max_aspect_ratio;
         if (model.video) {
             const auto& v = config::video_spec(model);
             item["size_limits"] = {{"min", v.min_side}, {"max", v.max_side}, {"multiple", v.multiple}};
@@ -299,12 +304,22 @@ WorkerResult run_generation(GenerationRequest& request) {
     }
     if (original) {
         long long tokens = 0;
-        for (const auto& input : inputs) tokens += static_cast<long long>(input.width() / 16) * (input.height() / 16);
-        const int limit = request.params.model->reference_token_limit;
+        const auto& model = *request.params.model;
+        const int patch = model.reference_patch_size;
+        for (const auto& input : inputs) {
+            const int w = input.width() / patch, h = input.height() / patch;
+            if (std::min(w, h) * patch < model.min_side)
+                throw BadRequest("each aligned reference side must be at least " + std::to_string(model.min_side) + " pixels");
+            if (model.max_aspect_ratio && std::max(w, h) > model.max_aspect_ratio * std::min(w, h))
+                throw BadRequest("aligned reference aspect ratio must be at most " + std::to_string(model.max_aspect_ratio) + ":1");
+            tokens += static_cast<long long>(w) * h;
+        }
+        const int limit = model.reference_token_limit;
         if (limit > 0 && tokens > limit) {
             throw BadRequest("the reference images use " + std::to_string(tokens) + " of " +
                              std::to_string(limit) +
-                             " tokens (16 x 16 pixels each); shrink them or remove one before uploading");
+                             " tokens (" + std::to_string(patch) + " x " + std::to_string(patch) +
+                             " pixels each). Shrink them or remove an image before uploading");
         }
     }
     std::lock_guard<std::mutex> lock(g_infer_mutex);
@@ -349,9 +364,49 @@ http::message_generator make_generation_response(
     return make_json_response(http::status::ok, version, keep_alive, body);
 }
 
+// Returned by a handler that answered through its event stream; the connection does not send it.
+http::message_generator streamed(unsigned version, bool keep_alive) {
+    return make_json_response(http::status::ok, version, keep_alive, json{{"streamed", true}});
+}
+
+// "stream": true, as OpenAI's image API streams: a <type>.partial_image event for each preview frame
+// (a JPEG, with VigenFlow's step and steps), then one <type>.completed event with the final image
+// (b64_json, or url for "response_format": "url") and the generation metadata. <type> is
+// image_generation or image_edit. An error after the first event is sent as an "error" event.
+http::message_generator stream_generation(
+    const http::request<http::string_body>& req, GenerationRequest& request, EventStream& events, bool edit,
+    unsigned version, bool keep_alive) {
+    const std::string type = edit ? "image_edit." : "image_generation.";
+    const long long created = static_cast<long long>(std::time(nullptr));
+    const std::string size = std::to_string(request.params.width) + "x" + std::to_string(request.params.height);
+    int index = 0;
+    request.params.on_preview = [&](const PreviewFrame& frame) {
+        if (request.partial_images >= 0 && index >= request.partial_images) return;
+        const json data = {{"type", type + "partial_image"}, {"created_at", created}, {"size", size},
+                           {"output_format", "jpeg"}, {"partial_image_index", index++},
+                           {"step", frame.step}, {"steps", frame.steps},
+                           {"b64_json", base64_encode(read_binary_file(frame.path))}};
+        events.send(type + "partial_image", data.dump());
+    };
+    const WorkerResult result = run_generation(request);
+    json data = {{"type", type + "completed"}, {"created_at", created}, {"size", size},
+                 {"output_format", media_type(result.image_path) == "image/png" ? "png" : "bmp"},
+                 {"model", request.params.model->id}};
+    if (request.response_format == "url") {
+        data["url"] = publish_image(req, result.image_path);
+    } else {
+        data["b64_json"] = base64_encode(read_binary_file(result.image_path));
+        cleanup_generated_image(result.image_path, config::keep_images);
+    }
+    data["metadata"] = json::parse(build_generation_info(request.params, result.timing).dump());
+    events.send(type + "completed", data.dump());
+    return streamed(version, keep_alive);
+}
+
 http::message_generator handle_image_generation(
-    const http::request<http::string_body>& req, unsigned version, bool keep_alive) {
+    const http::request<http::string_body>& req, EventStream& events, unsigned version, bool keep_alive) {
     GenerationRequest request = parse_generation_request(req.body());
+    if (request.stream) return stream_generation(req, request, events, false, version, keep_alive);
     const WorkerResult result = run_generation(request);
     return make_generation_response(req, request, result, version, keep_alive);
 }
@@ -361,14 +416,16 @@ http::message_generator handle_image_generation(
 http::message_generator handle_video_generation(
     const http::request<http::string_body>& req, unsigned version, bool keep_alive) {
     GenerationRequest request = parse_video_request(req.body());
+    if (request.stream) throw BadRequest("stream is supported for images only");
     const WorkerResult result = run_generation(request);
     return make_generation_response(req, request, result, version, keep_alive);
 }
 
 http::message_generator handle_image_edit(
-    const http::request<http::string_body>& req, unsigned version, bool keep_alive) {
+    const http::request<http::string_body>& req, EventStream& events, unsigned version, bool keep_alive) {
     GenerationRequest request =
         parse_edit_request(std::string(req[http::field::content_type]), req.body());
+    if (request.stream) return stream_generation(req, request, events, true, version, keep_alive);
     const WorkerResult result = run_generation(request);
     return make_generation_response(req, request, result, version, keep_alive);
 }
@@ -640,9 +697,35 @@ http::message_generator handle_chat_completion(
     return res;
 }
 
+// A failure after the stream began: the status line is already sent, so it ends the stream as an event.
+http::message_generator stream_error(EventStream& events, const std::string& message, unsigned version,
+                                     bool keep_alive, const char* code = nullptr) {
+    json error = {{"message", message}};
+    if (code) error["code"] = code;
+    events.send("error", json{{"type", "error"}, {"error", error}}.dump());
+    return streamed(version, keep_alive);
+}
+
+// POST /v1/cancel: stop the image being made (the page's Stop button). Its own request then fails with
+// "cancelled": true. 409 when nothing is running or the running model cannot stop.
+http::message_generator handle_cancel(unsigned version, bool keep_alive) {
+    switch (stop_generation()) {
+    case StopResult::stopping:
+        if (config::kVerboseConsole) std::cout << "[INFO] Stopping the current generation\n";
+        return make_json_response(http::status::ok, version, keep_alive, json{{"stopping", true}});
+    case StopResult::idle:
+        return make_json_response(http::status::conflict, version, keep_alive,
+                                  json{{"stopping", false}, {"error", "no generation is running"}});
+    case StopResult::unsupported:
+        break;
+    }
+    return make_json_response(http::status::conflict, version, keep_alive,
+                              json{{"stopping", false}, {"error", "the running model cannot be stopped"}});
+}
+
 }  // namespace
 
-http::message_generator handle_request(http::request<http::string_body>&& req) {
+http::message_generator handle_request(http::request<http::string_body>&& req, EventStream& events) {
     const bool keep_alive = req.keep_alive();
     const std::string target = std::string(req.target());
     if (config::kVerboseConsole) std::cout << "[REQ] " << req.method_string() << " " << target << "\n";
@@ -678,15 +761,19 @@ http::message_generator handle_request(http::request<http::string_body>&& req) {
             }
         } else if (target == "/v1/images/generations") {
             if (is_post) {
-                return handle_image_generation(req, req.version(), keep_alive);
+                return handle_image_generation(req, events, req.version(), keep_alive);
             }
         } else if (target == "/v1/videos/generations") {
             if (is_post) {
                 return handle_video_generation(req, req.version(), keep_alive);
             }
+        } else if (target == "/v1/cancel") {
+            if (is_post) {
+                return handle_cancel(req.version(), keep_alive);
+            }
         } else if (target == "/v1/images/edits") {
             if (is_post) {
-                return handle_image_edit(req, req.version(), keep_alive);
+                return handle_image_edit(req, events, req.version(), keep_alive);
             }
         } else if (target.rfind("/images/", 0) == 0) {
             if (is_get) {
@@ -705,11 +792,18 @@ http::message_generator handle_request(http::request<http::string_body>&& req) {
     } catch (const BadRequest& e) {
         std::cerr << "[ERROR] " << req.method_string() << " " << target
                   << ": " << e.what() << "\n";
+        if (events.started()) return stream_error(events, e.what(), req.version(), keep_alive);
         return make_json_response(
             http::status::bad_request, req.version(), keep_alive, json{{"error", e.what()}});
+    } catch (const GenerationStopped& e) {
+        std::cout << "[INFO] " << e.what() << "\n" << std::flush;
+        if (events.started()) return stream_error(events, e.what(), req.version(), keep_alive, "cancelled");
+        return make_json_response(http::status::conflict, req.version(), keep_alive,
+                                  json{{"error", e.what()}, {"cancelled", true}});
     } catch (const std::exception& e) {
         std::cerr << "[ERROR] " << req.method_string() << " " << target
                   << ": " << e.what() << "\n";
+        if (events.started()) return stream_error(events, e.what(), req.version(), keep_alive);
         return make_json_response(
             http::status::internal_server_error,
             req.version(),

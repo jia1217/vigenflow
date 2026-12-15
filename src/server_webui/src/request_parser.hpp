@@ -15,6 +15,10 @@ struct GenerationRequest {
     std::string image;  // Edit requests: first encoded input image. Video: optional first frame.
     std::string last_image;  // MiniMax-H3: optional last frame.
     std::vector<std::string> images;  // Edit requests: every encoded input, in order.
+    // "stream": true: answer with server-sent events (partial images, then the completed image).
+    bool stream = false;
+    // Most preview frames to send ("partial_images"); -1 = every frame of "preview".
+    int partial_images = -1;
 };
 
 // Thrown for request bodies the server should answer with 400 Bad Request.

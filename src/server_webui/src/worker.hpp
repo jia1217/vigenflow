@@ -3,6 +3,7 @@
 #include "gen_params.hpp"
 
 #include <optional>
+#include <stdexcept>
 #include <string>
 
 namespace server {
@@ -25,6 +26,17 @@ struct WorkerResult {
 
 // Run the selected worker once and return the generated image path plus timings.
 WorkerResult run_worker(const GenParams& params);
+
+// The running generation ended early because stop_generation() asked it to.
+struct GenerationStopped : std::runtime_error {
+    GenerationStopped() : std::runtime_error("Stopped by request") {}
+};
+
+enum class StopResult { stopping, idle, unsupported };
+
+// Ask the running generation to stop (models with supports_cancel). Its request then fails with
+// GenerationStopped, unless the image was already finished. Does not wait for it.
+StopResult stop_generation();
 
 // Remove a generated image after the response when it should not be kept.
 void cleanup_generated_image(const std::string& image_path, bool keep_on_disk);

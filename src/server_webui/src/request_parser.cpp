@@ -262,6 +262,57 @@ void parse_video_length(const json& j, const config::ModelConfig& model, GenPara
     }
 }
 
+// "stream": true answers with server-sent events. Preview frames come with it, from
+//   "preview": true or {"enabled": true, "interval": 1, "size": 256}: a frame after every interval steps
+//   "partial_images": N (OpenAI's field): at most N frames, spread over the steps.
+// A model without previews (see "supports_preview" in GET /v1/models) sends only the final image.
+void parse_preview(const json& j, const config::ModelConfig& model, GenerationRequest& request) {
+    if (j.contains("stream")) request.stream = parse_bool_field(j["stream"], "stream");
+    bool enabled = false;
+    int interval = 1;
+    int size = 256;
+    if (j.contains("preview")) {
+        json preview = j["preview"];
+        if (preview.is_string() && !preview.get<std::string>().empty() && preview.get<std::string>().front() == '{') {
+            preview = json::parse(preview.get<std::string>(), nullptr, false);  // a multipart form field
+        }
+        if (preview.is_object()) {
+            for (const auto& item : preview.items()) {
+                if (item.key() != "enabled" && item.key() != "interval" && item.key() != "size") {
+                    throw BadRequest("preview takes enabled, interval and size; got " + item.key());
+                }
+            }
+            enabled = !preview.contains("enabled") || parse_bool_field(preview["enabled"], "preview.enabled");
+            interval = get_int_field(preview, "interval", interval);
+            size = get_int_field(preview, "size", size);
+            if (interval < 1) throw BadRequest("preview.interval must be at least 1");
+            if (size < config::kMinPreviewSide || size > config::kMaxPreviewSide) {
+                throw BadRequest("preview.size must be " + std::to_string(config::kMinPreviewSide) + ".." +
+                                 std::to_string(config::kMaxPreviewSide));
+            }
+        } else {
+            enabled = parse_bool_field(preview, "preview");
+        }
+    }
+    if (j.contains("partial_images")) {
+        const int count = get_int_field(j, "partial_images", 0);
+        if (count < 0) throw BadRequest("partial_images must be 0 or more");
+        if (count > 0 && !enabled) {
+            // N frames, evenly spaced: every ceil(steps / (N + 1)) steps gives at most N before the end.
+            enabled = true;
+            interval = std::max(1, (request.params.steps + count) / (count + 1));
+        }
+        request.partial_images = enabled ? count : 0;
+    }
+    if (enabled && !request.stream) {
+        throw BadRequest("preview frames are sent as server-sent events: add \"stream\": true");
+    }
+    if (enabled && model.supports_preview) {
+        request.params.preview_interval = interval;
+        request.params.preview_size = size;
+    }
+}
+
 GenerationRequest parse_fields(const json& j, bool edit, bool video = false) {
     GenerationRequest request;
     const auto& model = request_model(j, edit);
@@ -337,20 +388,30 @@ GenerationRequest parse_fields(const json& j, bool edit, bool video = false) {
         if (v.max_aspect > 0.0) check_video_aspect(v, request.params.width, request.params.height, "video size");
         parse_video_length(j, model, request.params);
     }
+    if (model.max_aspect_ratio > 0 &&
+        std::max(request.params.width, request.params.height) >
+            model.max_aspect_ratio * std::min(request.params.width, request.params.height)) {
+        throw BadRequest("output aspect ratio must be at most " + std::to_string(model.max_aspect_ratio) + ":1");
+    }
     if (model.upscales && request.params.width != request.params.height) {
         throw BadRequest(std::string(model.id) + " upscales to a square: size must be NxN, " +
                          std::to_string(config::kMinImageSide) + ".." + std::to_string(config::kMaxImageSide) +
                          " in multiples of " + std::to_string(config::kImageSideMultiple));
     }
     request.params.loras = parse_loras(j, model);
+    if (model.is_ideogram() && request.params.loras && !request.params.loras->empty())
+        throw BadRequest("Ideogram edits support base weights only");
     // Always checked, so two distilled LoRAs are refused even when steps is given.
     const auto distilled_steps = lora_steps(model, request.params.loras);
     if (distilled_steps && !j.contains("steps") && !model.fixed_steps && !model.steps_from_cli)
         request.params.steps = *distilled_steps;
 
+    parse_preview(j, model, request);
+
     std::string ignored;
     for (const auto& item : j.items()) {
-        if (item.key() != "seed" && item.key() != "steps" &&
+        if (item.key() != "seed" && item.key() != "steps" && item.key() != "stream" &&
+            item.key() != "preview" && item.key() != "partial_images" &&
             item.key() != "response_format" && item.key() != "prompt" &&
             item.key() != "model" && item.key() != "n" && item.key() != "size" &&
             item.key() != "loras" && item.key() != "resize_references" && item.key() != "keep_denoising" &&
@@ -478,7 +539,7 @@ void attach_images(GenerationRequest& request, std::vector<std::string> images) 
 
 // Multipart fields arrive as text; convert the integer ones for parse_fields.
 json form_value(const std::string& key, const std::string& value) {
-    if (key != "n" && key != "seed" && key != "steps") return value;
+    if (key != "n" && key != "seed" && key != "steps" && key != "partial_images") return value;
     try {
         std::size_t used = 0;
         const long long number = std::stoll(value, &used);

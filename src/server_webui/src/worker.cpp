@@ -31,6 +31,9 @@ namespace bp = boost::process;
 #include <atomic>
 #include <chrono>
 #include <csignal>
+#ifndef _WIN32
+#include <signal.h>
+#endif
 #include <memory>
 #include <optional>
 #include <cstdint>
@@ -153,6 +156,70 @@ std::string quote_windows_arg(const std::string& arg) {
     return quoted;
 }
 #endif
+
+// The worker process making the current image, for stop_generation(). Set while it runs.
+struct Running {
+    int pid = 0;
+    const config::ModelConfig* model = nullptr;
+    bool stop_requested = false;
+};
+std::mutex running_mutex;
+Running running;
+
+class RunningScope {
+public:
+    RunningScope(int pid, const config::ModelConfig& model) {
+        std::lock_guard lock(running_mutex);
+        running = {pid, &model, false};
+    }
+    ~RunningScope() {
+        std::lock_guard lock(running_mutex);
+        running = {};
+    }
+    bool stop_requested() const {
+        std::lock_guard lock(running_mutex);
+        return running.stop_requested;
+    }
+};
+
+// Preview frames for an output file: the worker writes <stem>_preview_<step>.jpg next to it.
+std::string preview_path(const std::string& output) {
+    const fs::path path(output);
+    return (path.parent_path() / (path.stem().string() + "_preview.jpg")).string();
+}
+
+// A frame the worker reported: passed to the request's callback, then removed. Only files the
+// worker was asked to write are read.
+void deliver_preview(const GenParams& params, const std::string& output, int step, int steps, const std::string& path) {
+    const fs::path base(preview_path(output)), frame(path);
+    const std::string prefix = base.stem().string() + "_";
+    const std::string name = frame.filename().string();
+    if (frame.parent_path() != base.parent_path() || name.rfind(prefix, 0) != 0 || frame.extension() != ".jpg") return;
+    if (params.on_preview) {
+        try {
+            params.on_preview({step, steps, path});
+        } catch (const std::exception& e) {
+            std::cerr << "[WARN] Preview frame " << step << "/" << steps << " not delivered: " << e.what() << "\n";
+        }
+    }
+    std::error_code ec;
+    fs::remove(frame, ec);
+}
+
+// "[PREVIEW] 3/12 /path/to/frame.jpg", as a one-shot worker prints each frame.
+bool parse_preview_line(const std::string& line, int& step, int& steps, std::string& path) {
+    static const std::regex pattern(R"(^\[PREVIEW\] (\d+)/(\d+) (.+)$)");
+    std::smatch match;
+    if (!std::regex_match(line, match, pattern)) return false;
+    try {
+        step = std::stoi(match[1].str());
+        steps = std::stoi(match[2].str());
+    } catch (const std::exception&) {
+        return false;
+    }
+    path = match[3].str();
+    return true;
+}
 
 // The worker's reason for failing: its last "Error: " or "ERROR: " line, or "" when it printed none.
 std::string worker_error_reason(const std::string& output) {
@@ -292,8 +359,13 @@ GenerationTimingInfo run_in_kept_worker(const config::ModelConfig& model, const 
     }
     nlohmann::json request = {{"id", ++worker.next_id}, {"seed", params.seed}, {"output", output}};
     request["steps"] = params.steps;
+    if (params.preview_interval > 0 && model.supports_preview) {
+        request["preview"] = {{"path", preview_path(output)}, {"interval", params.preview_interval},
+                              {"size", params.preview_size}};
+    }
     if (!params.prompt.empty()) request["prompt"] = params.prompt;
     if (!references.empty()) request["input_image"] = references;
+    RunningScope scope(static_cast<int>(worker.child.id()), model);
     worker.requests << request.dump() << std::endl;
 
     std::string line;
@@ -305,7 +377,17 @@ GenerationTimingInfo run_in_kept_worker(const config::ModelConfig& model, const 
             std::cout << line << "\n" << std::flush;
             continue;
         }
+        if (reply.contains("event")) {  // {"event": "preview", "step", "steps", "path"} before the reply
+            const nlohmann::json none;
+            if (reply["event"] == "preview" && reply.value("step", none).is_number_integer() &&
+                reply.value("steps", none).is_number_integer() && reply.value("path", none).is_string()) {
+                deliver_preview(params, output, reply["step"].get<int>(), reply["steps"].get<int>(),
+                                reply["path"].get<std::string>());
+            }
+            continue;
+        }
         worker.drain_log();
+        if (!reply.value("ok", false) && reply.value("cancelled", false)) throw GenerationStopped();
         if (!reply.value("ok", false)) {
             throw std::runtime_error(reply.value("error", std::string("the worker could not make this image")));
         }
@@ -375,7 +457,7 @@ WorkerResult run_worker(const GenParams& params) {
 
     std::vector<std::string> exec_args;
     if (!model.weights_path.empty()) {
-        exec_args.insert(exec_args.end(), {"--weights_path", model.weights_path});
+        exec_args.insert(exec_args.end(), {model.is_ideogram() ? "--text-weights" : "--weights_path", model.weights_path});
     }
     if (!npu_files.empty()) {
         exec_args.insert(exec_args.end(), {"--npu_files_path", npu_files});
@@ -405,7 +487,7 @@ WorkerResult run_worker(const GenParams& params) {
     }
     if (params.resize_references) exec_args.push_back("--resize-references");
     std::string loras;
-    if (params.loras && !model.upscales) {
+    if (params.loras && !model.upscales && !model.is_ideogram()) {
         if (params.loras->empty()) exec_args.insert(exec_args.end(), {"--lora", "none"});
         for (const auto& name : *params.loras) {
             exec_args.insert(exec_args.end(), {"--lora", name});
@@ -494,6 +576,11 @@ WorkerResult run_worker(const GenParams& params) {
 
         bp::ipstream child_output;
         std::string worker_output;
+        if (params.preview_interval > 0 && model.supports_preview) {
+            exec_args.insert(exec_args.end(), {"--preview", preview_path(fullpath), "--preview_interval",
+                                               std::to_string(params.preview_interval), "--preview_size",
+                                               std::to_string(params.preview_size)});
+        }
 
         // Start run.exe in its own folder so its relative default paths resolve.
 #ifdef _WIN32
@@ -513,21 +600,41 @@ WorkerResult run_worker(const GenParams& params) {
 #endif
 
         std::thread output_reader([&]() {
+            // Echoed a line at a time ('\r' ends a progress-bar update); preview lines are handled, not shown.
+            std::string line;
+            int step = 0, steps = 0;
+            std::string frame;
             char ch = '\0';
             while (child_output.get(ch)) {
                 worker_output.push_back(ch);
-                std::cout.put(ch);
-                if (ch == '\n' || ch == '\r') {
-                    std::cout.flush();
+                if (ch != '\n' && ch != '\r') {
+                    line.push_back(ch);
+                    continue;
                 }
+                if (parse_preview_line(line, step, steps, frame)) {
+                    deliver_preview(params, fullpath, step, steps, frame);
+                } else {
+                    std::cout << line << ch << std::flush;
+                }
+                line.clear();
             }
+            if (!line.empty()) std::cout << line << std::flush;
         });
 
-        child.wait();
+        bool stopped = false;
+        {
+            RunningScope scope(static_cast<int>(child.id()), model);
+            child.wait();
+            stopped = scope.stop_requested();
+        }
         if (output_reader.joinable()) {
             output_reader.join();
         }
 
+        if (child.exit_code() != 0 && stopped) {
+            cleanup_generated_image(fullpath, false);
+            throw GenerationStopped();
+        }
         if (child.exit_code() != 0) {
             cleanup_generated_image(fullpath, false);
             std::cerr << "[ERROR] run.exe failed with exit code " << child.exit_code() << "\n";
@@ -616,6 +723,17 @@ WorkerResult run_worker(const GenParams& params) {
     }
 
     return {png_path, timing};
+}
+
+StopResult stop_generation() {
+    std::lock_guard lock(running_mutex);
+    if (!running.pid || !running.model) return StopResult::idle;
+    if (!running.model->supports_cancel) return StopResult::unsupported;
+#ifndef _WIN32
+    if (!running.stop_requested) kill(running.pid, SIGUSR1);
+#endif
+    running.stop_requested = true;
+    return StopResult::stopping;
 }
 
 void cleanup_generated_image(const std::string& image_path, bool keep_on_disk) {
