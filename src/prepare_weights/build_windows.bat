@@ -64,7 +64,7 @@ exit /b 1
 :have_json
 cl /nologo /utf-8 /O2 /EHsc /MT /std:c++20 /permissive- /W3 /D_CRT_SECURE_NO_WARNINGS ^
   /I "%VCPKG_ROOT%\installed\%VCPKG_TRIPLET%\include" ^
-  src\prepare_base_main.cpp src\packed_format.cpp src\hf_download.cpp ^
+  src\prepare_base_main.cpp src\packed_format.cpp src\hf_download.cpp src\local_convert.cpp src\h3_convert.cpp ^
   /Fo"build-windows\\" /Fe"%OUT_DIR%\prepare_base.exe" ^
   /link /MANIFEST:EMBED /MANIFESTINPUT:src\prepare.manifest
 if errorlevel 1 exit /b 1

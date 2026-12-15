@@ -12,7 +12,7 @@ OUT="${OUT:-prepare_base.exe}"
 mkdir -p "$(dirname "$OUT")"
 
 "$CXX" -std=c++23 -O2 -Wall -Wextra -Wno-missing-field-initializers -pthread ${CXXFLAGS:-} \
-  src/prepare_base_main.cpp src/packed_format.cpp src/hf_download.cpp \
+  src/prepare_base_main.cpp src/packed_format.cpp src/hf_download.cpp src/local_convert.cpp src/h3_convert.cpp \
   ${LDFLAGS:-} \
   -o "$OUT"
 

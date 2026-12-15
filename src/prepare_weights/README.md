@@ -51,9 +51,11 @@ python tests\test_prepare_base.py vigenflow_win\prepare_base.exe   # Windows
 The check runs the real tool against a local fake Hugging Face server (no network, models or login):
 packing, a resumed multi-shard download with parallel byte ranges, a byte-exact unpack, cleanup,
 Unicode paths and packed filenames, config found from the exe's folder, Krea, Qwen and FLUX.3 license
-prompts, Qwen's five-stage package and notices, FLUX.3's notices, SeedVR2's opt-in download without a prompt and its notices,
+prompts, Qwen's five-stage package and notices, FLUX.3's notices, SeedVR2's opt-in download without a prompt,
 disabled-model selection, the LTX-Video license prompt and Beta 8 upgrade, rejection of missing notices,
-and the one-run-per-weights-root lock.
+and the one-run-per-weights-root lock. The MiniMax H3 conversion is not covered (it needs the real checkpoints);
+it was checked by converting the official files and comparing all 2635 output files byte for byte with the
+weights the v0.2.1 worker was tested on.
 
 `curl` (8.3 or newer) does the downloads. Paths do not depend on the current directory:
 `prepare_models.jsonc` is read from next to `prepare_base.exe`, and its `"weights_root"` is relative to that
@@ -74,10 +76,27 @@ relative to the current directory as usual.
 | `moss_image_sft` | [Kelsey1217/MOSS-Image-SFT-NPU-BFP16](https://huggingface.co/Kelsey1217/MOSS-Image-SFT-NPU-BFP16) | 16 GB |
 | `seedvr2` (opt-in) | [Kelsey1217/SeedVR2-3B-NPU-BFP16](https://huggingface.co/Kelsey1217/SeedVR2-3B-NPU-BFP16) | 4.72 GB / 4.39 GiB |
 | `ltx_video_2B` (opt-in) | [Kelsey1217/LTX-Video-2B-0.9.8-distilled-T2V-I2V-NPU-BFP16](https://huggingface.co/Kelsey1217/LTX-Video-2B-0.9.8-distilled-T2V-I2V-NPU-BFP16) | 20.0 GB / 18.6 GiB |
+| `minimax_h3` (opt-in) | none: converted on your computer (see below) | about 69 GiB |
 
 All nine repositories are public. The first seven are enabled by default (Qwen since Beta 4, FLUX.3 and
 MOSS-Image-SFT since Beta 7). SeedVR2 and LTX-Video are opt-in. FLUX.2 text-to-image and image editing share
 the `flux2_klein_4B` weights, and FLUX.3 text-to-image and image editing the `flux3_image_klein` weights.
+
+MiniMax H3 (opt-in, `--only minimax_h3`) has no packed repository: the MiniMax H3 Community License does not
+let VigenFlow redistribute its weights. After you type `I agree`, `prepare_base.exe` downloads the official
+checkpoints (Comfy-Org/MiniMax-H3 at the catalog's revision, `LICENSE` and the tokenizer from
+MiniMaxAI/MiniMax-H3) and the LightX2V 4-step LoRA (lightx2v/Minimax-h3-Turbo), and converts them on your
+computer (`src/h3_convert.cpp`). The license grants rights only outside the EU, the UK, the Republic of Korea
+and the USA; there, apply to MiniMax for a license first: https://platform.minimax.io/h3-license. The text
+encoder, DiT and LoRA (about 92 GB) are read from Hugging Face by byte ranges while converting, without a copy
+on disk (a complete copy already in the Hugging Face cache is used instead); the small VAE files are
+downloaded and deleted after converting. It needs about 80 GB free and takes about 16 minutes at 100 MB/s.
+An interrupted run resumes from the last finished step; `--pack` refuses this model.
+
+After a download (or an "up to date" check), `prepare_base.exe` also writes the text-encoder weight files the
+FLUX.2, Krea 2 and Z-Image workers would otherwise convert at every load (`src/local_convert.cpp`, the same
+bytes the workers make). They are not part of the packed repos, and `--pack` leaves them out. Each successful
+download also requests the repo's root `config.json` once, which is how Hugging Face counts downloads.
 
 FLUX.3 image klein's weights are under the FLUX Kommunity License: `prepare_base.exe` prints its link and
 waits for `I agree` (or `--accept_license`), and keeps `LICENSE` and `Notice` in the model folder.

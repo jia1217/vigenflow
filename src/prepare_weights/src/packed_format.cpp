@@ -8,6 +8,7 @@
 #include <nlohmann/json.hpp>
 
 #include "cli_common.hpp"
+#include "local_convert.hpp"
 #include "safetensors_reader.hpp"
 
 namespace prep {
@@ -42,7 +43,10 @@ PackResult pack_folder(const fs::path& folder, const fs::path& out_dir, const st
                        const std::function<void(const std::string&)>& log) {
     std::vector<std::pair<std::string, uint64_t>> files;  // relative path, size; sorted, so packing is reproducible
     for (const auto& e : fs::recursive_directory_iterator(folder))
-        if (e.is_regular_file()) files.emplace_back(fs::relative(e.path(), folder).generic_string(), e.file_size());
+        if (e.is_regular_file()) {
+            auto rel = fs::relative(e.path(), folder).generic_string();
+            if (!is_local_file(rel)) files.emplace_back(std::move(rel), e.file_size());  // made by each install
+        }
     std::sort(files.begin(), files.end());
     if (files.empty()) throw std::runtime_error(folder.string() + " has no files");
 
@@ -74,6 +78,11 @@ PackResult pack_folder(const fs::path& folder, const fs::path& out_dir, const st
     for (size_t s = 0; s < shards.size(); ++s) {
         std::snprintf(name, sizeof(name), "model-%05zu-of-%05zu.safetensors", s + 1, shards.size());
         nlohmann::ordered_json header = {{"__metadata__", {{"format", kPackedFormat}, {"id", id}}}};
+        if (id == "ltx_video" || id == "ltx_video_2B")
+            header["__metadata__"]["modification_notice"] =
+                "Converted and repackaged for the VigenFlow NPU runtime. LTX denoiser matrices use BFP packing, "
+                "latent statistics use FP32, and VAE decoder tensors were extracted. T5 weights were exported to BF16 "
+                "and packed for NPU use. See LICENSE, LICENSE-T5 and Notice.";
         uint64_t offset = 0;
         for (size_t i : shards[s]) {
             header[files[i].first] = {{"dtype", "U8"}, {"shape", {files[i].second}}, {"data_offsets", {offset, offset + files[i].second}}};

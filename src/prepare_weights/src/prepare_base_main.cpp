@@ -14,11 +14,12 @@
 #include <condition_variable>
 #include <exception>
 #include <queue>
-#include <span>
 #include <thread>
 
 #include "cli_common.hpp"
+#include "h3_convert.hpp"
 #include "hf_download.hpp"
+#include "local_convert.hpp"
 #include "packed_format.hpp"
 
 using namespace prep;
@@ -48,9 +49,7 @@ void usage() {
                  "  --connections N      parallel connections per shard download (default: 8)\n"
                  "  --force              download even if the folder is up to date or was not made by these tools\n"
                  "  --keep_sources       keep the downloaded shards after unpacking (default: delete them)\n"
-                 "  --accept_license     accept model-specific terms (Krea 2 / Qwen Image 2.1 Turbo /\n"
-                 "                       FLUX.3 image klein / LTX-Video 2B) instead of\n"
-                 "                       typing I agree at the prompt, for unattended runs\n"
+                 "  --accept_license     accept model-specific terms without the interactive prompt\n"
                  "  --pack               pack <weights_root>/<id> into <pack_dir>/<packed_path> for uploading\n"
                  "  --pack_dir DIR       default: <weights_root>/../packed_weights\n"
                  "  --shard_gb N         shard size for --pack (default: 5)\n";
@@ -90,41 +89,33 @@ bool is_flux3_image_klein(const ModelEntry& m) {
            m.source == "black-forest-labs/flux-3-image-klein";
 }
 
-bool is_seedvr2(const ModelEntry& m) {
-    return m.id == "seedvr2" || m.recipe == "seedvr2" || m.source == "ByteDance-Seed/SeedVR2-3B";
-}
+// Models whose license requires the LICENSE and attribution Notice to travel with the weights.
+bool needs_notices(const ModelEntry& m) { return is_qwen_image_turbo(m) || is_flux3_image_klein(m); }
 
 bool is_ltx_video(const ModelEntry& m) {
-    return m.id == "ltx_video_2B" || m.recipe == "ltx_video" || m.source == "Lightricks/LTX-Video";
+    return m.id == "ltx_video" || m.recipe == "ltx_video";
 }
 
-struct ModelNotices {
-    const char* model;
-    std::span<const char* const> files;
-};
-
-ModelNotices required_notices(const ModelEntry& m) {
-    static constexpr const char* standard[] = {"LICENSE", "Notice"};
-    static constexpr const char* ltx[] = {"LICENSE", "LICENSE-T5", "Notice"};
-    if (is_ltx_video(m)) return {"LTX-Video 2B", ltx};
-    if (is_qwen_image_turbo(m)) return {"Qwen", standard};
-    if (is_flux3_image_klein(m)) return {"FLUX.3 image klein", standard};
-    if (is_seedvr2(m)) return {"SeedVR2", standard};
+std::vector<std::string> required_notice_files(const ModelEntry& m) {
+    if (is_ltx_video(m)) return {"LICENSE", "LICENSE-T5", "Notice"};
+    if (needs_notices(m)) return {"LICENSE", "Notice"};
     return {};
 }
 
 void require_model_notices(const ModelEntry& m, const fs::path& folder) {
-    const auto notices = required_notices(m);
-    for (const char* name : notices.files) {
+    for (const auto& name : required_notice_files(m)) {
         const fs::path file = folder / name;
         if (!fs::is_regular_file(file) || fs::file_size(file) == 0)
-            throw std::runtime_error(folder.string() + ": missing or empty " + name + "; " + notices.model +
-                                     " weights must retain their licenses and attribution notice");
+            throw std::runtime_error(folder.string() + ": missing or empty " + name +
+                                     "; retain the upstream licenses and attribution with the weights");
     }
 }
 
 void pack_model(const ModelEntry& m, const Options& opt) {
     const auto t0 = std::chrono::steady_clock::now();
+    if (is_minimax_h3(m))
+        throw std::runtime_error("not packed: the MiniMax H3 license does not let us redistribute its weights; "
+                                 "prepare_base.exe converts them on each user's computer instead");
     const fs::path folder = opt.weights_root / m.id;
     if (!fs::is_directory(folder)) throw std::runtime_error(folder.string() + " does not exist");
     require_model_notices(m, folder);
@@ -144,9 +135,9 @@ std::string own_license(const ModelEntry& m) {
                                    (m.packed_path.empty() ? "" : m.packed_path + "/");
     if (is_ltx_video(m))
         return "Lightricks LTXV Open Weights License 0.X (" + packed_url + "LICENSE). "
-               "Use and redistribution are subject to paragraph 4 and Attachment A. Commercial use by entities "
-               "with annual revenue of at least US$10 million requires a separate agreement with Lightricks. "
-               "The T5 encoder and tokenizer use Apache 2.0 (" + packed_url + "LICENSE-T5).";
+               "Use and redistribution are subject to paragraph 4 and Attachment A. "
+               "Commercial use by entities with annual revenue of at least US$10 million requires a separate "
+               "agreement with Lightricks. The T5 encoder is Apache 2.0 (" + packed_url + "LICENSE-T5).";
     if (is_qwen_image_turbo(m))
         return "Qwen RESEARCH LICENSE AGREEMENT (" + packed_url + "LICENSE). "
                "Research/evaluation only; commercial use requires a separate license from "
@@ -155,6 +146,7 @@ std::string own_license(const ModelEntry& m) {
         return "FLUX Kommunity License v.1.0 (" + packed_url + "LICENSE) from Black Forest Labs Inc.: "
                "non-commercial use; commercial use of Outputs only for Qualifying Users (under US$5M annual "
                "revenue), see https://bfl.ai/licensing. Retain LICENSE and Notice with redistributed weights.";
+    if (is_minimax_h3(m)) return minimax_h3_license_terms();
     if (m.recipe == "krea2_turbo" || m.source.starts_with("krea/"))
         return "Krea 2 Community License Agreement (" + packed_url +
                "LICENSE.pdf) and Krea Acceptable Use Policy (https://www.krea.ai/krea-2-use-policy)";
@@ -175,7 +167,9 @@ void confirm_license(const ModelEntry& m, const Options& opt) {
         say(m.id, "terms accepted with --accept_license");
         return;
     }
-    std::cout << g_log_tag << " " << m.id << ": type I agree to accept these terms and continue: " << std::flush;
+    std::cout << g_log_tag << " " << m.id << ": type I agree to accept these terms" << (is_minimax_h3(m) ? " and confirm that you are outside the US, EU, UK and Korea or have a license from MiniMax ("
+                                                                                              + minimax_h3_apply_url() + ")" : "")
+              << " and continue: " << std::flush;
     std::string answer;
     bool line_ended = bool(std::getline(std::cin, answer));  // a terminal echoes the Enter; a pipe or no input does not
 #ifndef _WIN32
@@ -187,7 +181,9 @@ void confirm_license(const ModelEntry& m, const Options& opt) {
     std::transform(answer.begin(), answer.end(), answer.begin(), [](unsigned char c) { return char(std::tolower(c)); });
     if (answer != "i agree")
         throw NotAccepted("the license terms were not accepted, so nothing was downloaded (run again and type I agree, "
-                          "or pass --accept_license)");
+                          "or pass --accept_license)" +
+                          (is_minimax_h3(m) ? "; in the US, EU, UK or Korea, apply for a MiniMax H3 license first: " + minimax_h3_apply_url()
+                                            : std::string()));
 }
 
 void download_model(const ModelEntry& m, HfClient& hf, const Options& opt) {
@@ -205,6 +201,7 @@ void download_model(const ModelEntry& m, HfClient& hf, const Options& opt) {
     } catch (const std::exception& e) {
         if (!opt.force && local) {
             say(m.id, "cannot check for updates (", e.what(), "); keeping the existing weights");
+            make_local_files(m, out);
             return;
         }
         throw;
@@ -233,10 +230,9 @@ void download_model(const ModelEntry& m, HfClient& hf, const Options& opt) {
     }
     if (meta.value("format", "") != kPackedFormat)
         throw std::runtime_error(where + kPackedIndex + " is not a " + kPackedFormat + " index");
-    const auto notices = required_notices(m);
-    for (const char* name : notices.files) {
+    for (const auto& name : required_notice_files(m)) {
         if (!index.at("weight_map").contains(name))
-            throw std::runtime_error(std::string(notices.model) + " packed index must include " + name + " inside the shards");
+            throw std::runtime_error("the packed index must include " + name + " inside the shards");
     }
 
     if (fs::exists(out) && !opt.force) {
@@ -255,6 +251,7 @@ void download_model(const ModelEntry& m, HfClient& hf, const Options& opt) {
             require_model_notices(m, out);
             say(m.id, "up to date");
             remove_downloads(m.id, {index_path}, opt.cache_dir, false, "", true);
+            make_local_files(m, out);
             return;
         }
         say(m.id, "updating (the packed weights changed)");
@@ -265,6 +262,10 @@ void download_model(const ModelEntry& m, HfClient& hf, const Options& opt) {
         remove_downloads(m.id, {index_path}, opt.cache_dir, false, "", true);
         throw;
     }
+    // Hugging Face counts a download when the repo's root config.json is requested: once per real weight
+    // download (not for "up to date" or declined runs). Kept out of blobs, so adding it to a repo changes nothing.
+    if (std::any_of(snap.files.begin(), snap.files.end(), [](const HfFile& f) { return f.path == "config.json"; }))
+        hf.touch(snap, "config.json");
 
     // Unpacking resumes: <id>.partial records the shards already unpacked into it, valid while the packed files
     // are the same ones (blob ids). Without that, a failed run would download every deleted shard again.
@@ -387,6 +388,7 @@ void download_model(const ModelEntry& m, HfClient& hf, const Options& opt) {
     if (kept) say(m.id, "kept the downloaded shards (", gib(kept), " GiB) in ", opt.cache_dir.string());
     say(m.id, "ready in ", std::fixed, std::setprecision(1), seconds_since(t0), " s: ", files, " files, ", gib(bytes),
         " GiB -> ", out.string());
+    make_local_files(m, out);
 }
 
 }  // namespace
@@ -420,6 +422,9 @@ int main(int argc, char** argv) {
             if (!opt.selected(m)) continue;
             try {
                 if (opt.pack) pack_model(m, opt);
+                else if (is_minimax_h3(m))
+                    convert_minimax_h3(m, hf, {opt.weights_root, opt.cache_dir, opt.force, opt.keep_sources,
+                                               [&] { confirm_license(m, opt); }});
                 else download_model(m, hf, opt);
             } catch (const NotAccepted& e) {
                 say(m.id, "skipped: ", e.what());
