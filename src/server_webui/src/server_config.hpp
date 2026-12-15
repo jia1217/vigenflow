@@ -167,6 +167,12 @@ struct ModelConfig {
     bool is_ideogram() const { return std::string(directory) == "ideogram_4_6_dev"; }
 };
 
+// One model for text to image and editing: the browser lists the generation model, and a request with
+// input images goes to its edit model (POST /v1/images/edits with either id). Both ids stay valid.
+// nullptr when the model has no partner or the partner's worker is not installed.
+const ModelConfig* edit_partner(const ModelConfig& generation);
+const ModelConfig* generation_partner(const ModelConfig& edit);
+
 // Configured at startup, then read-only while serving requests.
 extern std::array<ModelConfig, 15> models;
 // The video rules of a video model (MiniMax-H3 or LTX-Video).

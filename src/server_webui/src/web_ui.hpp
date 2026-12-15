@@ -803,7 +803,16 @@ R"VGFHTML(          <label for="compare-position">Slide to compare</label>
     if (values.map(String).includes(String(selected))) select.value = String(selected);
   }
 
-  function selectedModel() { return models.find(model => model.id === $('model').value); }
+  // A merged model (one entry for text to image and editing, "edit_model"): with input images, its edit model.
+  const editPartner = model => model?.edit_model ? models.find(other => other.id === model.edit_model) : undefined;
+  function selectedModel() {
+    const model = models.find(model => model.id === $('model').value);
+    const edit = editPartner(model);
+    return edit && references.length ? edit : model;
+  }
+  // The model whose reference rules apply: a merged model takes images by its edit model's rules.
+  const referenceModel = model => editPartner(model) || model;
+  let renderedModelId;
 
   function sizeLabel(size) {
 )VGFHTML"
@@ -817,18 +826,18 @@ R"VGFHTML(    const [w, h] = size.split('x').map(Number);
   let nextReferenceId = 1;
   let draggedReferenceIndex = null;
   let inputSize = null;
-  const referenceLimit = (model = selectedModel()) => model?.reference_limit || 1;
-  const referenceBudget = (model = selectedModel()) => model?.reference_token_limit || 0;
-  const referencePatch = (model = selectedModel()) => model?.reference_patch_size || 16;
+  const referenceLimit = (model = selectedModel()) => referenceModel(model)?.reference_limit || 1;
+  const referenceBudget = (model = selectedModel()) => referenceModel(model)?.reference_token_limit || 0;
+  const referencePatch = (model = selectedModel()) => referenceModel(model)?.reference_patch_size || 16;
   // Workers that resize references themselves (FLUX.3): tokens are counted after that step.
-  const workerPreparation = (model = selectedModel()) => model?.reference_preparation || '';
+  const workerPreparation = (model = selectedModel()) => referenceModel(model)?.reference_preparation || '';
   const showsTokens = (model = selectedModel()) => Boolean(referenceBudget(model) || workerPreparation(model));
-  const usesNativeReferences = (model = selectedModel()) => model?.native_references === true;
+  const usesNativeReferences = (model = selectedModel()) => referenceModel(model)?.native_references === true;
   const isMultiReference = () => referenceLimit() > 1;
   // Image to video (LTX-Video, MiniMax-H3): one optional first frame. 512 and 1024 cap the long edge.
   // The video-size choice and Auto send the frame at the output size.
   const startsFromImage = (model = selectedModel()) => Boolean(model?.video && model?.image_to_video);
-  const takesImage = (model = selectedModel()) => Boolean(model?.edits_image || startsFromImage(model));
+  const takesImage = (model = selectedModel()) => Boolean(model?.edits_image || startsFromImage(model) || editPartner(model));
   // The output size follows the input image (Output size panel): edits, and a video with a first frame.
   const sizedFromInput = (model = selectedModel()) => Boolean(model?.size_limits &&
     ((model.edits_image && !model.upscales) || (startsFromImage(model) && inputSize)));
@@ -1140,6 +1149,7 @@ R"VGFHTML(    const custom = edit ? ready : $('size').value === 'custom';
   function updateModel(preserve = false) {
     const model = selectedModel();
     if (!model) return;
+    renderedModelId = model.id;
     const styles = preserve
       ? new Set([...$('lora-list').querySelectorAll('input:checked')].map(box => box.value))
       : new Set();
@@ -1171,7 +1181,7 @@ R"VGFHTML(    const custom = edit ? ready : $('size').value === 'custom';
     $('input-image').multiple = isMultiReference();
     $('input-image').accept = usesNativeReferences(model) ? 'image/png,image/jpeg' : 'image/png,image/jpeg,image/bmp,image/gif';
     document.body.dataset.task = model.upscales ? 'upscale' : model.edits_image ? 'edit' : 'generate';
-    $('ref-heading').textContent = model.upscales ? 'Image to upscale' : model.video ? 'First frame (optional)' : 'References';
+    $('ref-heading').textContent = model.upscales ? 'Image to upscale' : model.video ? 'First frame (optional)' : editPartner(model) ? 'References (optional)' : 'References';
     $('last-frame-field').hidden = !model.video_limits?.last_frame;
     if (!model.video_limits?.last_frame) clearLastFrame();
     else renderLastFrame();
@@ -1299,8 +1309,10 @@ R"VGFHTML(      const frames = wanted <= rule.offset ? rule.offset : Math.ceil((
       models = data.data;
       const groups = [];
       // Image models in two groups (the SeedVR2 upscaler is listed with the edit models), video models in a third.
+      // A model with "merged_into" is listed once, under its generation model (add an image to edit).
       const tasks = [['Generation', model => !model.edits_image && !model.video],
-                     ['Editing', model => Boolean(model.edits_image) && !model.video],
+                     ['Editing', model => Boolean(model.edits_image) && !model.upscales && !model.video && !model.merged_into],
+                     ['Upscaling', model => Boolean(model.upscales)],
                      ['Video', model => Boolean(model.video)]];
       for (const [label, belongs] of tasks) {
         const group = document.createElement('optgroup');
@@ -1311,7 +1323,8 @@ R"VGFHTML(      const frames = wanted <= rule.offset ? rule.offset : Math.ceil((
         if (group.children.length) groups.push(group);
       }
       $('model').replaceChildren(...groups);
-      const preferred = models.find(model => model.id === previous) || models.find(model => model.is_default) || models[0];
+      const listed = model => model && (models.find(other => other.id === model.merged_into) || model);
+      const preferred = listed(models.find(model => model.id === previous) || models.find(model => model.is_default) || models[0]);
       $('model').value = preferred.id;
       updateModel(preferred.id === previous);
       disableControls(false);
@@ -1511,7 +1524,8 @@ R"VGFHTML(      status('Prompt must be 1–16384 bytes, without NUL.', true);
     if (model.edits_image) {
       body = new FormData();
       for (const [key, value] of Object.entries(params)) {
-        body.append(key, typeof value === 'object' ? JSON.stringify(value) : String(value));
+        // Lists (loras) as comma-separated names, which the server reads in form fields; objects (preview) as JSON.
+        body.append(key, Array.isArray(value) ? value.join(',') : typeof value === 'object' ? JSON.stringify(value) : String(value));
       }
 
     } else {
@@ -1909,6 +1923,8 @@ R"VGFHTML(    parts.forEach((part, index) => {
   }
 
   function renderReferences() {
+    // A merged model switches between generating and editing when the first image is added or the last removed.
+    if (selectedModel() && selectedModel().id !== renderedModelId) return updateModel(true);
     const inputs = activeReferences();
     inputSize = inputs[0] || null;
     setTimeout(updateVideoLength);   // image to video can have a shorter length limit

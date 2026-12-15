@@ -315,7 +315,11 @@ void parse_preview(const json& j, const config::ModelConfig& model, GenerationRe
 
 GenerationRequest parse_fields(const json& j, bool edit, bool video = false) {
     GenerationRequest request;
-    const auto& model = request_model(j, edit);
+    const config::ModelConfig* selected = &request_model(j, edit);
+    // A merged model: input images go to its edit model, a prompt alone to its generation model.
+    if (const auto* partner = edit ? config::edit_partner(*selected) : config::generation_partner(*selected))
+        selected = partner;
+    const auto& model = *selected;
     if (model.video != video) {
         throw BadRequest(video ? std::string(model.id) + " does not make videos; select a video model"
                                : std::string(model.id) + " makes videos; send it to POST /v1/videos/generations");

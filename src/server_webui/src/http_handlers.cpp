@@ -190,6 +190,9 @@ http::message_generator handle_get_models(unsigned version, bool keep_alive) {
             item["supported_sizes"] = json::array({"512x512", "768x768", "1024x1024", "1536x1536", "2048x2048"});
         }
         if (model.keep_denoising) item["keep_denoising"] = true;  // the request may set keep_denoising
+        // One entry in the browser for text to image and editing: images switch to "edit_model".
+        if (const auto* partner = config::edit_partner(model)) item["edit_model"] = partner->id;
+        if (const auto* partner = config::generation_partner(model)) item["merged_into"] = partner->id;
         if (model.video) {  // POST /v1/videos/generations with seconds or num_frames, frame_rate
             item["video"] = true;
             if (model.image_to_video) item["image_to_video"] = true;  // optional "image": the first frame

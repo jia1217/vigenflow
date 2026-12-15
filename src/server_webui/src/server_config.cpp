@@ -74,6 +74,32 @@ std::array<ModelConfig, 15> models = {{
      {}, {}, {}, true, 1, false, 0, false, "", false, false, true},
 }};
 
+// Generation model id -> its edit model id (same weights), listed as one model.
+constexpr std::array<std::pair<const char*, const char*>, 4> kMergedModels = {{
+    {"flux2-klein-4B", kEditModelId},
+    {"qwen-image-2.1-turbo", "qwen-image-2.1-turbo-edit"},
+    {"flux3-image-klein", "flux3-image-klein-edit"},
+    {"ideogram-4.6-dev", "ideogram-4.6-dev-edit"},
+}};
+
+const ModelConfig* edit_partner(const ModelConfig& generation) {
+    for (const auto& [gen, edit] : kMergedModels) {
+        if (std::string(generation.id) != gen) continue;
+        const ModelConfig* partner = find_model(edit);
+        return partner && partner->available && generation.available ? partner : nullptr;
+    }
+    return nullptr;
+}
+
+const ModelConfig* generation_partner(const ModelConfig& edit) {
+    for (const auto& [gen, edit_id] : kMergedModels) {
+        if (std::string(edit.id) != edit_id) continue;
+        const ModelConfig* partner = find_model(gen);
+        return partner && partner->available && edit.available ? partner : nullptr;
+    }
+    return nullptr;
+}
+
 const VideoSpec& video_spec(const ModelConfig& model) {
     return std::string(model.id) == "minimax-h3" ? kMinimaxH3VideoSpec : kLtxVideoSpec;
 }
