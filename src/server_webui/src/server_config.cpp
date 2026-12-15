@@ -247,6 +247,10 @@ void make_paths_absolute() {
                                file_contains(host, "keep_denoising");
         // Image workers with live preview frames (--preview_interval, as Ideogram). Older builds reject the options.
         model.supports_preview = !model.video && !model.upscales && file_contains(host, "preview_interval");
+#ifndef _WIN32
+        // Image workers that stop on SIGUSR1 (the Stop button), as Ideogram.
+        model.supports_cancel = !model.video && !model.upscales && file_contains(host, "Stopped by request");
+#endif
         // LTX-Video workers from Beta 9 on take --image (image to video); Beta 8's would reject it.
         if (model.video) {
             model.image_to_video = file_contains(host, "Image-to-video") ||
