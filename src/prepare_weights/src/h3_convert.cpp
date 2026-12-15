@@ -331,20 +331,20 @@ constexpr size_t T_HID = 5120, T_FF = 25600, T_Q = 8192, T_KV = 1024, T_HEAD = 1
 void convert_text(const std::string& id, const Source& src, const fs::path& dir) {
     const Ckpt st(src);
     fs::create_directories(dir);
-    std::vector<F32Out> small;
+    std::vector<F32Out> small_files;
     for (size_t i = 0; i < T_LAYERS; ++i)
         for (const char* norm : {"input_layernorm", "post_attention_layernorm", "self_attn.q_norm", "self_attn.k_norm"}) {
             std::string file = norm;
             std::replace(file.begin(), file.end(), '.', '_');
             const std::string key = "model.layers." + std::to_string(i) + "." + norm + ".weight";
             const size_t n = std::string(norm).find("_norm") != std::string::npos && std::string(norm).starts_with("self_attn") ? T_HEAD : T_HID;
-            small.push_back({dir / ("layers_" + std::to_string(i) + "_" + file + "_weight_f32.bin"), [&st, key, n] {
+            small_files.push_back({dir / ("layers_" + std::to_string(i) + "_" + file + "_weight_f32.bin"), [&st, key, n] {
                                  auto v = read_all(st, key);
                                  if (v.size() != n) throw std::runtime_error(key + ": unexpected size");
                                  return v;
                              }});
         }
-    write_small(small);
+    write_small(small_files);
 
     std::vector<Job> jobs;
     {
@@ -438,10 +438,10 @@ void convert_vision(const std::string& id, const Source& src, const fs::path& di
     const Ckpt st(src);
     fs::create_directories(dir);
     static constexpr size_t KC = 1536;
-    std::vector<F32Out> small;
+    std::vector<F32Out> small_files;
     std::vector<Job> jobs;
     auto f32 = [&](const std::string& name, const std::string& key) {
-        small.push_back({dir / (name + "_f32.bin"), [&st, key] { return read_all(st, key); }});
+        small_files.push_back({dir / (name + "_f32.bin"), [&st, key] { return read_all(st, key); }});
     };
     auto linear = [&](const std::string& name, const std::string& key) {
         const Tensor& t = st.info(key);
@@ -484,7 +484,7 @@ void convert_vision(const std::string& id, const Source& src, const fs::path& di
         f32(d + "_norm_weight", s + "norm.weight");
         f32(d + "_norm_bias", s + "norm.bias");
     }
-    write_small(small);
+    write_small(small_files);
     run_jobs(id, "vision encoder", jobs, job_threads(src));
 }
 
@@ -502,9 +502,9 @@ void convert_dit(const std::string& id, const Source& src, const Source& lora_sr
     for (int i = 0; i < 50; ++i) parts.push_back({"blocks_" + std::to_string(i), "blocks." + std::to_string(i)});
     for (int i = 0; i < 2; ++i) parts.push_back({"refiner_" + std::to_string(i), "token_refiner.blocks." + std::to_string(i)});
 
-    std::vector<F32Out> small;
+    std::vector<F32Out> small_files;
     auto f32 = [&](const std::string& name, const std::string& key) {
-        small.push_back({dir / (name + "_f32.bin"), [&st, key] { return read_all(st, key); }});
+        small_files.push_back({dir / (name + "_f32.bin"), [&st, key] { return read_all(st, key); }});
     };
     for (const auto& [prefix, mp] : parts) {
         for (const auto& [n, key] : {std::pair{"norm1", "norm1"}, {"norm2", "norm2"}, {"q_norm", "attn.q_norm"}, {"k_norm", "attn.k_norm"}})
@@ -523,7 +523,7 @@ void convert_dit(const std::string& id, const Source& src, const Source& lora_sr
              {"audio_patch_proj_weight", "audio_patch_proj.weight"}, {"audio_patch_proj_bias", "audio_patch_proj.bias"},
              {"adaln_t_table", "adaln_t_table"}, {"rope_inv_freq", "rope.inv_freq"}, {"condition_proj_bias", "condition_proj.bias"}})
         f32(name, key);
-    write_small(small);
+    write_small(small_files);
 
     std::vector<Job> jobs;
     {
@@ -589,10 +589,10 @@ void convert_video_vae(const std::string& id, const Source& src, const fs::path&
     const Ckpt st(src);
     fs::create_directories(dec_dir);
     fs::create_directories(enc_dir);
-    std::vector<F32Out> small;
+    std::vector<F32Out> small_files;
     std::vector<Job> jobs;
     auto f32 = [&](const std::string& name, const std::string& key) {
-        small.push_back({dec_dir / (name + "_f32.bin"), [&st, key] { return read_all(st, key); }});
+        small_files.push_back({dec_dir / (name + "_f32.bin"), [&st, key] { return read_all(st, key); }});
     };
     auto gemm = [&](const std::string& name, const std::string& key) {
         const Tensor& t = st.info(key);
@@ -625,7 +625,7 @@ void convert_video_vae(const std::string& id, const Source& src, const fs::path&
     // Encoder for one-frame inputs: every causal conv reduces to its last temporal tap, stored [kh][kw][Cin][Cout].
     for (const auto& [key, t] : st.all()) {
         if (!(key.starts_with("encoder.") || key.starts_with("quant_conv.") || key.starts_with("latents_"))) continue;
-        small.push_back({enc_dir / key_file(key), [&st, key = key] {
+        small_files.push_back({enc_dir / key_file(key), [&st, key = key] {
                              const Tensor& t = st.info(key);
                              auto v = read_all(st, key);
                              if (t.shape.size() != 5) return v;
@@ -639,7 +639,7 @@ void convert_video_vae(const std::string& id, const Source& src, const fs::path&
                              return o;
                          }});
     }
-    write_small(small);
+    write_small(small_files);
     run_jobs(id, "video VAE", jobs, 8);
 }
 
