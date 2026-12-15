@@ -16,14 +16,19 @@
 #include <thread>
 
 #include <nlohmann/json.hpp>
+#ifndef _WIN32
+#include <unistd.h>
+#endif
 
 #ifdef _WIN32
 constexpr const char* kCurl = "curl.exe";
+constexpr const char* kNullDevice = "NUL";
 // Cache folders name the commit by its first 12 hex digits, which is enough to tell commits apart and keeps
 // these, the longest paths the tool writes, short for Windows' 260-character limit.
 constexpr size_t kCommitDirLength = 12;
 #else
 constexpr const char* kCurl = "curl";
+constexpr const char* kNullDevice = "/dev/null";
 constexpr size_t kCommitDirLength = 40;
 #endif
 // Range downloads read file data from curl's stdout, so their token comes from this environment variable
@@ -180,6 +185,70 @@ HfSnapshot HfClient::resolve(const std::string& repo, const std::string& revisio
     return snap;
 }
 
+std::optional<fs::path> HfClient::cached(const HfSnapshot& snap, const HfFile& file) const {
+    auto complete = [&](const fs::path& p) {
+        std::error_code ec;
+        return fs::is_regular_file(p, ec) && (file.size == 0 || fs::file_size(p, ec) == file.size);
+    };
+    const fs::path hub = hub_repo_dir(snap.repo) / "snapshots" / snap.commit / file.path;
+    if (complete(hub)) return hub;
+    const fs::path local = cache_dir_ / repo_dir_name(snap.repo) / snap.commit.substr(0, kCommitDirLength) / file.path;
+    if (complete(local)) return local;
+    return std::nullopt;
+}
+
+void HfClient::read_range(const HfSnapshot& snap, const HfFile& file, uint64_t offset, uint64_t len, char* dst) const {
+    if (!len) return;
+    if (snap.offline) throw std::runtime_error("offline: cannot read " + file.path);
+    const std::string what = snap.repo + "/" + file.path;
+    const std::string url = endpoint() + "/" + url_encode(snap.repo, true) + "/resolve/" + snap.commit + "/" + url_encode(file.path, true);
+    // The token as in fetch_ranges (an environment variable, never the command line); without curl >= 8.3 the read
+    // goes without it, which works for public repos.
+    const std::string auth = token_.empty() || !curl_has_variable_
+                                 ? ""
+                                 : std::string(" --variable %") + kTokenEnv + " --expand-header " +
+                                       quote(std::string("Authorization: Bearer {{") + kTokenEnv + "}}");
+    static std::atomic<uint64_t> serial{0};
+    const fs::path err = fs::temp_directory_path() / ("prepare_range_" +
+#ifdef _WIN32
+                                                      std::to_string(GetCurrentProcessId()) +
+#else
+                                                      std::to_string(::getpid()) +
+#endif
+                                                      "_" + std::to_string(serial++) + ".log");
+    const std::string cmd = std::string(kCurl) + " -L --fail --silent --show-error" + auth + " -r " + std::to_string(offset) + "-" +
+                            std::to_string(offset + len - 1) + " -w " + quote("%{stderr}HTTP=%{http_code}") + " " + quote(url);
+    std::string last;
+    for (int attempt = 0; attempt < 6; ++attempt) {
+        if (attempt) std::this_thread::sleep_for(std::chrono::seconds(2 * attempt));
+        uint64_t got = 0;
+        bool overflow = false;
+        {
+            CurlPipe p(cmd, true, {}, err);
+            for (size_t k; got < len && (k = std::fread(dst + got, 1, size_t(std::min<uint64_t>(len - got, 8u << 20)), p.get())) > 0;) got += k;
+            if (got == len && std::fgetc(p.get()) != EOF) overflow = true;  // more than asked for: not a range answer
+            p.close();
+        }
+        const std::string e = read_text(err);
+        const auto pos = e.rfind("HTTP=");
+        const std::string http = pos == std::string::npos ? "" : e.substr(pos + 5, 3);
+        if (http == "206" && got == len && !overflow) {
+            std::error_code ec;
+            fs::remove(err, ec);
+            return;
+        }
+        if (const std::string why = http_problem(http, what); !why.empty()) {
+            std::error_code ec;
+            fs::remove(err, ec);
+            throw std::runtime_error(why);
+        }
+        last = "HTTP " + http + ", " + std::to_string(got) + " of " + std::to_string(len) + " bytes" + (overflow ? ", not a range answer" : "");
+    }
+    std::error_code ec;
+    fs::remove(err, ec);
+    throw std::runtime_error("reading " + what + " failed after 6 attempts (" + last + ")");
+}
+
 fs::path HfClient::fetch(const HfSnapshot& snap, const HfFile& file, const std::function<void(uint64_t, uint64_t)>& progress) {
     auto complete = [&](const fs::path& p) {
         std::error_code ec;
@@ -243,6 +312,16 @@ fs::path HfClient::fetch(const HfSnapshot& snap, const HfFile& file, const std::
     rename_retrying(partial, local);
     if (progress) progress(fs::file_size(local), fs::file_size(local));
     return local;
+}
+
+bool HfClient::touch(const HfSnapshot& snap, const std::string& path) const {
+    if (snap.offline || snap.commit.empty()) return false;
+    try {
+        const std::string url = endpoint() + "/" + url_encode(snap.repo, true) + "/resolve/" + snap.commit + "/" + url_encode(path, true);
+        return run_curl("--max-time 20 -o " + quote(kNullDevice) + " " + quote(url)) == 0;
+    } catch (const std::exception&) {
+        return false;
+    }
 }
 
 // One connection to the Hugging Face CDN is capped (measured ~80 MB/s for a newly uploaded repo, ~270 MB/s

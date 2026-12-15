@@ -1,31 +1,34 @@
-// The models the prepare tools put under weights_root, one folder per model id:
-//   prepare.exe       downloads the upstream checkpoint ("source") and converts it to the NPU layout
-//   prepare_base.exe  downloads the pre-packed NPU folder ("packed_repo") as is: no conversion;
-//                     the packed repos are public, so they need no Hugging Face login;
-//                     Krea, Qwen, FLUX.3 and LTX-Video show their model license and ask you to type I agree
+// The models prepare_base.exe downloads for this package: the pre-packed FLUX.1-schnell (27 GB),
+// FLUX.2-klein-4B (8.6 GB), Krea-2-Turbo (20.3 GB), Qwen-Image-2.1-Turbo (19.6 GB),
+// Z-Image-Turbo (12 GB) and FLUX.3-image-klein (11.4 GB) NPU weights from Hugging Face, unpacked
+// as is (no conversion). The repos
+// are public: no Hugging Face login needed. --only z_image_turbo downloads one of them.
 //
-// weights_root: where the model folders go, relative to this file. ../../all_model_weights is
-// two levels above prepare/, matching vgf-serve; the server passes each model path to its worker.
-// --weights_root overrides this setting.
-// packed_repo / packed_revision: the Hugging Face repo (and branch, tag or commit) holding the packed weights.
-// Each model has its own repo; packed_path "" reads its root. "main" follows the latest upload.
+// weights_root: where the model folder goes, relative to this file. ../../all_model_weights is the
+// folder next to the package, the one server_running/vgf-serve reads. --weights_root overrides it.
 //
-// Per model:
-//   id               output folder under weights_root (the --weights_path of that model's run.exe)
-//   recipe           prepare.exe: how the checkpoint maps to NPU files; a finetune must use the same architecture
-//   source           prepare.exe: Hugging Face repo in diffusers format; point it at a finetune to use that instead
-//   revision         prepare.exe: branch, tag or commit hash ("main" follows the latest upload)
-//   packed_path      prepare_base.exe: the model's folder in packed_repo (default: the id; "" = the repo root)
-//                    (packed_repo / packed_revision can also be set per model, e.g. one repo per model)
-//   enabled          false skips the entry
-//   keep_sources     true keeps the downloaded files after converting / unpacking (default false: deleted
-//                    once the NPU folder is in place; files in the shared Hugging Face cache are never deleted)
+//   id              output folder under weights_root (the --weights_path the server gives run.exe)
+//   packed_repo     Hugging Face repo with the packed weights; packed_path "" reads its root
+//   packed_revision branch, tag or commit ("main" follows the latest upload)
+//   recipe, source, revision  the checkpoint the packed weights were converted from; they identify
+//                   a folder that is already up to date
+//   keep_sources    true keeps the downloaded shards after unpacking (default false: deleted)
 //
 // JSON with // comments; no trailing commas.
 {
   "weights_root": "../../all_model_weights",
   "packed_revision": "main",
   "models": [
+    {
+      "id": "flux1_schnell",
+      "packed_repo": "Kelsey1217/FLUX.1-schnell-NPU-BFP16",
+      "packed_path": "",
+      "recipe": "flux1_schnell",
+      "source": "black-forest-labs/FLUX.1-schnell",
+      "revision": "main",
+      "enabled": true,
+      "keep_sources": false
+    },
     {
       "id": "flux2_klein_4B",
       "packed_repo": "Kelsey1217/FLUX.2-klein-4B-NPU-BFP16",
@@ -36,14 +39,29 @@
       "enabled": true,
       "keep_sources": false
     },
-    // Gated on Hugging Face: accept the terms at https://huggingface.co/black-forest-labs/FLUX.1-schnell
-    // with your account, then `huggingface-cli login` (or set HF_TOKEN) before running prepare.exe.
+    // Krea 2 Community License (not Apache 2.0): prepare_base.exe prints the license links and
+    // downloads only after you type I agree (--accept_license answers for unattended runs).
+    // LICENSE.pdf and Notice are unpacked into the model folder.
     {
-      "id": "flux1_schnell",
-      "packed_repo": "Kelsey1217/FLUX.1-schnell-NPU-BFP16",
+      "id": "krea2_turbo",
+      "packed_repo": "Kelsey1217/Krea-2-Turbo-NPU-BFP16",
       "packed_path": "",
-      "recipe": "flux1_schnell",
-      "source": "black-forest-labs/FLUX.1-schnell",
+      "recipe": "krea2_turbo",
+      "source": "krea/Krea-2-Turbo",
+      "revision": "main",
+      "enabled": true,
+      "keep_sources": false
+    },
+    // Qwen RESEARCH LICENSE AGREEMENT: research and evaluation only; commercial use needs a separate
+    // license from Qwen. prepare_base.exe prints the terms and downloads only after you type I agree
+    // (--accept_license answers for unattended runs). LICENSE and Notice are unpacked into the model
+    // folder. The download also holds the vision and VAE encoder stages used by the Qwen editing worker.
+    {
+      "id": "qwen_image_2_1_turbo",
+      "packed_repo": "Kelsey1217/Qwen-Image-2.1-Turbo-NPU-BFP16",
+      "packed_path": "",
+      "recipe": "qwen_image_2_1_turbo",
+      "source": "Qwen/Qwen-Image-2.1-Turbo",
       "revision": "main",
       "enabled": true,
       "keep_sources": false
@@ -58,40 +76,10 @@
       "enabled": true,
       "keep_sources": false
     },
-    // Pre-packed only: prepare_base.exe downloads the packed repo root; prepare.exe has no krea2_turbo
-    // recipe yet and skips this entry ("source" is the checkpoint the packed weights were converted from).
-    // The packed repo is public: no Hugging Face login or access request. The weights are under the Krea 2
-    // Community License (not Apache 2.0), so prepare_base.exe prints the license links and downloads only
-    // after you type I agree (--accept_license answers for unattended runs). LICENSE.pdf and Notice are
-    // unpacked into the model folder.
-    {
-      "id": "krea2_turbo",
-      "packed_repo": "Kelsey1217/Krea-2-Turbo-NPU-BFP16",
-      "packed_path": "",
-      "recipe": "krea2_turbo",
-      "source": "krea/Krea-2-Turbo",
-      "revision": "main",
-      "enabled": true,
-      "keep_sources": false
-    },
-    // Pre-packed only, shared by text-to-image and image editing (all five NPU+CPU stages).
-    // Published at the repo root. Enabled by default since Beta 4, which follows the repo's latest upload.
-    // Qwen RESEARCH LICENSE AGREEMENT: research/evaluation only; commercial use needs a separate
-    // license. prepare_base.exe asks for I agree and preserves LICENSE and Notice in the model folder.
-    {
-      "id": "qwen_image_2_1_turbo",
-      "packed_repo": "Kelsey1217/Qwen-Image-2.1-Turbo-NPU-BFP16",
-      "packed_path": "",
-      "recipe": "qwen_image_2_1_turbo",
-      "source": "Qwen/Qwen-Image-2.1-Turbo",
-      "revision": "main",
-      "enabled": true,
-      "keep_sources": false
-    },
-    // Pre-packed only, shared by FLUX.3 text-to-image and image editing. FLUX Kommunity License
-    // (non-commercial; commercial use of Outputs only for Qualifying Users): prepare_base.exe prints the
-    // license link and downloads only after you type I agree (--accept_license answers for unattended
-    // runs). LICENSE and Notice must be inside the shards and are kept in the model folder.
+    // FLUX Kommunity License (non-commercial; commercial use of Outputs only for Qualifying Users):
+    // prepare_base.exe prints the license link and downloads only after you type I agree
+    // (--accept_license answers for unattended runs). LICENSE and Notice are unpacked into the model
+    // folder. FLUX.3 text-to-image and image editing share these weights.
     {
       "id": "flux3_image_klein",
       "packed_repo": "Kelsey1217/FLUX.3-image-klein-NPU-BFP16",
@@ -102,8 +90,8 @@
       "enabled": true,
       "keep_sources": false
     },
-    // Pre-packed only. Apache License 2.0: LICENSE, LICENSE-Qwen3.5-9B (text encoder) and Notice are
-    // unpacked into the model folder. The LoRAs are not part of it: the worker downloads them on first use.
+    // Apache License 2.0. LICENSE, LICENSE-Qwen3.5-9B (text encoder) and Notice are unpacked into the
+    // model folder. The LoRAs are not part of it: the worker downloads them on first use.
     {
       "id": "moss_image_sft",
       "packed_repo": "Kelsey1217/MOSS-Image-SFT-NPU-BFP16",
@@ -114,10 +102,7 @@
       "enabled": true,
       "keep_sources": false
     },
-    // Opt-in NPU weight bundle for the standalone SeedVR2-3B upscaler (seedvr2_3B_square run.exe -w).
-    // Pre-packed only, at the repo root: dit/, vae_encoder/, vae_decoder/, pos_emb_bf16.bin. Apache 2.0,
-    // so no license prompt; LICENSE and Notice must be inside the shards and are kept in the model folder.
-    // --only seedvr2 downloads it while enabled stays false.
+    // Opt-in download for the standalone SeedVR2-3B worker.
     {
       "id": "seedvr2",
       "packed_repo": "Kelsey1217/SeedVR2-3B-NPU-BFP16",
@@ -125,17 +110,36 @@
       "recipe": "seedvr2",
       "source": "ByteDance-Seed/SeedVR2-3B",
       "revision": "37255ff8cccfb01071b87f635a5948ca8d53117c",
-      "enabled": false,
+      "enabled": true,
       "keep_sources": false
     },
-    // Beta 9 uses one bundle for text-to-video and image-to-video. Select it with --only ltx_video_2B.
+    // Opt-in LTX-Video download (text to video and image to video). The worker uses the packed model at the repository root.
     {
       "id": "ltx_video_2B",
       "packed_repo": "Kelsey1217/LTX-Video-2B-0.9.8-distilled-T2V-I2V-NPU-BFP16",
+      "packed_revision": "main",
       "packed_path": "",
       "recipe": "ltx_video",
       "source": "Lightricks/LTX-Video",
       "revision": "8984fa25007f376c1a299016d0957a37a2f797bb",
+      "enabled": false,
+      "keep_sources": false
+    },
+    // Opt-in MiniMax H3 (text/image to video with audio). There is no pre-packed repo: the MiniMax H3 Community
+    // License does not let VigenFlow redistribute the weights. prepare_base.exe shows the license and, after you
+    // type I agree, downloads the official checkpoints (Comfy-Org/MiniMax-H3 at this revision, LICENSE and
+    // tokenizer from MiniMaxAI/MiniMax-H3) and the LightX2V 4-step LoRA (lightx2v/Minimax-h3-Turbo, same license),
+    // and converts them on this computer. The license grants rights only
+    // outside the EU, the UK, the Republic of Korea and the USA. If you are in one of them, apply to MiniMax for a
+    // license before using MiniMax H3: https://platform.minimax.io/h3-license
+    // The text encoder, DiT and LoRA (about 92 GB) are read from Hugging Face while converting, without a copy on
+    // disk (a complete copy already in the Hugging Face cache is used instead); the small VAE files are downloaded and
+    // deleted after converting. Needs about 80 GB free; the finished folder is about 69 GiB. --only minimax_h3 runs it.
+    {
+      "id": "minimax_h3",
+      "recipe": "minimax_h3",
+      "source": "Comfy-Org/MiniMax-H3",
+      "revision": "4b53a35191437de05370da548e59aeabe2a5a09a",
       "enabled": false,
       "keep_sources": false
     }

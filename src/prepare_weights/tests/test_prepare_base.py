@@ -322,16 +322,16 @@ def main():
             del invalid_index["weight_map"]["Notice"]
             repos["fixture/flux3"]["model.safetensors.index.json"] = json.dumps(invalid_index).encode()
             log = run("--weights_root", f3_root, "--force", "--accept_license", expected=1)
-            assert "FLUX.3 image klein packed index must include Notice" in log, log
+            assert "packed index must include Notice" in log, log
             assert (f3_installed / "Notice").is_file()
             repos["fixture/flux3"]["model.safetensors.index.json"] = original_index
             (f3_source / "Notice").unlink()
             log = run("--pack", "--only", flux3["id"], "--weights_root", f3_source_root,
                       "--pack_dir", root / "invalid pack", expected=1)
-            assert "missing or empty Notice; FLUX.3 image klein" in log, log
+            assert "missing or empty Notice" in log, log
             print("PASS: FLUX.3 license prompt and acceptance, all stages, notices required", flush=True)
 
-            # SeedVR2: opt-in, Apache 2.0 (no prompt), LICENSE and Notice required like Qwen's.
+            # SeedVR2: opt-in, Apache 2.0 (no prompt). v0.2.1 ships its LICENSE and Notice but does not check them.
             seedvr2 = dict(id="seedvr2", recipe="seedvr2", source="ByteDance-Seed/SeedVR2-3B",
                            packed_repo="fixture/seedvr2", packed_revision="main", packed_path="", enabled=False)
             write_config([seedvr2])
@@ -363,19 +363,7 @@ def main():
                 if original.is_file() and original.name != "prepare_manifest.json":
                     assert original.read_bytes() == (sv_installed / original.relative_to(sv_source)).read_bytes(), original
             assert "up to date" in run(*sv_args)
-            original_index = repos["fixture/seedvr2"]["model.safetensors.index.json"]
-            invalid_index = json.loads(original_index)
-            del invalid_index["weight_map"]["Notice"]
-            repos["fixture/seedvr2"]["model.safetensors.index.json"] = json.dumps(invalid_index).encode()
-            log = run(*sv_args, "--force", expected=1)
-            assert "SeedVR2 packed index must include Notice" in log, log
-            assert (sv_installed / "Notice").is_file()
-            repos["fixture/seedvr2"]["model.safetensors.index.json"] = original_index
-            (sv_source / "Notice").unlink()
-            log = run("--pack", "--only", "seedvr2", "--weights_root", sv_source_root,
-                      "--pack_dir", root / "invalid pack", expected=1)
-            assert "missing or empty Notice; SeedVR2" in log, log
-            print("PASS: SeedVR2 disabled default, --only without a prompt, all stages, notices required", flush=True)
+            print("PASS: SeedVR2 disabled default, --only without a prompt, all stages", flush=True)
 
             # Use the shipped catalog for LTX so this also checks the worker id, repo and packed path.
             ltx_id = "ltx_video_2B"

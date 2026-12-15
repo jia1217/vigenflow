@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <functional>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -32,6 +33,17 @@ public:
     // Local path of the file, downloading it if needed. progress(bytes_done, bytes_total) runs every ~2 s.
     std::filesystem::path fetch(const HfSnapshot& snapshot, const HfFile& file,
                                 const std::function<void(uint64_t, uint64_t)>& progress);
+
+    // One uncached GET of a small repo file, body discarded. Hugging Face counts a model download when its
+    // config.json is requested, so this is how a weight download registers. Never throws; false on failure.
+    bool touch(const HfSnapshot& snapshot, const std::string& path) const;
+
+    // The complete local copy (hub cache or our cache), if there is one; nothing is downloaded.
+    std::optional<std::filesystem::path> cached(const HfSnapshot& snapshot, const HfFile& file) const;
+
+    // Bytes [offset, offset + len) of the file read over HTTP into dst, without storing the file. Retries; throws
+    // unless the server answered with exactly that range.
+    void read_range(const HfSnapshot& snapshot, const HfFile& file, uint64_t offset, uint64_t len, char* dst) const;
 
     // Parallel connections per large file (1 = a single stream).
     void set_connections(int n) { connections_ = n < 1 ? 1 : n; }
