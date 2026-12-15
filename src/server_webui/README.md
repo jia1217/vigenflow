@@ -28,7 +28,9 @@ SeedVR2, LTX and MiniMax families. Each model appears when its worker is install
   option off (or sending `"keep_denoising": false`) releases it on the next generation. A change
   to the model, size or LoRA selection can also require a new worker.
 - **Live preview** shows a rough image after each denoising step for models that advertise
-  `supports_preview` in `GET /v1/models` (Ideogram 4.6 dev for now). It is on by default in the
+  `supports_preview` in `GET /v1/models`: any image worker whose binary has the `--preview_interval`
+  option (Ideogram 4.6 dev and FLUX.2 klein 4B so far; other image models as their workers are
+  updated). It is on by default in the
   page's Advanced settings. Each frame maps the latent straight to RGB without the VAE decoder:
   about 9 ms a frame at 1024 × 1024, which is not counted as denoising time.
   API clients send `"stream": true` to `POST /v1/images/generations` or `/v1/images/edits`. The

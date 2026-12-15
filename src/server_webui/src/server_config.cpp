@@ -245,6 +245,8 @@ void make_paths_absolute() {
                                 id == "moss-image-sft" || id == "flux3-image-klein" ||
                                 id == "seedvr2-3B") &&
                                file_contains(host, "keep_denoising");
+        // Image workers with live preview frames (--preview_interval, as Ideogram). Older builds reject the options.
+        model.supports_preview = !model.video && !model.upscales && file_contains(host, "preview_interval");
         // LTX-Video workers from Beta 9 on take --image (image to video); Beta 8's would reject it.
         if (model.video) {
             model.image_to_video = file_contains(host, "Image-to-video") ||
