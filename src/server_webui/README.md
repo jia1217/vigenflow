@@ -29,7 +29,7 @@ SeedVR2, LTX and MiniMax families. Each model appears when its worker is install
   to the model, size or LoRA selection can also require a new worker.
 - **Live preview** shows a rough image after each denoising step for models that advertise
   `supports_preview` in `GET /v1/models`: any image worker whose binary has the `--preview_interval`
-  option (Ideogram 4.6 dev, FLUX.1 schnell and FLUX.2 klein 4B so far; other image models as their workers are
+  option (Ideogram 4.6 dev, FLUX.1 schnell, FLUX.2 klein 4B and FLUX.3 image klein so far; other image models as their workers are
   updated). It is on by default in the
   page's Advanced settings. Each frame maps the latent straight to RGB without the VAE decoder:
   about 9 ms a frame at 1024 × 1024, which is not counted as denoising time.
