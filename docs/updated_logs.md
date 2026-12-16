@@ -4,6 +4,12 @@
 
 The main changes in each VigenFlow release, newest first. Select a version to see its full release notes and downloads. Times are approximate, for one 1024 × 1024 image on the Ryzen AI 9 HX 370.
 
+## [v0.2.2](https://github.com/jia1217/vigenflow/releases/tag/v0.2.2)
+
+- **[Ideogram 4.6 dev](examples/ideogram-4.6-dev.md)** generates from text and edits with 1–10 references. One 19 GiB download includes the FLUX.2 Klein VAE.
+- **Live preview** shows intermediate frames during generation and editing. Use **Stop** to interrupt a run on supported systems.
+- **Studio** lists FLUX.2 Klein 4B, FLUX.3 image klein, Qwen Image 2.1 Turbo and Ideogram once each. Add a reference to edit. Existing API clients can keep using the separate edit IDs. SeedVR2 has its own **Upscaling** group.
+
 ## [v0.2.1](https://github.com/jia1217/vigenflow/releases/tag/v0.2.1)
 
 - **New:** MiniMax-H3, text or image to video with a generated soundtrack (5.17 to 14.38 s at 24 fps). A 5.17 s image-to-video at 576 × 768 takes about 5.5 minutes.

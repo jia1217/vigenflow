@@ -20,6 +20,10 @@ Example outputs made with VigenFlow on the NPU. Each model has its own page with
 
 No examples yet. [Model page](examples/flux3-image-klein.md)
 
+### Ideogram 4.6 dev
+
+[Text-to-image example and API request](examples/ideogram-4.6-dev.md#stream-a-preview)
+
 ### Krea 2 Turbo
 
 <a href="examples/krea2-turbo.md"><img src="../assets/gallery/krea2_1.jpg" width="240" alt="A young woman holding a purple bellflower in a sunlit forest"></a>
@@ -54,6 +58,12 @@ No examples yet. [Model page](examples/moss-image-sft.md)
 
 No examples yet. [Model page](examples/flux3-image-klein-edit.md)
 
+### Ideogram 4.6 dev Edit
+
+<a href="examples/ideogram-4.6-dev.md"><img src="../assets/examples/v0.2.2/ideogram-live-preview.png" width="240" alt="An orange cat in the Ideogram live preview at step 7 of 12"></a>
+
+[Cat photo edit with live preview](examples/ideogram-4.6-dev.md#edit-a-cat-photo)
+
 ### Qwen Image 2.1 Turbo Edit
 
 <a href="examples/qwen-image-2.1-turbo-edit.md"><img src="../assets/gallery/qwen_image_2_1_turbo_edit_1.webp" width="240" alt="The same woman shown full length in her white dress and shoes on a forest path"></a>
@@ -74,4 +84,6 @@ No examples yet. [Model page](examples/seedvr2-3B.md)
 
 ### MiniMax-H3
 
-No examples yet. [Model page](examples/minimax-h3.md)
+<a href="examples/minimax-h3.md"><img src="../assets/examples/v0.2.1/minimax-h3-web-ui.png" width="240" alt="Studio generating a MiniMax-H3 video from a first frame with Sound and Music controls"></a>
+
+[MiniMax-H3 image-to-video example](examples/minimax-h3.md)

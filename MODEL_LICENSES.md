@@ -18,8 +18,11 @@ These weights are available through the preparation catalog; Qwen and SeedVR2 ar
 | Krea 2 Turbo | [krea/Krea-2-Turbo](https://huggingface.co/krea/Krea-2-Turbo) | [Krea 2 Community License](https://www.krea.ai/krea-2-licensing) | Limited: only while total company revenue, including affiliates, is below USD 1 million over the past twelve months. Above that, a separate Krea enterprise license is required. |
 | SeedVR2-3B (image upscaling; opt-in weight preparation) | [ByteDance-Seed/SeedVR2-3B](https://huggingface.co/ByteDance-Seed/SeedVR2-3B) | Apache-2.0 | Allowed |
 | Qwen Image 2.1 Turbo (text-to-image and editing; opt-in weight preparation) | [Qwen/Qwen-Image-2.1-Turbo](https://huggingface.co/Qwen/Qwen-Image-2.1-Turbo) | [Qwen RESEARCH LICENSE AGREEMENT](model_licenses/qwen_image_2_1_turbo/LICENSE) | Research/evaluation only under this agreement; commercial use requires a separate upstream license. |
+| Ideogram 4.6 dev (generation and editing) | [ideogram-ai/Ideogram-4.6-dev](https://huggingface.co/ideogram-ai/Ideogram-4.6-dev) | [Ideogram Non-Commercial Model Agreement](https://github.com/ideogram-oss/ideogram4.6/blob/main/model_licenses/LICENSE-IDEOGRAM-4-6-NON-COMMERCIAL) | Limited. See section 2 for the US$1 million annual revenue threshold, affiliates and restrictions on commercial model services. |
 
-The text encoders and VAEs are the ones distributed in the upstream repositories above.
+The v0.2.2 Ideogram download includes the FLUX.2 Klein VAE encoder and decoder under Apache-2.0. The downloader asks for acceptance of the Ideogram agreement before downloading the weights.
+
+See the upstream repositories for the text encoders and VAEs used by the other models.
 
 LTX-Video 2B 0.9.8 distilled ([Lightricks/LTX-Video](https://huggingface.co/Lightricks/LTX-Video), Beta 8 package) is downloaded with `prepare_base.exe --only ltx_video_2B`. The denoiser, VAE and upscaler use the [LTXV Open Weights License 0.X](https://huggingface.co/Lightricks/LTX-Video/blob/8984fa25007f376c1a299016d0957a37a2f797bb/LTX-Video-Open-Weights-License-0.X.txt). Paragraph 4 and Attachment A apply to use and downstream distribution. Commercial use by entities with at least US$10 million in annual revenue requires a separate agreement with Lightricks. The T5-XXL text encoder and tokenizer ([google/t5-v1_1-xxl](https://huggingface.co/google/t5-v1_1-xxl)) use Apache-2.0. `prepare_base.exe` asks you to accept the terms, then unpacks `LICENSE`, `LICENSE-T5` and `Notice` into `all_model_weights/ltx_video_2B/`. Keep those files with any copy you make.
 

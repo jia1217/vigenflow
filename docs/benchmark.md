@@ -1,6 +1,6 @@
 # Benchmark summary
 
-One timed run per model and task with the Beta 9 package, on December 11, 2026. See [performance details](performance.md) for the README times and how we measure them.
+We timed each task once. The two Ideogram runs used v0.2.2 on December 15, 2026. The other runs used Beta 9 on December 11, 2026. See [performance details](performance.md) for the README times and how we measure them.
 
 ## Settings
 
@@ -29,6 +29,7 @@ One timed run per model and task with the Beta 9 package, on December 11, 2026. 
 | [FLUX.3 image klein](examples/flux3-image-klein.md) | 1024 × 1024 | **29.51** | 16 | 42 | – | 0.77 | – | – | 27.68 | 1.09 | 40.61 |
 | [Qwen Image 2.1 Turbo](examples/qwen-image-2.1-turbo.md) | 1024 × 1024 | **31.87** | 8 | 42 | – | 0.31 | – | – | 29.04 | 2.54 | 41.45 |
 | [Krea 2 Turbo](examples/krea2-turbo.md) | 1024 × 1024 | **44.44** | 8 | 42 | – | 0.22 | – | – | 43.04 | 1.16 | 52.79 |
+| [Ideogram 4.6 dev](examples/ideogram-4.6-dev.md) | 1024 × 1024 | **55.95** | 12 | 42 | – | 0.34 | – | – | 54.24 | 1.42 | 70.86 |
 
 ## Editing and upscaling
 
@@ -37,6 +38,7 @@ One timed run per model and task with the Beta 9 package, on December 11, 2026. 
 | [FLUX.2-klein-4B Edit](examples/flux2-klein-4B-edit.md) | 1024 × 1024 | **17.24** | 4 | 42 | – | 0.38 | – | 0.89 | 14.84 | 1.14 | 25.32 |
 | [Qwen Image 2.1 Turbo Edit](examples/qwen-image-2.1-turbo-edit.md) | 1024 × 1024 | **43.68** | 8 | 42 | – | 1.62 | 1.46 | 1.88 | 36.16 | 2.59 | 57.07 |
 | [FLUX.3 image klein Edit](examples/flux3-image-klein-edit.md) | 1024 × 1024 | **66.71** | 16 | 42 | – | 0.71 | – | 0.94 | 64.00 | 1.08 | 76.94 |
+| [Ideogram 4.6 dev Edit](examples/ideogram-4.6-dev.md) | 1024 × 1024 | **69.69** | 12 | 42 | – | 0.33 | – | 0.90 | 66.96 | 1.46 | 88.21 |
 | [SeedVR2-3B](examples/seedvr2-3B.md) | 1024 × 1024 | **5.78** | 1 | 0 | – | – | – | 0.86 | 3.51 | 1.40 | 12.80 |
 
 ## Video
