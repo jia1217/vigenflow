@@ -23,15 +23,20 @@ SeedVR2, LTX and MiniMax families. Each model appears when its worker is install
   Music boxes; when either is filled it sends the prompt as
   `integrated_multimodal_description`, `overall_soundscape` and `non_diegetic_music`. The server
   forwards that prompt as written.
+- **One model for generating and editing.** When both workers of a pair are installed (FLUX.2
+  klein 4B, Qwen Image 2.1 Turbo, FLUX.3 image klein, Ideogram 4.6 dev), the page lists one model:
+  with no reference images it generates, and with references it edits. `GET /v1/models` gives the
+  generation entry `"edit_model"` and the edit entry `"merged_into"`. The API accepts either id
+  for both endpoints and runs the worker that fits the request.
 - **Keep denoising weights loaded** is enabled by default for workers that advertise
   `keep_denoising` in `GET /v1/models`. Compatible requests reuse the running worker. Turning the
   option off (or sending `"keep_denoising": false`) releases it on the next generation. A change
   to the model, size or LoRA selection can also require a new worker.
 - **Live preview** shows a rough image after each denoising step for models that advertise
   `supports_preview` in `GET /v1/models`: any image worker whose binary has the `--preview_interval`
-  option (Ideogram 4.6 dev, FLUX.1 schnell, FLUX.2 klein 4B, FLUX.3 image klein, Krea 2 Turbo, Qwen Image 2.1 Turbo, Z-Image Turbo and MOSS Image so far; other image models as their workers are
-  updated). It is on by default in the
-  page's Advanced settings. Each frame maps the latent straight to RGB without the VAE decoder:
+  option (Ideogram 4.6 dev, FLUX.1 schnell, FLUX.2 klein 4B, FLUX.3 image klein, Krea 2 Turbo,
+  Qwen Image 2.1 Turbo, Z-Image Turbo and MOSS Image, and the FLUX.2, FLUX.3 and Qwen edit
+  workers). It is on by default in the page's Advanced settings. Each frame maps the latent straight to RGB without the VAE decoder:
   about 9 ms a frame at 1024 × 1024, which is not counted as denoising time.
   API clients send `"stream": true` to `POST /v1/images/generations` or `/v1/images/edits`. The
   reply is then server-sent events in OpenAI's image streaming format:
@@ -51,10 +56,12 @@ SeedVR2, LTX and MiniMax families. Each model appears when its worker is install
     -d '{"model":"ideogram-4.6-dev","prompt":"A lighthouse in a storm","stream":true,"preview":true}'
   ```
 - **Stop** appears next to the progress badge while a model that advertises `supports_cancel` in
-  `GET /v1/models` is working (Ideogram 4.6 dev on Ubuntu). It sends `POST /v1/cancel`, which
+  `GET /v1/models` is working: any image worker whose binary handles the stop request (every image
+  model above on Ubuntu). It sends `POST /v1/cancel`, which
   answers `{"stopping": true}`, or 409 when nothing is running or the running model cannot stop.
-  The worker stops within about a second, after its current step, and a kept worker keeps its
-  weights loaded. The stopped request then fails with 409 and `"cancelled": true`; a stream ends
+  The worker stops after its current step, usually within about a second, and a kept worker keeps
+  its weights loaded (a kept Qwen edit worker finishes the image and discards it, about ten
+  seconds more). The stopped request then fails with 409 and `"cancelled": true`; a stream ends
   with an `error` event whose `code` is `cancelled`. A request finished before the stop is
   delivered as usual.
 
