@@ -4,30 +4,30 @@
 
 VigenFlow runs on your CPU and NPU, with a browser UI built in. Your prompts and images stay on your PC. The packages need no Python or Docker.
 
-**[Download for Windows (v0.2.1)](https://github.com/jia1217/vigenflow/releases/download/v0.2.1/vgf_0.2.1_windows_amd64.zip)** · **[Download for Ubuntu (v0.2.1)](https://github.com/jia1217/vigenflow/releases/download/v0.2.1/vgf_0.2.1_ubuntu_amd64.zip)** · **[Docker (Ubuntu)](#-docker-or-podman-ubuntu)** · **[Get started](#-getting-started)** · **[Models](#-supported-models)** · **[Gallery](#-gallery)** · **[ComfyUI nodes](https://github.com/jia1217/ComfyUI-vigenflow)**
+**[Download for Windows (v0.2.2)](https://github.com/jia1217/vigenflow/releases/download/v0.2.2/vgf_0.2.2_windows_amd64.zip)** · **[Download for Ubuntu (v0.2.2)](https://github.com/jia1217/vigenflow/releases/download/v0.2.2/vgf_0.2.2_ubuntu_amd64.zip)** · **[Docker (Ubuntu)](#-docker-or-podman-ubuntu)** · **[Get started](#-getting-started)** · **[Models](#-supported-models)** · **[Gallery](#-gallery)** · **[ComfyUI nodes](https://github.com/jia1217/ComfyUI-vigenflow)**
 
 ---
 
-## ✨ What's New in v0.2.1
+## ✨ What's New in v0.2.2
 
-- **Video with sound: MiniMax-H3.** Text or image to video (optional last frame), 5.17 to 14.38 s at 24 fps. Describe the soundtrack in **Sound** and **Music**. A 5.17 s video at 576 × 768 takes about 5.5 minutes.
-- **Weights converted on your PC** (about 74 GB of BFP16 weights): run `prepare_base.exe --only minimax_h3`. Its [license](https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/12253298adb81e36757eabebb81d2ba1c0cc70cc/LICENSE) gives no rights in the US, EU, UK or South Korea without MiniMax's approval ([apply here](https://platform.minimax.io/h3-license)). The weights are read from disk a layer at a time, so peak RAM use stays under 7 GB (6.8 GB for a 1024 × 576, 14.38 s video on Ubuntu).
-- **Windows, Ubuntu and Docker** all have MiniMax-H3 plus the 12 Beta 9 models.
+- **Ideogram 4.6 dev.** Generate from text or edit with 1–10 reference images. At 1024 × 1024 and 12 steps, it takes about 56 s to generate an image or 70 s to edit one.
+- **Live preview.** Watch your image take shape as you generate or edit. Click **Stop** beside the step counter to try a different prompt. Studio shows each control when your model and platform support it.
+- **One model for generation and editing.** Choose FLUX.2-klein-4B, FLUX.3 image klein, Qwen Image 2.1 Turbo or Ideogram under **Generation**. Add a reference to edit or remove all references to generate from text. SeedVR2 now has its own **Upscaling** group.
 
-See the [v0.2.1 release notes](https://github.com/jia1217/vigenflow/releases/tag/v0.2.1) for details, or the [update logs](docs/updated_logs.md) for changes in every version.
+See the [v0.2.2 release notes](https://github.com/jia1217/vigenflow/releases/tag/v0.2.2) for details, or the [update logs](docs/updated_logs.md) for changes in every version.
 
 <p align="center">
-  <a href="assets/examples/v0.2.1/minimax-h3-web-ui.png"><img src="assets/examples/v0.2.1/minimax-h3-web-ui.png" width="100%" alt="VigenFlow Studio with MiniMax-H3 selected: a first frame added, 576 × 896 output, the optional Last frame box, 5.17 s at 24 fps, the Sound and Music boxes, a prompt about an elven woman with butterflies, and the preview while the video is being generated"></a><br>
-  <sub><b>v0.2.1 web UI</b> · MiniMax-H3 image to video, 576 × 896, 124 frames, with <b>Sound</b> and <b>Music</b></sub>
+  <a href="assets/examples/v0.2.2/ideogram-live-preview.png"><img src="assets/examples/v0.2.2/ideogram-live-preview.png" width="100%" alt="VigenFlow Studio editing a cat photo with Ideogram 4.6 dev. An orange cat appears in the live preview at step 7 of 12, with Stop beside the step counter."></a><br>
+  <sub><b>v0.2.2 web UI</b> · Ideogram 4.6 dev image editing, 1024 × 704 · <b>Live preview</b> at step 7 of 12</sub>
 </p>
 
-<p align="center"><sub>More about MiniMax-H3: <a href="docs/examples/minimax-h3.md">MiniMax-H3 examples</a> · Beta 9 LTX-Video examples: <a href="docs/examples/ltx-video-2B.md">LTX-Video 2B examples</a></sub></p>
+<p align="center"><sub><a href="docs/examples/ideogram-4.6-dev.md">Ideogram 4.6 dev example and settings</a> · <a href="docs/examples/minimax-h3.md">MiniMax-H3 examples</a> · <a href="docs/examples/ltx-video-2B.md">LTX-Video 2B examples</a></sub></p>
 
 ---
 
 ## 🧠 Supported Models
 
-Use the **model ID** in the browser or API. To download a model, see [Getting Started](#-getting-started). Click a model name to see its examples.
+Choose a **model ID** in Studio or use it in the API. In Studio, select the base model and add a reference to edit. To download a model, see [Getting Started](#-getting-started). Click a model name to see its examples.
 
 ### Text-to-Image
 
@@ -36,6 +36,7 @@ Use the **model ID** in the browser or API. To download a model, see [Getting St
 | **[FLUX.1-schnell](docs/examples/flux1-schnell.md)** | `flux1-schnell` | 27 GB | 4 | 18.2 s | ✅ | ✅ |
 | **[FLUX.2-klein-4B](docs/examples/flux2-klein-4B.md)** | `flux2-klein-4B` | 8.6 GB | 4 | 7.7 s | ✅ | ✅ |
 | **[FLUX.3 image klein](docs/examples/flux3-image-klein.md)** | `flux3-image-klein` | 11.4 GB | 16 | 29.4 s | ✅ | ✅ |
+| **[Ideogram 4.6 dev](docs/examples/ideogram-4.6-dev.md)** | `ideogram-4.6-dev` | 19 GiB | 1, 4, 8 or 12 | 56 s (12 steps) | ✅ | ✅ |
 | **[Krea 2 Turbo](docs/examples/krea2-turbo.md)** | `krea2-turbo` | 20.3 GB | 8 | 42.4 s | ✅ | ✅ |
 | **[MOSS-Image-SFT](docs/examples/moss-image-sft.md)** | `moss-image-sft` | 16 GB + LoRA | 4 | 12.6 s | ✅ | ✅ |
 | **[Qwen Image 2.1 Turbo](docs/examples/qwen-image-2.1-turbo.md)** | `qwen-image-2.1-turbo` | 19.6 GB | 8 | 30.1 s | ✅ | ✅ |
@@ -51,10 +52,13 @@ The MOSS row uses its default `turbo4` LoRA. The `dmd8` LoRA uses 8 steps and ta
 | --- | --- | ---: | ---: | ---: | :---: | :---: |
 | **[FLUX.2-klein-4B Edit](docs/examples/flux2-klein-4B-edit.md)** | `flux2-klein-4B-edit` | 1–4 | 4 | 17.2 s | ✅ | ✅ |
 | **[FLUX.3 image klein Edit](docs/examples/flux3-image-klein-edit.md)** | `flux3-image-klein-edit` | 1–10 | 16 | 65.8 s | ✅ | ✅ |
+| **[Ideogram 4.6 dev Edit](docs/examples/ideogram-4.6-dev.md)** | `ideogram-4.6-dev-edit` | 1–10 | 1, 4, 8 or 12 | 70 s (12 steps) | ✅ | ✅ |
 | **[Qwen Image 2.1 Turbo Edit](docs/examples/qwen-image-2.1-turbo-edit.md)** | `qwen-image-2.1-turbo-edit` | 1–10 | 8 | 41.6 s | ✅ | ✅ |
 | **[SeedVR2-3B](docs/examples/seedvr2-3B.md)** (upscaling) | `seedvr2-3B` | 1 | 1 | 5.3 s | ✅ | ✅ |
 
-Each editing model uses the same download as its text-to-image model.
+Each editing model uses the same download as its text-to-image model. Existing API requests can keep using the `-edit` IDs.
+
+Ideogram defaults to 12 steps. Its 19 GiB download includes the FLUX.2 Klein VAE.
 
 ### Video
 
@@ -67,9 +71,9 @@ The times are for the default video, text to video / image to video: 1216 × 704
 
 The MiniMax-H3 time is for a 5.17 s video (124 frames at 24 fps) at 576 × 768 from a first frame, on Windows. Its default is 1024 × 576. Videos are 124 to 345 frames (5.17 to 14.38 s), 256 to 1024 pixels per side in multiples of 32. On Ubuntu, a 1024 × 576, 5.17 s text-to-video takes about 7 minutes. The Windows package includes the FFmpeg it needs for the sound; on Ubuntu, MiniMax-H3 needs `ffmpeg` like LTX-Video.
 
-**Image sizes:** 16 to 2048 pixels per side, in multiples of 16. FLUX.3 starts at 64 pixels. SeedVR2-3B makes square images only.
+**Image sizes** range from 16 to 2048 pixels per side, in multiples of 16. FLUX.3 starts at 64 pixels. Ideogram and MOSS start at 256 pixels. Ideogram supports aspect ratios up to 6:1. SeedVR2-3B makes square images only.
 
-**About the times:** image times are Beta 7 times for one 1024 × 1024 image on a Ryzen AI 9 HX 370 with Ubuntu (Beta 8 spot checks give the same). Unless noted, each is the middle result of three runs. Windows times may differ. The times don't include model loading. Except for MOSS, they don't use a LoRA. Editing times use one input image. See [performance details](docs/performance.md) for how we measure them. In Beta 8 the model stays loaded after the first image; the [Beta 8 release notes](https://github.com/jia1217/vigenflow/releases/tag/v0.2.0-beta.8) list the times with loading.
+**Image timings** cover one 1024 × 1024 image on a Ryzen AI 9 HX 370 with Ubuntu. The [Ideogram times](docs/benchmark.md) are from one v0.2.2 run per task at 12 steps. The other image times are from Beta 7, usually the middle result of three runs. Times exclude model loading. Edits use one reference image. Windows times may differ. See [performance details](docs/performance.md) for how we measure them.
 
 **Licenses:** some models limit commercial use. See [License](#-license) before you choose one.
 
@@ -129,17 +133,17 @@ Open **http://127.0.0.1:11283/**.
 
 ```bash
 prepare/prepare_base.exe --only flux2_klein_4B
-./start.sh
+./start.sh --model flux2-klein-4B
 ```
 
 Open **http://127.0.0.1:11285/**.
 
-> **Use `--only` to choose a model.** Without it, the command downloads every image model (about 118 GB on Ubuntu). LTX-Video and MiniMax-H3 are only downloaded when you name them.
+> **Use `--only` to choose a model.** Without it, the command downloads all enabled models in your package. LTX-Video and MiniMax-H3 are only downloaded when you name them.
 
 To download a different model, use one of these names with `--only`:
 
 - **Text-to-image:** `flux1_schnell`, `krea2_turbo`, `moss_image_sft`, `z_image_turbo`
-- **Text-to-image and editing:** `flux2_klein_4B`, `flux3_image_klein`, `qwen_image_2_1_turbo`
+- **Text-to-image and editing:** `flux2_klein_4B`, `flux3_image_klein`, `ideogram_4_6_dev`, `qwen_image_2_1_turbo`
 - **Upscaling:** `seedvr2` (4.7 GB)
 - **Video:** `ltx_video_2B` (20.0 GB), `minimax_h3` (about 74 GB of BFP16 weights, converted on your PC after you accept its license; see [Model licenses](#model-licenses))
 
@@ -151,14 +155,14 @@ To download a different model, use one of these names with `--only`:
 
 Press **Ctrl+C** in the terminal to stop VigenFlow.
 
-### Upgrading to v0.2.1
+### Upgrading to v0.2.2
 
-1. Stop the Beta 9 server.
-2. Extract v0.2.1 beside your `all_model_weights` folder. All Beta 9 models keep using the weights you already have.
-3. For MiniMax-H3, run the downloader once from the v0.2.1 folder:
-   - Windows: `.\prepare\prepare_base.exe --only minimax_h3`
-   - Ubuntu: `prepare/prepare_base.exe --only minimax_h3`
-4. If you added your own LoRAs, copy those entries into the same model's `loras.jsonc` file in v0.2.1.
+1. Stop the v0.2.1 server.
+2. Extract v0.2.2 beside your `all_model_weights` folder to reuse your existing downloads.
+3. To add Ideogram 4.6 dev, run the downloader once from the v0.2.2 folder. Review the [license](#model-licenses) and type `I agree` if you accept it.
+   - Windows: `.\prepare\prepare_base.exe --only ideogram_4_6_dev`
+   - Ubuntu: `prepare/prepare_base.exe --only ideogram_4_6_dev`
+4. If you added your own LoRAs, copy those entries into the same model's `loras.jsonc` file in v0.2.2.
 
 ### Upgrading from Beta 8
 
@@ -173,7 +177,7 @@ Coming from Beta 7 or older? Also see the [Beta 8 release notes](https://github.
 
 ### 🐳 Docker or Podman (Ubuntu)
 
-The Docker image holds the v0.2.1 Ubuntu package, XRT and `ffmpeg`. On the host you need only the NPU driver ([above](#-install-the-npu-driver-one-time)). Docker Desktop and WSL2 can't see the NPU, so use Docker Engine or Podman on Linux.
+The Dockerfile currently uses the v0.2.1 Ubuntu package, XRT and `ffmpeg`. On the host you need only the NPU driver ([above](#-install-the-npu-driver-one-time)). Docker Desktop and WSL2 can't see the NPU, so use Docker Engine or Podman on Linux.
 
 **One command:** it checks the driver, installs Docker if you have neither Docker nor Podman, asks which models to download, and starts VigenFlow:
 
@@ -199,7 +203,7 @@ docker run -d --name vigenflow --device /dev/accel --ulimit memlock=-1:-1 \
 ### Other ways to install
 
 - **[Quick Install](docs/quick-install.md):** one command installs VigenFlow and the models you choose. On Windows, it installs the latest release. On Ubuntu, it uses the Docker image above.
-- **[ComfyUI nodes](https://github.com/jia1217/ComfyUI-vigenflow):** use VigenFlow in ComfyUI. The nodes use Beta 8, including LTX-Video text-to-video.
+- **[ComfyUI nodes](https://github.com/jia1217/ComfyUI-vigenflow):** use VigenFlow in ComfyUI. Existing workflows can keep using their `-edit` model IDs.
 - **[OpenWebUI](docs/openwebui.md) (optional):** connect it to VigenFlow's OpenAI-compatible API. Tested with Open WebUI v0.11.4.
 - **[Beta 3 manual setup](docs/installation.md):** instructions for the older release packages.
 
@@ -207,11 +211,12 @@ docker run -d --name vigenflow --device /dev/accel --ulimit memlock=-1:-1 \
 
 ## 💡 Using VigenFlow
 
-- **Edit images:** choose an editing model, add your images and describe the change. Type **@** in the prompt to mention an image. Use the before/after slider to compare the result.
-- **Upscale an image:** choose `seedvr2-3B`, add an image, pick a square size and click **Upscale image**. You don't need a prompt.
+- **Live preview** is on by default for supported models. Turn it off in **Advanced settings** without changing the final image. With **Keep denoising weights loaded** enabled, you can reuse the weights after clicking **Stop**.
+- **Edit images:** choose a model under **Generation**, click **Add reference** and describe the change. Type **@** in the prompt to mention an image. Use the before/after slider to compare the result.
+- **Upscale an image:** choose `seedvr2-3B` under **Upscaling**, add an image, pick a square size and click **Upscale image**. You don't need a prompt.
 - **Make a video:** choose `ltx-video-2B` or `minimax-h3` in the **Video** group, describe the video and generate. The result is an MP4 (with sound for MiniMax-H3). To start from an image, add it under **First frame (optional)**; MiniMax-H3 also takes an optional **Last frame**.
 - **Keep the model loaded:** this is on by default, so the next image with the same model, size and LoRAs starts faster. It uses memory between images (for example about 8 GB for FLUX.2-klein-4B). To free the memory after every image, untick **Keep denoising weights loaded**.
-- **Use LoRA styles:** select them in the browser. All ten generation and editing models support LoRAs; SeedVR2-3B doesn't. To add or remove styles, edit `server_running/exe_models/<model>/loras.jsonc`, then refresh the page. Most Civitai downloads need your API key in that file's `"civitai_token"` field. Remove the key before you share the file.
+- **Use LoRA styles:** select them in the browser. Ideogram and SeedVR2-3B use base weights only. To add or remove styles, edit `server_running/exe_models/<model>/loras.jsonc`, then refresh the page. Most Civitai downloads need your API key in that file's `"civitai_token"` field. Remove the key before you share the file.
 - **Reuse prompts:** save a prompt with **Save as preset**, then type **/** in the prompt box to use it again.
 - **Save every image:** add `-k true` to the start command. Images are saved in `server_running/images`.
 - **Change the port:** add `--port 11286` on Windows, or run `VGF_PORT=11290 ./start.sh` on Ubuntu.
@@ -352,9 +357,10 @@ VigenFlow's source code uses the [Apache License 2.0](LICENSE). **Model weights 
 
 ### Model licenses
 
-Check [MODEL_LICENSES.md](MODEL_LICENSES.md) before using a model commercially. The downloader asks you to accept the terms for these five models:
+Check [MODEL_LICENSES.md](MODEL_LICENSES.md) before using a model commercially. The downloader asks you to accept the terms for the following six models.
 
 - **FLUX.3 image klein:** non-commercial use. You can use generated images commercially only if you and your affiliates have less than USD 5 million in annual revenue. See the [FLUX Kommunity License](https://bfl.ai/licensing).
+- **Ideogram 4.6 dev** uses the [Ideogram Non-Commercial Model Agreement](https://github.com/ideogram-oss/ideogram4.6/blob/main/model_licenses/LICENSE-IDEOGRAM-4-6-NON-COMMERCIAL). See section 2 for the US$1 million annual revenue threshold, affiliate rules and restrictions on commercial model services.
 - **Krea 2 Turbo:** limited commercial use. See the [Krea 2 Community License](https://www.krea.ai/krea-2-licensing).
 - **Qwen Image 2.1 Turbo:** research and evaluation only. Commercial use needs a separate license.
 - **MiniMax-H3:** no rights in the United States, the EU, the UK or South Korea unless MiniMax grants you a license. Elsewhere, its Acceptable Use Policy applies, commercial products must show "MiniMax H3", and more than US$20 million in revenue needs MiniMax's written permission. See the [MiniMax H3 Community License](https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/12253298adb81e36757eabebb81d2ba1c0cc70cc/LICENSE).

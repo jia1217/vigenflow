@@ -4,7 +4,9 @@ Model ID: `minimax-h3` · Video · [All models](../gallery.md) · [Benchmark sum
 
 ## Examples
 
-No examples yet.
+[![VigenFlow Studio generating a video from a first frame with MiniMax-H3, with Sound and Music fields visible](../../assets/examples/v0.2.1/minimax-h3-web-ui.png)](../../assets/examples/v0.2.1/minimax-h3-web-ui.png)
+
+In this v0.2.1 example, MiniMax-H3 animates a first frame at 576 × 896 for 124 frames (5.17 s at 24 fps). Use **Sound** and **Music** to describe the soundtrack.
 
 ## Benchmark
 
