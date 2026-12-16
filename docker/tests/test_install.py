@@ -16,7 +16,8 @@ SEEDVR2 = 'seedvr2'
 MOSS = 'moss_image_sft'
 LTX = 'ltx_video_2B'
 H3 = 'minimax_h3'
-ALL = {'flux2_klein_4B', 'z_image_turbo', 'flux1_schnell', KREA, QWEN, FLUX3, SEEDVR2, MOSS, LTX, H3}
+IDEOGRAM = 'ideogram_4_6_dev'
+ALL = {'flux2_klein_4B', 'z_image_turbo', 'flux1_schnell', KREA, QWEN, FLUX3, SEEDVR2, MOSS, LTX, H3, IDEOGRAM}
 
 FAKE_DOCKER = r'''
 import json, os, pathlib, sys
@@ -37,7 +38,9 @@ elif args and args[0] == 'run' and 'prepare' in args:
     assert options[0] == '--only', options
     model = options[1]
     if model not in installed:
-        if model in ('qwen_image_2_1_turbo', 'krea2_turbo', 'flux3_image_klein', 'ltx_video_2B', 'minimax_h3') and '--accept_license' not in options:
+        licensed = ('qwen_image_2_1_turbo', 'krea2_turbo', 'flux3_image_klein',
+                    'ltx_video_2B', 'minimax_h3', 'ideogram_4_6_dev')
+        if model in licensed and '--accept_license' not in options:
             sys.exit(1)  # no terminal to accept this model's terms
         installed.append(model)
         state.write_text(json.dumps(installed))
@@ -49,8 +52,8 @@ elif args and args[0] == 'run' and '-d' in args:
 
 
 class InstallerTest(unittest.TestCase):
-    def run_installer(self, models=None, *, krea=False, qwen=False, flux3=False, ltx=False, h3=False, installed=(),
-                      old_webui=False, extra_env=None):
+    def run_installer(self, models=None, *, krea=False, qwen=False, flux3=False, ltx=False, h3=False,
+                      ideogram=False, installed=(), old_webui=False, extra_env=None):
         with tempfile.TemporaryDirectory(prefix='vgf-installer-test-') as tmp:
             root = Path(tmp)
             bindir = root / 'bin'
@@ -79,7 +82,8 @@ class InstallerTest(unittest.TestCase):
                        VIGENFLOW_ACCEPT_QWEN_LICENSE='yes' if qwen else 'no',
                        VIGENFLOW_ACCEPT_FLUX3_LICENSE='yes' if flux3 else 'no',
                        VIGENFLOW_ACCEPT_LTX_LICENSE='yes' if ltx else 'no',
-                       VIGENFLOW_ACCEPT_MINIMAX_H3_LICENSE='yes' if h3 else 'no')
+                       VIGENFLOW_ACCEPT_MINIMAX_H3_LICENSE='yes' if h3 else 'no',
+                       VIGENFLOW_ACCEPT_IDEOGRAM_LICENSE='yes' if ideogram else 'no')
             env.pop('CIVITAI_TOKEN', None)
             env.pop('HF_TOKEN', None)
             if models is not None:
@@ -100,13 +104,14 @@ class InstallerTest(unittest.TestCase):
         self.assertEqual(prepares, [['--only', QWEN, '--accept_license']])
         self.assertEqual(starts, [['--model', 'qwen-image-2.1-turbo']])
 
-    def test_all_explicitly_includes_qwen(self):
-        result, _, prepares, starts = self.run_installer('all', krea=True, qwen=True, flux3=True, ltx=True, h3=True)
+    def test_all_selects_every_model_once(self):
+        result, _, prepares, starts = self.run_installer(
+            'all', krea=True, qwen=True, flux3=True, ltx=True, h3=True, ideogram=True)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual({args[1] for args in prepares}, ALL)
-        self.assertEqual(len(prepares), 10)
+        self.assertEqual(len(prepares), len(ALL))
         self.assertEqual({args[1] for args in prepares if '--accept_license' in args},
-                         {KREA, QWEN, FLUX3, LTX, H3})
+                         {KREA, QWEN, FLUX3, LTX, H3, IDEOGRAM})
         self.assertEqual(starts, [['--model', 'z-image-turbo']])
 
     def test_krea_acceptance_does_not_accept_qwen(self):
@@ -190,6 +195,26 @@ class InstallerTest(unittest.TestCase):
         self.assertEqual(prepares, [['--only', H3, '--accept_license'], ['--only', LTX, '--accept_license'],
                                     ['--only', MOSS]])
         self.assertEqual(starts, [['--model', 'moss-image-sft']])
+
+    def test_ideogram_needs_its_own_acceptance(self):
+        result, _, prepares, starts = self.run_installer(
+            IDEOGRAM, krea=True, qwen=True, flux3=True, ltx=True, h3=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(prepares, [['--only', IDEOGRAM]])
+        self.assertEqual(starts, [])
+
+    def test_ideogram_is_an_image_default_and_does_not_accept_qwen(self):
+        result, _, prepares, starts = self.run_installer(
+            QWEN + ',' + IDEOGRAM, ideogram=True, installed=[H3, SEEDVR2])
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(prepares, [['--only', QWEN], ['--only', IDEOGRAM, '--accept_license']])
+        self.assertEqual(starts, [['--model', 'ideogram-4.6-dev']])
+
+    def test_existing_ideogram_weights_are_reused(self):
+        result, _, prepares, starts = self.run_installer(IDEOGRAM, installed=[IDEOGRAM])
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(prepares, [['--only', IDEOGRAM]])
+        self.assertEqual(starts, [['--model', 'ideogram-4.6-dev']])
 
     def test_seedvr2_alone_starts_the_upscaler(self):
         result, _, prepares, starts = self.run_installer(SEEDVR2)
