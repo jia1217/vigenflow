@@ -28,4 +28,4 @@ packages.tsv:
 For at least three years after we publish an image, we will also give anyone a copy of the
 complete corresponding source code of the GPL and LGPL packages in it, for no more than the cost
 of the transfer. Ask in an issue at https://github.com/jia1217/vigenflow/issues and name the image
-tag (for example ghcr.io/jia1217/vigenflow:0.2.1).
+tag (for example ghcr.io/jia1217/vigenflow:0.2.2).

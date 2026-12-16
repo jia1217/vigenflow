@@ -17,6 +17,7 @@
 #   VIGENFLOW_ACCEPT_FLUX3_LICENSE=yes              accept the FLUX.3 license (flux3_image_klein)
 #   VIGENFLOW_ACCEPT_LTX_LICENSE=yes                accept the LTX-Video license (ltx_video_2B)
 #   VIGENFLOW_ACCEPT_MINIMAX_H3_LICENSE=yes         accept the MiniMax H3 license (minimax_h3)
+#   VIGENFLOW_ACCEPT_IDEOGRAM_LICENSE=yes           accept the Ideogram 4.6 dev license (ideogram_4_6_dev)
 #   CIVITAI_TOKEN, HF_TOKEN                         passed to VigenFlow for LoRA downloads
 #   VIGENFLOW_IMAGE                                 another image
 set -euo pipefail
@@ -108,7 +109,7 @@ D="${DOCKER[*]}"  # for the commands printed at the end
 
 # --- Models -------------------------------------------------------------------------------------------
 ALL_MODELS=(flux2_klein_4B z_image_turbo krea2_turbo flux1_schnell qwen_image_2_1_turbo flux3_image_klein seedvr2
-            moss_image_sft ltx_video_2B minimax_h3)
+            moss_image_sft ltx_video_2B minimax_h3 ideogram_4_6_dev)
 MODELS="${VIGENFLOW_MODELS:-}"
 if [ -z "$MODELS" ]; then
     if [ -n "$TTY" ]; then
@@ -128,13 +129,14 @@ Which models do you want to download?
                                converted on your computer (needs about 80 GB free); asks you to accept its
                                license, which grants no rights in the US, EU, UK or South Korea without
                                MiniMax's approval: https://platform.minimax.io/h3-license
-  a) all ten           about 212 GB
+ 11) Ideogram 4.6 dev  19 GiB  generates and edits with up to 10 references. Asks you to accept its license.
+  a) all eleven        about 232 GB
 EOF
     fi
     MODELS=""
     for choice in $(ask 'Type the numbers separated by spaces [1]:' 1); do
         case "$choice" in
-            1|2|3|4|5|6|7|8|9|10) MODELS="$MODELS,${ALL_MODELS[choice - 1]}" ;;
+            1|2|3|4|5|6|7|8|9|10|11) MODELS="$MODELS,${ALL_MODELS[choice - 1]}" ;;
             a|A|all) MODELS=all ;;
             *) die "Unknown choice: $choice" ;;
         esac
@@ -179,6 +181,9 @@ for m in "${SELECTED_MODELS[@]}"; do
         minimax_h3)
             [ "${VIGENFLOW_ACCEPT_MINIMAX_H3_LICENSE:-}" = yes ] && PREPARE_ARGS+=(--accept_license)
             ;;
+        ideogram_4_6_dev)
+            [ "${VIGENFLOW_ACCEPT_IDEOGRAM_LICENSE:-}" = yes ] && PREPARE_ARGS+=(--accept_license)
+            ;;
     esac
     if [ -n "$TTY" ]; then  # a terminal, so prepare can ask for the model's license
         "${DOCKER[@]}" run --rm -it -v "$WEIGHTS_VOLUME:$WEIGHTS_DIR" "$IMAGE" prepare "${PREPARE_ARGS[@]}" < "$TTY" || prepare_ok=0
@@ -199,6 +204,7 @@ done
 server_id() {  # weights folder -> vgf-serve model ID
     case "$1" in
         qwen_image_2_1_turbo) echo qwen-image-2.1-turbo ;;
+        ideogram_4_6_dev) echo ideogram-4.6-dev ;;
         seedvr2) echo seedvr2-3B ;;
         ltx_video_2B) echo ltx-video-2B ;;
         *) echo "${1//_/-}" ;;
