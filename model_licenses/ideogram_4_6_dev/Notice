@@ -1,0 +1,41 @@
+Ideogram 4.6 is provided under and subject to the Ideogram Non-Commercial Model Agreement available at https://github.com/ideogram-oss/ideogram4.6/blob/main/model_licenses/LICENSE-IDEOGRAM-4-6-NON-COMMERCIAL. All rights reserved. Copyright © Ideogram, Inc.
+
+Ideogram 4.6 dev NPU packed weights
+Upstream model developer: Ideogram, Inc.
+Upstream model: https://huggingface.co/ideogram-ai/Ideogram-4.6-dev
+Upstream revision: 3293483fef40536b15b2edbb9696ecb870432493
+
+These files are a Model Derivative of Ideogram 4.6, modified by Kelsey1217
+for NPU inference. Every weight file was changed from the upstream release:
+
+- denoising_packed_weights/*_BFP.bin: the transformer block projections,
+  converted from BF16 to BFP16 (blocks of 8 values sharing one exponent)
+  in NPU memory layouts.
+- denoising_packed_weights/*_bf16_u16.bin: the other transformer tensors,
+  unchanged BF16 values stored as raw files.
+- text_packed_weights/: the language-model layers of the upstream
+  text_encoder/ (Qwen3-VL architecture), converted to BFP16 NPU layouts;
+  embeddings and norms as raw BF16; the upstream tokenizer.
+- pipeline_files/: the upstream configs, tokenizer, scheduler and VAE,
+  copied unmodified.
+- For download, the files are packed into U8 safetensors shards.
+
+This package is not an official Ideogram product and has not been endorsed,
+approved or validated by Ideogram, Inc.
+
+Rights to use the Model are granted by Ideogram, Inc. to each recipient
+under the accompanying LICENSE (Ideogram Non-Commercial Model Agreement):
+non-commercial use, plus Commercial Use only while the recipient's own
+Annual Revenue is below US$1,000,000 and subject to the limits of its
+section 2(c), including no Model Service. All of its terms, use
+restrictions, warranty disclaimer and limitation of liability apply.
+
+VAE (vae_encoder_packed_weights/, vae_decoder_packed_weights/)
+These two folders are the FLUX.2-klein-4B VAE encoder and decoder from
+https://huggingface.co/black-forest-labs/FLUX.2-klein-4B (revision
+e7b7dc27f91deacad38e78976d1f2b499d76a294), by Black Forest Labs, as prepared
+for VigenFlow: weights converted to BFP16 in NPU memory layouts, other tensors
+as raw BF16. They are licensed under the Apache License 2.0, not the Ideogram
+agreement; see LICENSE-FLUX.2-VAE. Ideogram 4.6 uses the same VAE weights
+(pipeline_files/vae) apart from its latent batch-norm statistics. They are
+included here so this folder works without the FLUX.2-klein-4B weights.
