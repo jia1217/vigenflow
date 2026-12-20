@@ -113,6 +113,18 @@
       "enabled": true,
       "keep_sources": false
     },
+    // Opt-in download for the Kandinsky ImageSR 2.0 enhancer and upscaler. MIT; the VAE is Apache 2.0
+    // (FLUX.1-schnell). LICENSE, LICENSE-VAE and Notice are unpacked into the model folder.
+    {
+      "id": "kandinsky_image_sr",
+      "packed_repo": "Kelsey1217/Kandinsky-ImageSR-2.0-NPU-BFP16",
+      "packed_path": "",
+      "recipe": "kandinsky_image_sr",
+      "source": "kandinskylab/Kandinsky-ImageSR-2.0",
+      "revision": "124c46dec91d01085e2f13cb791bb8ca04ff5722",
+      "enabled": false,
+      "keep_sources": false
+    },
     // Opt-in LTX-Video download (text to video and image to video). The worker uses the packed model at the repository root.
     {
       "id": "ltx_video_2B",

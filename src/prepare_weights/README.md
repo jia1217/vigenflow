@@ -75,11 +75,12 @@ relative to the current directory as usual.
 | `flux3_image_klein` | [Kelsey1217/FLUX.3-image-klein-NPU-BFP16](https://huggingface.co/Kelsey1217/FLUX.3-image-klein-NPU-BFP16) | 11.4 GB |
 | `moss_image_sft` | [Kelsey1217/MOSS-Image-SFT-NPU-BFP16](https://huggingface.co/Kelsey1217/MOSS-Image-SFT-NPU-BFP16) | 16 GB |
 | `seedvr2` (opt-in) | [Kelsey1217/SeedVR2-3B-NPU-BFP16](https://huggingface.co/Kelsey1217/SeedVR2-3B-NPU-BFP16) | 4.72 GB / 4.39 GiB |
+| `kandinsky_image_sr` (opt-in) | [Kelsey1217/Kandinsky-ImageSR-2.0-NPU-BFP16](https://huggingface.co/Kelsey1217/Kandinsky-ImageSR-2.0-NPU-BFP16) | 5.33 GB / 4.97 GiB |
 | `ltx_video_2B` (opt-in) | [Kelsey1217/LTX-Video-2B-0.9.8-distilled-T2V-I2V-NPU-BFP16](https://huggingface.co/Kelsey1217/LTX-Video-2B-0.9.8-distilled-T2V-I2V-NPU-BFP16) | 20.0 GB / 18.6 GiB |
 | `minimax_h3` (opt-in) | none: converted on your computer (see below) | about 69 GiB |
 
-All nine repositories are public. The first seven are enabled by default (Qwen since Beta 4, FLUX.3 and
-MOSS-Image-SFT since Beta 7). SeedVR2 and LTX-Video are opt-in. FLUX.2 text-to-image and image editing share
+All ten repositories are public. The first seven are enabled by default (Qwen since Beta 4, FLUX.3 and
+MOSS-Image-SFT since Beta 7). SeedVR2, Kandinsky ImageSR and LTX-Video are opt-in. FLUX.2 text-to-image and image editing share
 the `flux2_klein_4B` weights, and FLUX.3 text-to-image and image editing the `flux3_image_klein` weights.
 
 MiniMax H3 (opt-in, `--only minimax_h3`) has no packed repository: the MiniMax H3 Community License does not
@@ -172,6 +173,22 @@ are Apache 2.0, so there is no license prompt. `LICENSE` and `Notice` must be in
 unpacked beside the stages, as for Qwen; a package or download without them fails. The Beta 5 release's
 `vgf-serve` serves it as `seedvr2-3B`; the server source in this repo does not have it yet. The published repo (one 4.39 GiB shard, 857 files) downloads and unpacks in about a minute, and a
 second run reports `up to date`.
+
+### Kandinsky ImageSR 2.0 (opt-in)
+
+The Kandinsky ImageSR 2.0 weights are converted from
+[kandinskylab/Kandinsky-ImageSR-2.0](https://huggingface.co/kandinskylab/Kandinsky-ImageSR-2.0) at commit
+`124c46dec91d01085e2f13cb791bb8ca04ff5722`. A plain run does not download them; `--only kandinsky_image_sr` does:
+
+```bash
+./prepare_base.exe --only kandinsky_image_sr
+```
+
+It makes `all_model_weights/kandinsky_image_sr/` with `transformer_bfp16/`, `vae_bfp16/` and the BF16 `vae/`,
+the layout the Kandinsky ImageSR worker reads (`-w`, default `models/all_model_weights/kandinsky_image_sr`).
+The transformer is MIT and the VAE comes from FLUX.1-schnell under Apache 2.0, so there is no license prompt.
+`LICENSE`, `LICENSE-VAE` and `Notice` are unpacked beside the stages. The published repo is one 4.97 GiB
+shard with 256 files.
 
 ### LTX-Video 2B (opt-in)
 
