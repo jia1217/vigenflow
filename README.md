@@ -4,21 +4,29 @@
 
 VigenFlow runs on your CPU and NPU, with a browser UI built in. Your prompts and images stay on your PC. The packages need no Python or Docker.
 
-**[Download for Windows (v0.2.2)](https://github.com/jia1217/vigenflow/releases/download/v0.2.2/vgf_0.2.2_windows_amd64.zip)** · **[Download for Ubuntu (v0.2.2)](https://github.com/jia1217/vigenflow/releases/download/v0.2.2/vgf_0.2.2_ubuntu_amd64.zip)** · **[Docker (Ubuntu)](#-docker-or-podman-ubuntu)** · **[Get started](#-getting-started)** · **[Models](#-supported-models)** · **[Gallery](#-gallery)** · **[ComfyUI nodes](https://github.com/jia1217/ComfyUI-vigenflow)**
+**[Download for Windows (v0.2.3)](https://github.com/jia1217/vigenflow/releases/download/v0.2.3/vgf_0.2.3_windows_amd64.zip)** · **[Download for Ubuntu (v0.2.3)](https://github.com/jia1217/vigenflow/releases/download/v0.2.3/vgf_0.2.3_ubuntu_amd64.zip)** · **[Docker (Ubuntu)](#-docker-or-podman-ubuntu)** · **[Get started](#-getting-started)** · **[Models](#-supported-models)** · **[Gallery](#-gallery)** · **[ComfyUI nodes](https://github.com/jia1217/ComfyUI-vigenflow)**
 
 ---
 
-## ✨ What's New in v0.2.2
+## ✨ What's New in v0.2.3
 
-- **Ideogram 4.6 dev.** Generate from text or edit with 1–10 reference images. At 1024 × 1024 and 12 steps, it takes about 56 s to generate an image or 70 s to edit one.
-- **Live preview.** Watch your image take shape as you generate or edit. Click **Stop** beside the step counter to try a different prompt. Studio shows each control when your model and platform support it.
-- **One model for generation and editing.** Choose FLUX.2-klein-4B, FLUX.3 image klein, Qwen Image 2.1 Turbo or Ideogram under **Generation**. Add a reference to edit or remove all references to generate from text. SeedVR2 now has its own **Upscaling** group.
+- **Kandinsky ImageSR 2.0.** A second upscaler in the **Upscaling** group. Enhance an image at its own size (**×1**) or upscale it **×2** or **×4**, keeping its aspect ratio, up to 4096 pixels per side. No prompt needed.
+- **Strength.** Under **Advanced settings**, choose 0–8 (default 4): lower stays closer to the input, higher adds more detail.
+- **Keep denoising weights loaded** works with Kandinsky, so the next image starts sooner.
 
-See the [v0.2.2 release notes](https://github.com/jia1217/vigenflow/releases/tag/v0.2.2) for details, or the [update logs](docs/updated_logs.md) for changes in every version.
+| Kandinsky ImageSR 2.0 output | Time on Ubuntu |
+|---|---:|
+| 1024 × 1024 | About 5 s |
+| 1536 × 1024 | About 9 s |
+| 2048 × 1408 | About 27 s |
+| 2048 × 2048 | About 43 s |
+| **4096 × 4096 (maximum)** | About 110 s |
+
+See the [v0.2.3 release notes](https://github.com/jia1217/vigenflow/releases/tag/v0.2.3) for details, or the [update logs](docs/updated_logs.md) for changes in every version.
 
 <p align="center">
-  <a href="assets/examples/v0.2.2/ideogram-live-preview.png"><img src="assets/examples/v0.2.2/ideogram-live-preview.png" width="100%" alt="VigenFlow Studio editing a cat photo with Ideogram 4.6 dev. An orange cat appears in the live preview at step 7 of 12, with Stop beside the step counter."></a><br>
-  <sub><b>v0.2.2 web UI</b> · Ideogram 4.6 dev image editing, 1024 × 704 · <b>Live preview</b> at step 7 of 12</sub>
+  <a href="assets/examples/v0.2.3/kandinsky-before-after.png"><img src="assets/examples/v0.2.3/kandinsky-before-after.png" width="100%" alt="VigenFlow Studio upscaling a 1024 × 704 cat photo ×2 with Kandinsky ImageSR 2.0. The before/after slider compares the input with the 2048 × 1408 result."></a><br>
+  <sub><b>v0.2.3 web UI</b> · Kandinsky ImageSR 2.0, 1024 × 704 → 2048 × 1408 (×2, strength 2) in 27.6 s · <b>Before / after</b> slider</sub>
 </p>
 
 <p align="center"><sub><a href="docs/examples/ideogram-4.6-dev.md">Ideogram 4.6 dev example and settings</a> · <a href="docs/examples/minimax-h3.md">MiniMax-H3 examples</a> · <a href="docs/examples/ltx-video-2B.md">LTX-Video 2B examples</a></sub></p>
@@ -55,6 +63,7 @@ The MOSS row uses its default `turbo4` LoRA. The `dmd8` LoRA uses 8 steps and ta
 | **[Ideogram 4.6 dev Edit](docs/examples/ideogram-4.6-dev.md)** | `ideogram-4.6-dev-edit` | 1–10 | 1, 4, 8 or 12 | 70 s (12 steps) | ✅ | ✅ |
 | **[Qwen Image 2.1 Turbo Edit](docs/examples/qwen-image-2.1-turbo-edit.md)** | `qwen-image-2.1-turbo-edit` | 1–10 | 8 | 41.6 s | ✅ | ✅ |
 | **[SeedVR2-3B](docs/examples/seedvr2-3B.md)** (upscaling) | `seedvr2-3B` | 1 | 1 | 5.3 s | ✅ | ✅ |
+| **Kandinsky ImageSR 2.0** (upscaling ×1, ×2, ×4) | `kandinsky-imagesr-2.0` | 1 | 1 | 5 s | ✅ (v0.2.3) | ✅ (v0.2.3) |
 
 Each editing model uses the same download as its text-to-image model. Existing API requests can keep using the `-edit` IDs.
 
@@ -71,7 +80,7 @@ The times are for the default video, text to video / image to video: 1216 × 704
 
 The MiniMax-H3 time is for a 5.17 s video (124 frames at 24 fps) at 576 × 768 from a first frame, on Windows. Its default is 1024 × 576. Videos are 124 to 345 frames (5.17 to 14.38 s), 256 to 1024 pixels per side in multiples of 32. On Ubuntu, a 1024 × 576, 5.17 s text-to-video takes about 7 minutes. The Windows package includes the FFmpeg it needs for the sound; on Ubuntu, MiniMax-H3 needs `ffmpeg` like LTX-Video.
 
-**Image sizes** range from 16 to 2048 pixels per side, in multiples of 16. FLUX.3 starts at 64 pixels. Ideogram and MOSS start at 256 pixels. Ideogram supports aspect ratios up to 6:1. SeedVR2-3B makes square images only.
+**Image sizes** range from 16 to 2048 pixels per side, in multiples of 16. FLUX.3 starts at 64 pixels. Ideogram and MOSS start at 256 pixels. Ideogram supports aspect ratios up to 6:1. SeedVR2-3B makes square images only. Kandinsky ImageSR 2.0 keeps the input's shape and goes up to 4096 pixels per side.
 
 **Image timings** cover one 1024 × 1024 image on a Ryzen AI 9 HX 370 with Ubuntu. The [Ideogram times](docs/benchmark.md) are from one v0.2.2 run per task at 12 steps. The other image times are from Beta 7, usually the middle result of three runs. Times exclude model loading. Edits use one reference image. Windows times may differ. See [performance details](docs/performance.md) for how we measure them.
 
@@ -138,13 +147,13 @@ prepare/prepare_base.exe --only flux2_klein_4B
 
 Open **http://127.0.0.1:11285/**.
 
-> **Use `--only` to choose a model.** Without it, the command downloads all enabled models in your package. LTX-Video and MiniMax-H3 are only downloaded when you name them.
+> **Use `--only` to choose a model.** Without it, the command downloads all enabled models in your package. Kandinsky ImageSR 2.0, LTX-Video and MiniMax-H3 are only downloaded when you name them.
 
 To download a different model, use one of these names with `--only`:
 
 - **Text-to-image:** `flux1_schnell`, `krea2_turbo`, `moss_image_sft`, `z_image_turbo`
 - **Text-to-image and editing:** `flux2_klein_4B`, `flux3_image_klein`, `ideogram_4_6_dev`, `qwen_image_2_1_turbo`
-- **Upscaling:** `seedvr2` (4.7 GB)
+- **Upscaling:** `seedvr2` (4.7 GB), `kandinsky_image_sr` (5 GB)
 - **Video:** `ltx_video_2B` (20.0 GB), `minimax_h3` (about 74 GB of BFP16 weights, converted on your PC after you accept its license; see [Model licenses](#model-licenses))
 
 ### 3. Make an image
@@ -155,14 +164,16 @@ To download a different model, use one of these names with `--only`:
 
 Press **Ctrl+C** in the terminal to stop VigenFlow.
 
-### Upgrading to v0.2.2
+### Upgrading to v0.2.3
 
-1. Stop the v0.2.1 server.
-2. Extract v0.2.2 beside your `all_model_weights` folder to reuse your existing downloads.
-3. To add Ideogram 4.6 dev, run the downloader once from the v0.2.2 folder. Review the [license](#model-licenses) and type `I agree` if you accept it.
-   - Windows: `.\prepare\prepare_base.exe --only ideogram_4_6_dev`
-   - Ubuntu: `prepare/prepare_base.exe --only ideogram_4_6_dev`
-4. If you added your own LoRAs, copy those entries into the same model's `loras.jsonc` file in v0.2.2.
+1. Stop the v0.2.2 server.
+2. Extract v0.2.3 beside your `all_model_weights` folder to reuse your existing downloads.
+3. To add Kandinsky ImageSR 2.0, run the downloader once from the v0.2.3 folder:
+   - Windows: `.\prepare\prepare_base.exe --only kandinsky_image_sr`
+   - Ubuntu: `prepare/prepare_base.exe --only kandinsky_image_sr`
+4. If you added your own LoRAs, copy those entries into the same model's `loras.jsonc` file in v0.2.3.
+
+Coming from v0.2.1? To add Ideogram 4.6 dev, also run `--only ideogram_4_6_dev`, then review the [license](#model-licenses) and type `I agree` if you accept it.
 
 ### Upgrading from Beta 8
 
@@ -213,10 +224,10 @@ docker run -d --name vigenflow --device /dev/accel --ulimit memlock=-1:-1 \
 
 - **Live preview** is on by default for supported models. Turn it off in **Advanced settings** without changing the final image. With **Keep denoising weights loaded** enabled, you can reuse the weights after clicking **Stop**.
 - **Edit images:** choose a model under **Generation**, click **Add reference** and describe the change. Type **@** in the prompt to mention an image. Use the before/after slider to compare the result.
-- **Upscale an image:** choose `seedvr2-3B` under **Upscaling**, add an image, pick a square size and click **Upscale image**. You don't need a prompt.
+- **Upscale an image:** choose `seedvr2-3B` or `kandinsky-imagesr-2.0` under **Upscaling**, add an image and click **Upscale image**. You don't need a prompt. SeedVR2 makes a square size you pick. Kandinsky keeps the image's shape: choose **×1 Enhance**, **×2** or **×4**, and set **Strength** under **Advanced settings**.
 - **Make a video:** choose `ltx-video-2B` or `minimax-h3` in the **Video** group, describe the video and generate. The result is an MP4 (with sound for MiniMax-H3). To start from an image, add it under **First frame (optional)**; MiniMax-H3 also takes an optional **Last frame**.
 - **Keep the model loaded:** this is on by default, so the next image with the same model, size and LoRAs starts faster. It uses memory between images (for example about 8 GB for FLUX.2-klein-4B). To free the memory after every image, untick **Keep denoising weights loaded**.
-- **Use LoRA styles:** select them in the browser. Ideogram and SeedVR2-3B use base weights only. To add or remove styles, edit `server_running/exe_models/<model>/loras.jsonc`, then refresh the page. Most Civitai downloads need your API key in that file's `"civitai_token"` field. Remove the key before you share the file.
+- **Use LoRA styles:** select them in the browser. Ideogram, SeedVR2-3B and Kandinsky ImageSR 2.0 use base weights only. To add or remove styles, edit `server_running/exe_models/<model>/loras.jsonc`, then refresh the page. Most Civitai downloads need your API key in that file's `"civitai_token"` field. Remove the key before you share the file.
 - **Reuse prompts:** save a prompt with **Save as preset**, then type **/** in the prompt box to use it again.
 - **Save every image:** add `-k true` to the start command. Images are saved in `server_running/images`.
 - **Change the port:** add `--port 11286` on Windows, or run `VGF_PORT=11290 ./start.sh` on Ubuntu.
