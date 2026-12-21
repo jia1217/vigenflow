@@ -4,6 +4,11 @@
 
 The main changes in each VigenFlow release, newest first. Select a version to see its full release notes and downloads. Times are approximate, for one 1024 × 1024 image on the Ryzen AI 9 HX 370.
 
+## [v0.2.3](https://github.com/jia1217/vigenflow/releases/tag/v0.2.3)
+
+- **New:** Kandinsky ImageSR 2.0 in the **Upscaling** group. ×1 enhances, ×2 and ×4 upscale, keeping the aspect ratio, up to 4096 pixels per side. A 1024 × 1024 output takes about 5 s. Opt-in download: `prepare_base.exe --only kandinsky_image_sr` (5 GB).
+- **New:** **Strength** 0–8 under **Advanced settings** for Kandinsky, and `scale` and `creativity` in the API.
+
 ## [v0.2.2](https://github.com/jia1217/vigenflow/releases/tag/v0.2.2)
 
 - **[Ideogram 4.6 dev](examples/ideogram-4.6-dev.md)** generates from text and edits with 1–10 references. One 19 GiB download includes the FLUX.2 Klein VAE.
