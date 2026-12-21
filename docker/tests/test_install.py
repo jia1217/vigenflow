@@ -17,7 +17,8 @@ MOSS = 'moss_image_sft'
 LTX = 'ltx_video_2B'
 H3 = 'minimax_h3'
 IDEOGRAM = 'ideogram_4_6_dev'
-ALL = {'flux2_klein_4B', 'z_image_turbo', 'flux1_schnell', KREA, QWEN, FLUX3, SEEDVR2, MOSS, LTX, H3, IDEOGRAM}
+KANDINSKY = 'kandinsky_image_sr'
+ALL = {'flux2_klein_4B', 'z_image_turbo', 'flux1_schnell', KREA, QWEN, FLUX3, SEEDVR2, MOSS, LTX, H3, IDEOGRAM, KANDINSKY}
 
 FAKE_DOCKER = r'''
 import json, os, pathlib, sys
@@ -226,6 +227,17 @@ class InstallerTest(unittest.TestCase):
         result, _, _, starts = self.run_installer(SEEDVR2 + ',' + KREA, krea=True)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual(starts, [['--model', 'krea2-turbo']])
+
+    def test_kandinsky_alone_starts_the_upscaler(self):
+        result, _, prepares, starts = self.run_installer(KANDINSKY)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(prepares, [['--only', KANDINSKY]])
+        self.assertEqual(starts, [['--model', 'kandinsky-imagesr-2.0']])
+
+    def test_kandinsky_is_not_the_default_beside_an_image_model(self):
+        result, _, _, starts = self.run_installer(KANDINSKY + ',' + MOSS)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(starts, [['--model', 'moss-image-sft']])
 
     def test_invalid_weight_id_is_rejected_before_download(self):
         result, calls, prepares, starts = self.run_installer('qwen_image_2_1_turbo_edit')

@@ -13,7 +13,7 @@ VigenFlow runs on your CPU and NPU, with a browser UI built in. Your prompts and
 - **Kandinsky ImageSR 2.0.** A second upscaler in the **Upscaling** group. Enhance an image at its own size (**×1**) or upscale it **×2** or **×4**, keeping its aspect ratio, up to 4096 pixels per side. No prompt needed.
 - **Strength.** Under **Advanced settings**, choose 0–8 (default 4): lower stays closer to the input, higher adds more detail.
 - **Keep denoising weights loaded** works with Kandinsky, so the next image starts sooner.
-- 
+
 See the [v0.2.3 release notes](https://github.com/jia1217/vigenflow/releases/tag/v0.2.3) for details, or the [update logs](docs/updated_logs.md) for changes in every version.
 
 <p align="center">
@@ -180,7 +180,7 @@ Coming from Beta 7 or older? Also see the [Beta 8 release notes](https://github.
 
 ### 🐳 Docker or Podman (Ubuntu)
 
-The Dockerfile uses the v0.2.2 Ubuntu package, XRT and `ffmpeg`. Choose **11** in the installer for Ideogram 4.6 dev. On the host you need only the NPU driver ([above](#-install-the-npu-driver-one-time)). Docker Desktop and WSL2 can't see the NPU, so use Docker Engine or Podman on Linux.
+The Dockerfile uses the v0.2.3 Ubuntu package, XRT and `ffmpeg`. Choose **12** in the installer for Kandinsky ImageSR 2.0. On the host you need only the NPU driver ([above](#-install-the-npu-driver-one-time)). Docker Desktop and WSL2 can't see the NPU, so use Docker Engine or Podman on Linux.
 
 **One command:** it checks the driver, installs Docker if you have neither Docker nor Podman, asks which models to download, and starts VigenFlow:
 
