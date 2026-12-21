@@ -74,6 +74,12 @@ No examples yet. [Model page](examples/flux3-image-klein-edit.md)
 
 No examples yet. [Model page](examples/seedvr2-3B.md)
 
+### Kandinsky ImageSR 2.0
+
+<a href="examples/kandinsky-imagesr-2.0.md"><img src="../assets/examples/v0.2.3/kandinsky-before-after.png" width="240" alt="A cat photo and its ×2 upscale compared on the before/after slider"></a>
+
+[Cat photo upscaled ×2](examples/kandinsky-imagesr-2.0.md#upscale-a-cat-photo-2)
+
 ## Video
 
 ### LTX-Video 2B
