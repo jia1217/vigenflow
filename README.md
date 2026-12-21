@@ -13,15 +13,7 @@ VigenFlow runs on your CPU and NPU, with a browser UI built in. Your prompts and
 - **Kandinsky ImageSR 2.0.** A second upscaler in the **Upscaling** group. Enhance an image at its own size (**×1**) or upscale it **×2** or **×4**, keeping its aspect ratio, up to 4096 pixels per side. No prompt needed.
 - **Strength.** Under **Advanced settings**, choose 0–8 (default 4): lower stays closer to the input, higher adds more detail.
 - **Keep denoising weights loaded** works with Kandinsky, so the next image starts sooner.
-
-| Kandinsky ImageSR 2.0 output | Time on Ubuntu |
-|---|---:|
-| 1024 × 1024 | About 5 s |
-| 1536 × 1024 | About 9 s |
-| 2048 × 1408 | About 27 s |
-| 2048 × 2048 | About 43 s |
-| **4096 × 4096 (maximum)** | About 110 s |
-
+- 
 See the [v0.2.3 release notes](https://github.com/jia1217/vigenflow/releases/tag/v0.2.3) for details, or the [update logs](docs/updated_logs.md) for changes in every version.
 
 <p align="center">
