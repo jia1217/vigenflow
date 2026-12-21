@@ -6,7 +6,7 @@ images and videos and offers them for download as PNG or MP4. The page is in `sr
 Its model list comes from `src/server_config.cpp` and the available LoRAs from each worker's
 `loras.jsonc`.
 
-The server recognizes 15 models across the FLUX, Ideogram, Krea, MOSS, Qwen, Z-Image,
+The server recognizes 16 models across the FLUX, Ideogram, Kandinsky, Krea, MOSS, Qwen, Z-Image,
 SeedVR2, LTX and MiniMax families. Each model appears when its worker is installed in `exe_models/`.
 
 - **LTX-Video 2B** generates an MP4 from a prompt. Select the model, size, duration and frame rate
@@ -71,6 +71,10 @@ SeedVR2, LTX and MiniMax families. Each model appears when its worker is install
   Edit takes 1 to 4, FLUX.3 image klein Edit and Qwen Image 2.1 Turbo Edit 1 to 10. FLUX.3 resizes the
   references itself, as the official pipeline does (`reference_preparation: flux3`).
 - **SeedVR2-3B** upscales to a square size and needs no prompt.
+- **Kandinsky ImageSR 2.0** (`kandinsky-imagesr-2.0`) enhances (x1) or upscales (x2, x4) the original upload
+  without a prompt and keeps its aspect ratio. The page shows x1/x2/x4 buttons (default x2) and a Strength
+  slider (0..8, default 4) under Advanced settings. The API takes `scale` (1, 2 or 4) and `creativity`
+  (0..8); outputs are limited to 4096 pixels per side. A square `size` still works instead of `scale`.
 - **Ideogram 4.6 dev** provides `ideogram-4.6-dev` for generation and
   `ideogram-4.6-dev-edit` for edits. Both use the optional Ubuntu worker
   `exe_models/ideogram_4_6_dev/run.exe`. See the [runtime setup](../models/ideogram_4_6_dev/README.md).
