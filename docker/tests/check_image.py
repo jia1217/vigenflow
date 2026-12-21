@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Check a built Docker/Podman image without an NPU or model weights.
 
-python3 docker/tests/check_image.py vigenflow:0.2.2 [--engine 'sudo docker']
+python3 docker/tests/check_image.py vigenflow:0.2.3 [--engine 'sudo docker']
 Starts a temporary container, checks server discovery and packaged checksums, then removes it.
 This does not run image generation or editing. The workers need AVX-512, so their --help check is
 skipped on a machine without it.
@@ -17,8 +17,8 @@ from urllib.request import urlopen
 MODELS = {'flux1-schnell', 'flux2-klein-4B', 'flux2-klein-4B-edit', 'krea2-turbo',
           'z-image-turbo', 'qwen-image-2.1-turbo', 'qwen-image-2.1-turbo-edit', 'flux3-image-klein',
           'flux3-image-klein-edit', 'moss-image-sft', 'ideogram-4.6-dev', 'ideogram-4.6-dev-edit',
-          'seedvr2-3B', 'ltx-video-2B', 'minimax-h3'}
-IMAGE_MODELS = MODELS - {'ltx-video-2B', 'minimax-h3', 'seedvr2-3B'}
+          'seedvr2-3B', 'kandinsky-imagesr-2.0', 'ltx-video-2B', 'minimax-h3'}
+IMAGE_MODELS = MODELS - {'ltx-video-2B', 'minimax-h3', 'seedvr2-3B', 'kandinsky-imagesr-2.0'}
 APP = '/opt/vigenflow/app'
 
 
@@ -62,6 +62,7 @@ def main():
                 assert served[generation]['edit_model'] == model, generation
         assert served['ideogram-4.6-dev']['default_steps'] == 12
         assert served['ideogram-4.6-dev-edit']['reference_limit'] == 10
+        assert served['kandinsky-imagesr-2.0']['upscale_factors'] == [1, 2, 4]
         run('exec', '-w', APP, container, 'sha256sum', '--check', '--quiet', 'SHA256SUMS')
         help_text = run('exec', container, '/usr/local/bin/vigenflow', '--help')
         missing = {model for model in MODELS if model not in help_text}

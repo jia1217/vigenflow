@@ -180,7 +180,7 @@ Coming from Beta 7 or older? Also see the [Beta 8 release notes](https://github.
 
 ### 🐳 Docker or Podman (Ubuntu)
 
-The Dockerfile uses the v0.2.2 Ubuntu package, XRT and `ffmpeg`. Choose **11** in the installer for Ideogram 4.6 dev. On the host you need only the NPU driver ([above](#-install-the-npu-driver-one-time)). Docker Desktop and WSL2 can't see the NPU, so use Docker Engine or Podman on Linux.
+The Dockerfile uses the v0.2.3 Ubuntu package, XRT and `ffmpeg`. Choose **12** in the installer for Kandinsky ImageSR 2.0. On the host you need only the NPU driver ([above](#-install-the-npu-driver-one-time)). Docker Desktop and WSL2 can't see the NPU, so use Docker Engine or Podman on Linux.
 
 **One command:** it checks the driver, installs Docker if you have neither Docker nor Podman, asks which models to download, and starts VigenFlow:
 

@@ -11,6 +11,7 @@
 # Unattended runs:
 #   VIGENFLOW_MODELS=flux2_klein_4B,z_image_turbo   models to download, or "all" (default: ask; 1 = FLUX.2;
 #                                                   seedvr2 = the SeedVR2-3B upscaler,
+#                                                   kandinsky_image_sr = the Kandinsky ImageSR 2.0 upscaler,
 #                                                   ltx_video_2B = LTX-Video, minimax_h3 = MiniMax H3 video)
 #   VIGENFLOW_ACCEPT_KREA_LICENSE=yes               accept Krea 2 Turbo's license (krea2_turbo)
 #   VIGENFLOW_ACCEPT_QWEN_LICENSE=yes               accept Qwen's license (qwen_image_2_1_turbo)
@@ -109,7 +110,7 @@ D="${DOCKER[*]}"  # for the commands printed at the end
 
 # --- Models -------------------------------------------------------------------------------------------
 ALL_MODELS=(flux2_klein_4B z_image_turbo krea2_turbo flux1_schnell qwen_image_2_1_turbo flux3_image_klein seedvr2
-            moss_image_sft ltx_video_2B minimax_h3 ideogram_4_6_dev)
+            moss_image_sft ltx_video_2B minimax_h3 ideogram_4_6_dev kandinsky_image_sr)
 MODELS="${VIGENFLOW_MODELS:-}"
 if [ -z "$MODELS" ]; then
     if [ -n "$TTY" ]; then
@@ -130,13 +131,14 @@ Which models do you want to download?
                                license, which grants no rights in the US, EU, UK or South Korea without
                                MiniMax's approval: https://platform.minimax.io/h3-license
  11) Ideogram 4.6 dev  19 GiB  generates and edits with up to 10 references. Asks you to accept its license.
-  a) all eleven        about 232 GB
+ 12) Kandinsky ImageSR 2.0  5 GB  enhances (x1) or upscales (x2, x4) an image (not a text-to-image model)
+  a) all twelve        about 237 GB
 EOF
     fi
     MODELS=""
     for choice in $(ask 'Type the numbers separated by spaces [1]:' 1); do
         case "$choice" in
-            1|2|3|4|5|6|7|8|9|10|11) MODELS="$MODELS,${ALL_MODELS[choice - 1]}" ;;
+            1|2|3|4|5|6|7|8|9|10|11|12) MODELS="$MODELS,${ALL_MODELS[choice - 1]}" ;;
             a|A|all) MODELS=all ;;
             *) die "Unknown choice: $choice" ;;
         esac
@@ -200,12 +202,13 @@ for m in "${ALL_MODELS[@]}"; do
 done
 [ ${#INSTALLED[@]} -gt 0 ] || die "No model weights were downloaded; see the messages above."
 # The server's default model: z-image-turbo, vgf-serve's own default, when it is here; otherwise the
-# first image model. The SeedVR2 upscaler or a video model is the default only when no image model is here.
+# first image model. An upscaler or a video model is the default only when no image model is here.
 server_id() {  # weights folder -> vgf-serve model ID
     case "$1" in
         qwen_image_2_1_turbo) echo qwen-image-2.1-turbo ;;
         ideogram_4_6_dev) echo ideogram-4.6-dev ;;
         seedvr2) echo seedvr2-3B ;;
+        kandinsky_image_sr) echo kandinsky-imagesr-2.0 ;;
         ltx_video_2B) echo ltx-video-2B ;;
         *) echo "${1//_/-}" ;;
     esac
@@ -213,7 +216,7 @@ server_id() {  # weights folder -> vgf-serve model ID
 DEFAULT_MODEL=""
 for m in "${INSTALLED[@]}"; do
     if [ "$m" = z_image_turbo ]; then DEFAULT_MODEL=z-image-turbo; break; fi
-    if [ -z "$DEFAULT_MODEL" ] && [ "$m" != seedvr2 ] && [ "$m" != ltx_video_2B ] && [ "$m" != minimax_h3 ]; then DEFAULT_MODEL="$(server_id "$m")"; fi
+    if [ -z "$DEFAULT_MODEL" ] && [ "$m" != seedvr2 ] && [ "$m" != kandinsky_image_sr ] && [ "$m" != ltx_video_2B ] && [ "$m" != minimax_h3 ]; then DEFAULT_MODEL="$(server_id "$m")"; fi
 done
 [ -n "$DEFAULT_MODEL" ] || DEFAULT_MODEL="$(server_id "${INSTALLED[0]}")"
 [ "$prepare_ok" = 1 ] || say "Some models were not downloaded (see above). Starting with the ones that are here."
