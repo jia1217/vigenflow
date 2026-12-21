@@ -1,8 +1,10 @@
 # VigenFlow [![Join Discord](https://img.shields.io/badge/Join-Discord-5865F2?logo=discord&logoColor=white)](https://discord.gg/87DnMjsccu)
 
-**Create, edit and upscale images, and make short videos, on your own PC with an AMD Ryzen AI NPU.**
+**Create, edit and upscale images, and make short videos, on your own PC with an AMD Ryzen AI NPU **
 
 VigenFlow runs on your CPU and NPU, with a browser UI built in. Your prompts and images stay on your PC. The packages need no Python or Docker.
+
+⚡ **Up to 4x faster** than running the same models on the built-in Radeon 890M GPU (2.3–4x across the models we measured).
 
 **[Download for Windows (v0.2.3)](https://github.com/jia1217/vigenflow/releases/download/v0.2.3/vgf_0.2.3_windows_amd64.zip)** · **[Download for Ubuntu (v0.2.3)](https://github.com/jia1217/vigenflow/releases/download/v0.2.3/vgf_0.2.3_ubuntu_amd64.zip)** · **[Docker (Ubuntu)](#-docker-or-podman-ubuntu)** · **[Get started](#-getting-started)** · **[Models](#-supported-models)** · **[Gallery](#-gallery)** · **[ComfyUI nodes](https://github.com/jia1217/ComfyUI-vigenflow)**
 
