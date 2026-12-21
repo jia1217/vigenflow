@@ -17,6 +17,7 @@ These weights are available through the preparation catalog; Qwen and SeedVR2 ar
 | MOSS-Image-SFT (text-to-image; Beta 7 package) | [OpenMOSS-Team/MOSS-Image-SFT](https://huggingface.co/OpenMOSS-Team/MOSS-Image-SFT), with the [Qwen3.5-9B](https://huggingface.co/Qwen/Qwen3.5-9B) text encoder and the [FLUX.2-small-decoder](https://huggingface.co/black-forest-labs/FLUX.2-small-decoder) | Apache-2.0 | Allowed |
 | Krea 2 Turbo | [krea/Krea-2-Turbo](https://huggingface.co/krea/Krea-2-Turbo) | [Krea 2 Community License](https://www.krea.ai/krea-2-licensing) | Limited: only while total company revenue, including affiliates, is below USD 1 million over the past twelve months. Above that, a separate Krea enterprise license is required. |
 | SeedVR2-3B (image upscaling; opt-in weight preparation) | [ByteDance-Seed/SeedVR2-3B](https://huggingface.co/ByteDance-Seed/SeedVR2-3B) | Apache-2.0 | Allowed |
+| Kandinsky ImageSR 2.0 (image enhancement and upscaling; opt-in weight preparation) | [kandinskylab/Kandinsky-ImageSR-2.0](https://huggingface.co/kandinskylab/Kandinsky-ImageSR-2.0), with the FLUX.1-schnell VAE | MIT (VAE: Apache-2.0) | Allowed |
 | Qwen Image 2.1 Turbo (text-to-image and editing; opt-in weight preparation) | [Qwen/Qwen-Image-2.1-Turbo](https://huggingface.co/Qwen/Qwen-Image-2.1-Turbo) | [Qwen RESEARCH LICENSE AGREEMENT](model_licenses/qwen_image_2_1_turbo/LICENSE) | Research/evaluation only under this agreement; commercial use requires a separate upstream license. |
 | Ideogram 4.6 dev (generation and editing) | [ideogram-ai/Ideogram-4.6-dev](https://huggingface.co/ideogram-ai/Ideogram-4.6-dev) | [Ideogram Non-Commercial Model Agreement](model_licenses/ideogram_4_6_dev/LICENSE-IDEOGRAM-4-6-NON-COMMERCIAL) | Limited. See section 2 for the US$1 million annual revenue threshold, affiliates and restrictions on commercial model services. |
 
@@ -48,6 +49,8 @@ together with the LICENSE and a NOTICE file. Keep both with the folder. The same
 MOSS-Image-SFT weights are downloaded with the Beta 7 package's `prepare_base.exe --only moss_image_sft`. It unpacks `LICENSE`, `LICENSE-Qwen3.5-9B` (text encoder) and `Notice` into `all_model_weights/moss_image_sft/`. Keep those files with any copy you make.
 
 SeedVR2-3B weights are downloaded with `prepare_base.exe --only seedvr2`, which saves the upstream `LICENSE` and a `Notice` with them. Keep those files with any copy you make.
+
+Kandinsky ImageSR 2.0 weights are downloaded with `prepare_base.exe --only kandinsky_image_sr`, which saves the upstream MIT `LICENSE`, the VAE's Apache-2.0 `LICENSE-VAE` and a `Notice` with them in `all_model_weights/kandinsky_image_sr/`. Keep those files with any copy you make.
 
 Krea 2 Turbo is also subject to the [Krea Acceptable Use Policy](https://www.krea.ai/krea-2-use-policy). `prepare_base.exe` asks you to accept both before it downloads these weights, and it saves `LICENSE.pdf` and `Notice` with them. Keep those two files with any copy you make. The full license agreement controls; the row above is only a summary.
 

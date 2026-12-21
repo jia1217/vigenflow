@@ -123,6 +123,7 @@ src/lib/libhost_flux3_image_klein_edit.so
 src/lib/libhost_ltx_video_2B.so
 src/lib/libhost_minimax_h3.so
 src/lib/libhost_ideogram_4_6_dev.so
+src/lib/libhost_kandinsky_image_sr.so
 ```
 
 Build the workers you need:
@@ -143,6 +144,7 @@ make -C src/models/flux3_image_klein_edit check
 make -C src/models/ltx_video_2B check
 make -C src/models/minimax_h3 check
 make -C src/models/ideogram_4_6_dev check
+make -C src/models/kandinsky_image_sr check
 ```
 
 The generated binaries are written under `src/exe_models`, for example:
@@ -161,9 +163,10 @@ src/exe_models/flux3_image_klein_edit/run.exe
 src/exe_models/ltx_video_2B/run.exe
 src/exe_models/minimax_h3/run.exe
 src/exe_models/ideogram_4_6_dev/run.exe
+src/exe_models/kandinsky_image_sr/run.exe
 ```
 
-Check all thirteen executables in isolated folders containing no host libraries:
+Check all fourteen executables in isolated folders containing no host libraries:
 
 ```bash
 python3 src/models/check_ubuntu.py
@@ -197,9 +200,10 @@ DLLs they load (Boost, XRT `xrt_coreutil.dll`, LLVM OpenMP, zlib, libjpeg-turbo
 for Qwen and FLUX.3 editing, and the VC++ runtime). FLUX.3 Klein (text to image
 and edit) and SeedVR2 have Windows launchers only; Ubuntu runs the standalone
 `src/exe_models/seedvr2_3B/run.exe`. Kandinsky ImageSR 2.0
-(`kandinsky_image_sr`) is also Windows only in the repository for now: its
-launcher, `host_kandinsky_image_sr.dll` and its NPU programs in
-`src/npu_files/kandinsky_image_sr/` match the v0.2.3 Windows package worker.
+(`kandinsky_image_sr`) uses the same launcher on both systems:
+`host_kandinsky_image_sr.dll` on Windows and `libhost_kandinsky_image_sr.so` on
+Ubuntu, with the NPU programs in `src/npu_files/kandinsky_image_sr/`. They match
+the v0.2.3 package workers.
 
 From a Developer Command Prompt, or any prompt with Visual Studio 2022
 installed:
