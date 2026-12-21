@@ -55,7 +55,7 @@ The MOSS row uses its default `turbo4` LoRA. The `dmd8` LoRA uses 8 steps and ta
 | **[Ideogram 4.6 dev Edit](docs/examples/ideogram-4.6-dev.md)** | `ideogram-4.6-dev-edit` | 1–10 | 1, 4, 8 or 12 | 70 s (12 steps) | ✅ | ✅ |
 | **[Qwen Image 2.1 Turbo Edit](docs/examples/qwen-image-2.1-turbo-edit.md)** | `qwen-image-2.1-turbo-edit` | 1–10 | 8 | 41.6 s | ✅ | ✅ |
 | **[SeedVR2-3B](docs/examples/seedvr2-3B.md)** (upscaling) | `seedvr2-3B` | 1 | 1 | 5.3 s | ✅ | ✅ |
-| **Kandinsky ImageSR 2.0** (upscaling ×1, ×2, ×4) | `kandinsky-imagesr-2.0` | 1 | 1 | 5 s | ✅ (v0.2.3) | ✅ (v0.2.3) |
+| **[Kandinsky ImageSR 2.0](docs/examples/kandinsky-imagesr-2.0.md)** (upscaling ×1, ×2, ×4) | `kandinsky-imagesr-2.0` | 1 | 1 | 5 s | ✅ (v0.2.3) | ✅ (v0.2.3) |
 
 Each editing model uses the same download as its text-to-image model. Existing API requests can keep using the `-edit` IDs.
 
