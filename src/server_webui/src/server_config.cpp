@@ -34,7 +34,21 @@ static ModelConfig ideogram(bool edit) {
     return model;
 }
 
-std::array<ModelConfig, 15> models = {{
+// Kandinsky ImageSR 2.0 upscaler: one step, no prompt; writes PNG. It receives the original image
+// (native reference): x1 enhances, x2 and x4 upscale with the input's aspect ratio. Strength is the
+// worker's --creativity preset. Output sides up to 4096 were tested (4096 x 4096: 13.4 GB, 110 s).
+static ModelConfig kandinsky_sr() {
+    ModelConfig model{"kandinsky-imagesr-2.0", "kandinsky_image_sr", "kandinsky_image_sr", "kandinsky_image_sr", {1}, 0,
+                      true, 1, true, 1, kMinImageSide, {}, {}, {}, true, 1, true, 0, true};
+    model.upscale_factors = {1, 2, 4};
+    model.default_upscale_factor = 2;
+    model.max_upscale_side = 4096;
+    model.max_strength = 8;
+    model.default_strength = 4;
+    return model;
+}
+
+std::array<ModelConfig, 16> models = {{
     {"z-image-turbo", "z_image_turbo", "z_image_turbo", "z_image_turbo", {4, 8}, 42},
     {"flux1-schnell", "flux1_schnell", "flux1_schnell", "flux1_schnell", {4}, 0},
     {"flux2-klein-4B", "flux2_klein_4B", "flux2_klein_4B", "flux2_klein_4B/base", {4}, 42},
@@ -66,6 +80,7 @@ std::array<ModelConfig, 15> models = {{
     // SeedVR2-3B upscaler: one Euler step, no prompt; writes PNG for a .png output path.
     {"seedvr2-3B", "seedvr2_3B", "seedvr2", "seedvr2_3B", {1}, 0, true, 1, true, 1, kMinImageSide,
      {}, {}, {}, true, 1, false, 0, true},
+    kandinsky_sr(),
     // LTX-Video 2B 0.9.8 distilled: text to video, multi-scale (7 + 3 fixed steps), MP4 output.
     {"ltx-video-2B", "ltx_video_2B", "ltx_video_2B", "ltx_video_2B", {10}, 42, false, 10, false, 10, config::kMinVideoSide,
      {}, {}, {}, true, 1, false, 0, false, "", false, false, true},
@@ -269,7 +284,7 @@ void make_paths_absolute() {
                                 id == "z-image-turbo" || id == "flux2-klein-4B-edit" ||
                                 id == "qwen-image-2.1-turbo" || id == "qwen-image-2.1-turbo-edit" ||
                                 id == "moss-image-sft" || id == "flux3-image-klein" ||
-                                id == "seedvr2-3B") &&
+                                id == "seedvr2-3B" || id == "kandinsky-imagesr-2.0") &&
                                file_contains(host, "keep_denoising");
         // Image workers with live preview frames (--preview_interval, as Ideogram). Older builds reject the options.
         model.supports_preview = !model.video && !model.upscales && file_contains(host, "preview_interval");

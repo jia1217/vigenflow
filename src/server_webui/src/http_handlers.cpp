@@ -189,6 +189,12 @@ http::message_generator handle_get_models(unsigned version, bool keep_alive) {
         if (model.upscales) {  // square outputs only
             item["supported_sizes"] = json::array({"512x512", "768x768", "1024x1024", "1536x1536", "2048x2048"});
         }
+        if (!model.upscale_factors.empty()) {  // "scale": output = input x factor; "creativity": strength
+            item["upscale_factors"] = model.upscale_factors;
+            item["default_upscale_factor"] = model.default_upscale_factor;
+            item["max_upscale_side"] = model.max_upscale_side;
+            item["strength"] = {{"min", 0}, {"max", model.max_strength}, {"default", model.default_strength}};
+        }
         if (model.keep_denoising) item["keep_denoising"] = true;  // the request may set keep_denoising
         // One entry in the browser for text to image and editing: images switch to "edit_model".
         if (const auto* partner = config::edit_partner(model)) item["edit_model"] = partner->id;
@@ -301,6 +307,17 @@ WorkerResult run_generation(GenerationRequest& request) {
         request.params.input_images.push_back(inputs.back().path());
     }
     if (!request.params.input_images.empty()) request.params.input_image = request.params.input_images.front();
+    if (const int factor = request.params.upscale_factor; factor > 0 && !inputs.empty()) {
+        const auto& model = *request.params.model;
+        const int w = inputs.front().width() * factor, h = inputs.front().height() * factor;
+        if (std::max(w, h) > model.max_upscale_side)
+            throw BadRequest("x" + std::to_string(factor) + " of " + std::to_string(inputs.front().width()) + "x" +
+                             std::to_string(inputs.front().height()) + " would be " + std::to_string(w) + "x" +
+                             std::to_string(h) + "; " + model.id + " makes at most " +
+                             std::to_string(model.max_upscale_side) + " pixels per side. Choose a smaller scale");
+        request.params.width = w;
+        request.params.height = h;
+    }
     if (!request.last_image.empty()) {
         inputs.emplace_back(request.last_image, OriginalReference{});
         request.params.input_last_image = inputs.back().path();

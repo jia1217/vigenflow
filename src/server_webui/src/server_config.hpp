@@ -163,6 +163,14 @@ struct ModelConfig {
     // The worker stops the current image on SIGUSR1 and keeps running (POST /v1/cancel).
     // Set at startup when the installed worker has the option; Ubuntu only.
     bool supports_cancel = false;
+    // Upscalers whose output is the input times a factor (Kandinsky ImageSR): the factors, the default,
+    // the largest output side, and the strength range passed as --creativity (0..max_strength).
+    // Empty upscale_factors: the output is a square size (SeedVR2). A size alone still selects that.
+    std::vector<int> upscale_factors;
+    int default_upscale_factor = 0;
+    int max_upscale_side = 0;
+    int max_strength = -1;
+    int default_strength = 0;
 
     bool is_ideogram() const { return std::string(directory) == "ideogram_4_6_dev"; }
 };
@@ -174,7 +182,7 @@ const ModelConfig* edit_partner(const ModelConfig& generation);
 const ModelConfig* generation_partner(const ModelConfig& edit);
 
 // Configured at startup, then read-only while serving requests.
-extern std::array<ModelConfig, 15> models;
+extern std::array<ModelConfig, 16> models;
 // The video rules of a video model (MiniMax-H3 or LTX-Video).
 const VideoSpec& video_spec(const ModelConfig& model);
 extern std::string default_model_id;

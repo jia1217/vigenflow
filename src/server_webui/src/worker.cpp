@@ -369,6 +369,12 @@ GenerationTimingInfo run_in_kept_worker(const config::ModelConfig& model, const 
     }
     if (!params.prompt.empty()) request["prompt"] = params.prompt;
     if (!references.empty()) request["input_image"] = references;
+    // Kandinsky: scale (or square size) and creativity change per image, so they go in the request.
+    if (!model.upscale_factors.empty()) {
+        if (params.upscale_factor > 0) request["scale"] = params.upscale_factor;
+        else request["upscaling_size"] = params.width;
+        if (params.strength >= 0) request["creativity"] = params.strength;
+    }
     RunningScope scope(static_cast<int>(worker.child.id()), model);
     worker.requests << request.dump() << std::endl;
 
@@ -401,6 +407,7 @@ GenerationTimingInfo run_in_kept_worker(const config::ModelConfig& model, const 
         };
         GenerationTimingInfo timing;
         timing.text_encoder_seconds = seconds("text_encoder_seconds");
+        timing.vae_encoder_seconds = seconds("vae_encoder_seconds");
         timing.denoising_total_seconds = seconds("denoising_seconds");
         if (timing.denoising_total_seconds && params.steps > 0) {
             timing.denoising_seconds_per_step = *timing.denoising_total_seconds / params.steps;
@@ -467,11 +474,16 @@ WorkerResult run_worker(const GenParams& params) {
         exec_args.insert(exec_args.end(), {"--npu_files_path", npu_files});
     }
     if (model.upscales) {
-        // SeedVR2: the image (already cropped and resized to the square by the server),
-        // the square side, the seed and the output; no prompt, steps or LoRAs.
+        // The image, the square side, the seed and the output; no prompt, steps or LoRAs.
+        // SeedVR2 gets the image already resized to the square by the server. Kandinsky gets
+        // the original (native reference) so it can pick its enhancement or upscaling strength.
         if (reference_paths.empty()) throw std::logic_error("upscale request without an input image");
-        exec_args.insert(exec_args.end(), {
-            "--input_image", reference_paths.front(), "--upscaling_size", std::to_string(params.width)});
+        exec_args.insert(exec_args.end(), {"--input_image", reference_paths.front()});
+        if (params.upscale_factor > 0)
+            exec_args.insert(exec_args.end(), {"--scale", std::to_string(params.upscale_factor)});
+        else
+            exec_args.insert(exec_args.end(), {"--upscaling_size", std::to_string(params.width)});
+        if (params.strength >= 0) exec_args.insert(exec_args.end(), {"--creativity", std::to_string(params.strength)});
     }
     if (!params.prompt.empty() && !model.upscales) {
         // One argv element preserves quotes, newlines and leading option-like text.
@@ -564,6 +576,8 @@ WorkerResult run_worker(const GenParams& params) {
             if (arg.rfind("--prompt=", 0) == 0) continue;
             if (arg == "--seed" || arg == "--steps" || arg == "--output") { ++i; continue; }
             if (request_references && arg == "--input_image") { i += request_images.size(); continue; }
+            if (!model.upscale_factors.empty() &&
+                (arg == "--scale" || arg == "--upscaling_size" || arg == "--creativity")) { ++i; continue; }
             kept_args.push_back(arg);
         }
         try {

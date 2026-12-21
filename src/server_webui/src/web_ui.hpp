@@ -292,6 +292,10 @@ body:has(#reference-view[open]) { overflow:hidden; }
 body[data-task="upscale"] #input-limit, body[data-task="upscale"] #input-size-note,
 body[data-task="upscale"] .ref-insert,
 body[data-task="upscale"] #sending-info { display:none; }
+/* Factor upscalers (Kandinsky): a scale and a strength instead of an output size. */
+body[data-factor] #edit-size, body[data-factor] #generation-size { display:none !important; }
+#upscale-options .size-track { margin-top:4px; }
+#upscale-strength { width:100%; }
 #input-limit legend { margin-bottom:6px; font-size:12px; }
 .size-track {
   display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:2px; padding:3px;
@@ -412,6 +416,10 @@ R"VGFHTML(                  <span id="sending-tooltip" role="tooltip">Edit sizes
                 <label class="ratio-toggle"><input id="source-size" type="checkbox" aria-label="Match output to input"> Match input</label>
                 </div>
               </div>
+              <div id="upscale-options" class="section" hidden>
+                <div class="output-heading"><h2>Scale</h2><small id="upscale-output" class="help" role="status"></small></div>
+                <div id="upscale-factors" class="size-track" role="radiogroup" aria-label="Scale"></div>
+              </div>
               <div id="last-frame-field" hidden>
                 <div class="ref-header">
                   <h2>Last frame (optional)</h2>
@@ -465,6 +473,11 @@ R"VGFHTML(                  <span id="sending-tooltip" role="tooltip">Edit sizes
             </details>
             <details id="advanced-settings" class="fold">
               <summary>Advanced settings</summary>
+                <div id="upscale-strength-field" class="field" hidden>
+                  <label for="upscale-strength">Strength <span id="upscale-strength-value"></span></label>
+                  <input id="upscale-strength" type="range" min="0" max="8" step="1" value="4" aria-describedby="upscale-strength-help">
+                  <small id="upscale-strength-help" class="help">Lower keeps closer to the input. Higher adds more new detail.</small>
+                </div>
                 <div class="field">
                   <label for="seed">Seed</label>
                   <div class="seed-row">
@@ -476,7 +489,7 @@ R"VGFHTML(                  <span id="sending-tooltip" role="tooltip">Edit sizes
 
                 <div id="keep-denoising-field" class="field" hidden>
                   <label class="ratio-toggle"><input id="keep-denoising" type="checkbox" checked aria-describedby="keep-denoising-help"> Keep denoising weights loaded</label>
-                  <small id="keep-denoising-help" class="help">Images after the first are faster, but memory stays in use (about 11 GB for FLUX.1, 8 GB for FLUX.2, 15 GB for Krea 2, 7 GB for Z-Image, 6 GB for FLUX.2 Edit, 8 GB for Qwen, 9 GB for Qwen Edit, 7 GB for MOSS, 7 GB for FLUX.3, 11 GB for Ideogram, 5 GB for SeedVR2). It is freed by the next image made without this, with another model, or at another size or style.</small>
+                  <small id="keep-denoising-help" class="help">Images after the first are faster, but memory stays in use (about 11 GB for FLUX.1, 8 GB for FLUX.2, 15 GB for Krea 2, 7 GB for Z-Image, 6 GB for FLUX.2 Edit, 8 GB for Qwen, 9 GB for Qwen Edit, 7 GB for MOSS, 7 GB for FLUX.3, 11 GB for Ideogram, 5 GB for SeedVR2, 10 GB for Kandinsky). It is freed by the next image made without this, with another model, or at another size or style.</small>
                 </div>
 
                 <div id="live-preview-field" class="field" hidden>
@@ -1027,6 +1040,52 @@ R"VGFHTML(    const custom = edit ? ready : $('size').value === 'custom';
     if (!ready && startsFromImage() && (inputSize || lastFrame)) updateSendingSize();
   }
 
+  // Factor upscalers (Kandinsky ImageSR): output = input x scale, with a strength preset.
+  const upscaleFactors = model => (model?.upscale_factors?.length ? model.upscale_factors : null);
+  let upscaleFor = null;
+  function renderUpscaleOptions(model) {
+    const factors = upscaleFactors(model);
+    if (factors) document.body.dataset.factor = 'true'; else delete document.body.dataset.factor;
+    $('upscale-options').hidden = $('upscale-strength-field').hidden = !factors;
+    if (!factors || upscaleFor === model.id) return updateUpscaleOutput();
+    upscaleFor = model.id;
+    const track = $('upscale-factors');
+    track.replaceChildren(...factors.map(factor => {
+      const label = document.createElement('label');
+      const input = Object.assign(document.createElement('input'), { type: 'radio', name: 'upscale-factor', value: String(factor) });
+      input.checked = factor === model.default_upscale_factor;
+      input.addEventListener('change', updateUpscaleOutput);
+      const text = document.createElement('span');
+      text.textContent = factor === 1 ? '×1 Enhance' : '×' + factor;
+      label.append(input, text);
+      return label;
+    }));
+    const strength = model.strength || { min: 0, max: 8, default: 4 };
+    Object.assign($('upscale-strength'), { min: strength.min, max: strength.max, value: strength.default });
+    updateUpscaleOutput();
+  }
+  function chosenUpscale() {
+    return Number(document.querySelector('input[name="upscale-factor"]:checked')?.value || 0);
+  }
+  function updateUpscaleOutput() {
+    const model = selectedModel();
+    $('upscale-strength-value').textContent = $('upscale-strength').value;
+    if (!upscaleFactors(model)) return;
+    const max = model.max_upscale_side || Infinity;
+    const fits = factor => !inputSize || Math.max(inputSize.width, inputSize.height) * factor <= max;
+    const boxes = [...document.querySelectorAll('input[name="upscale-factor"]')];
+    for (const box of boxes) box.disabled = !fits(Number(box.value));
+    // A scale that no longer fits falls back to the largest one that does.
+    if (!boxes.some(box => box.checked && !box.disabled)) {
+      const allowed = boxes.filter(box => !box.disabled);
+      if (allowed.length) allowed[allowed.length - 1].checked = true;
+    }
+    const factor = chosenUpscale();
+    $('upscale-output').textContent = !inputSize ? 'Output: input size × scale'
+      : !factor ? `Too large: at most ${max} px per side`
+      : `Output ${inputSize.width * factor} × ${inputSize.height * factor}`;
+  }
+
   function chosenSize(model) {
     if ($('size').value !== 'custom' && !sizedFromInput(model)) return $('size').value;
     const limits = model.size_limits;
@@ -1186,6 +1245,7 @@ R"VGFHTML(    const custom = edit ? ready : $('size').value === 'custom';
     if (!model.video_limits?.last_frame) clearLastFrame();
     else renderLastFrame();
     $('view-edited').textContent = model.upscales ? 'Upscaled image' : 'Edited image';
+    renderUpscaleOptions(model);
     renderReferences();
     updateAction(model);
   }
@@ -1358,6 +1418,7 @@ R"VGFHTML(      const frames = wanted <= rule.offset ? rule.offset : Math.ceil((
   }, true);
   $('model').addEventListener('change', () => updateModel());
   $('size').addEventListener('change', updateCustomSize);
+  $('upscale-strength').addEventListener('input', updateUpscaleOutput);
   $('edit-preset').addEventListener('change', applyEditPreset);
   $('source-size').addEventListener('change', toggleMatchSize);
   $('lock-ratio').addEventListener('change', () => {
@@ -1475,14 +1536,23 @@ R"VGFHTML(      status('Prompt must be 1–16384 bytes, without NUL.', true);
       return;
     }
     let size;
-    try { size = chosenSize(model); }
+    try { size = upscaleFactors(model) ? null : chosenSize(model); }
     catch (error) { status(error.message, true); return; }
+    if (upscaleFactors(model) && !chosenUpscale()) {
+      status(`This image is too large to upscale: the output can be at most ${model.max_upscale_side} px per side.`, true);
+      return;
+    }
     const params = {
       model: model.id, prompt, size, n: 1,
       response_format: $('response-format').value,
       steps: Number($('steps').value), seed: Number($('seed').value)
     };
     if (!needsPrompt) { delete params.prompt; delete params.steps; }
+    if (upscaleFactors(model)) {
+      delete params.size;
+      params.scale = chosenUpscale();
+      params.creativity = Number($('upscale-strength').value);
+    }
     const isVideo = Boolean(model.video);
     let length = null;
     if (isVideo) {
@@ -1927,6 +1997,7 @@ R"VGFHTML(    parts.forEach((part, index) => {
     if (selectedModel() && selectedModel().id !== renderedModelId) return updateModel(true);
     const inputs = activeReferences();
     inputSize = inputs[0] || null;
+    updateUpscaleOutput();
     setTimeout(updateVideoLength);   // image to video can have a shorter length limit
     const list = $('reference-list');
     list.replaceChildren();
@@ -2256,6 +2327,8 @@ R"VGFHTML(    for (;;) {
 
   function referencePlan(limit = inputLimit.querySelector(':checked').value) {
     const inputs = activeReferences();
+    // A factor upscaler reads the original image: its size sets the output (input x scale).
+    if (upscaleFactors(selectedModel())) return inputs.map(reference => preparedDimensions(reference, 1, false));
     const budget = referenceBudget();
     const align = usesNativeReferences() || Boolean(budget) || $('source-size').checked;
     const longEdge = limit === 'max' ? 2048 : Number(limit);

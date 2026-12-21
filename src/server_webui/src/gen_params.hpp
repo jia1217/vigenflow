@@ -23,6 +23,8 @@ struct GenParams {
     int steps = 4;
     int width = config::kImageWidth;
     int height = config::kImageHeight;
+    int upscale_factor = 0;  // Factor upscalers: output = input x factor (0: square size from width)
+    int strength = -1;       // Factor upscalers: --creativity (-1: the worker's default)
     std::string prompt;  // Omitted prompt keeps the worker's default.
     std::string input_image;  // Edit models: first prepared reference, kept for the one-image path.
     std::vector<std::string> input_images;  // Edit models: references in request order.

@@ -397,7 +397,30 @@ GenerationRequest parse_fields(const json& j, bool edit, bool video = false) {
             model.max_aspect_ratio * std::min(request.params.width, request.params.height)) {
         throw BadRequest("output aspect ratio must be at most " + std::to_string(model.max_aspect_ratio) + ":1");
     }
-    if (model.upscales && request.params.width != request.params.height) {
+    if (!model.upscale_factors.empty()) {
+        // "scale" (input x factor) or the older square "size"; with neither, the default factor.
+        const bool sized = j.contains("size") && !(j["size"].is_string() && j["size"] == "auto");
+        if (j.contains("scale")) {
+            if (sized) throw BadRequest(std::string(model.id) + ": send scale or size, not both");
+            const int factor = get_int_field(j, "scale", 0);
+            const auto& f = model.upscale_factors;
+            if (std::find(f.begin(), f.end(), factor) == f.end()) {
+                std::string list;
+                for (const int x : f) list += (list.empty() ? "" : ", ") + std::to_string(x);
+                throw BadRequest("scale for " + std::string(model.id) + " must be one of: " + list);
+            }
+            request.params.upscale_factor = factor;
+        } else if (!sized) {
+            request.params.upscale_factor = model.default_upscale_factor;
+        }
+        if (j.contains("creativity")) {
+            const int strength = get_int_field(j, "creativity", 0);
+            if (strength < 0 || strength > model.max_strength)
+                throw BadRequest("creativity must be 0.." + std::to_string(model.max_strength));
+            request.params.strength = strength;
+        }
+    }
+    if (model.upscales && !request.params.upscale_factor && request.params.width != request.params.height) {
         throw BadRequest(std::string(model.id) + " upscales to a square: size must be NxN, " +
                          std::to_string(config::kMinImageSide) + ".." + std::to_string(config::kMaxImageSide) +
                          " in multiples of " + std::to_string(config::kImageSideMultiple));
@@ -419,6 +442,7 @@ GenerationRequest parse_fields(const json& j, bool edit, bool video = false) {
             item.key() != "response_format" && item.key() != "prompt" &&
             item.key() != "model" && item.key() != "n" && item.key() != "size" &&
             item.key() != "loras" && item.key() != "resize_references" && item.key() != "keep_denoising" &&
+            !(!model.upscale_factors.empty() && (item.key() == "scale" || item.key() == "creativity")) &&
             !(model.video && (item.key() == "seconds" || item.key() == "num_frames" || item.key() == "frame_rate"))) {
             ignored += (ignored.empty() ? "" : ", ") + item.key();
         }
@@ -543,7 +567,8 @@ void attach_images(GenerationRequest& request, std::vector<std::string> images) 
 
 // Multipart fields arrive as text; convert the integer ones for parse_fields.
 json form_value(const std::string& key, const std::string& value) {
-    if (key != "n" && key != "seed" && key != "steps" && key != "partial_images") return value;
+    if (key != "n" && key != "seed" && key != "steps" && key != "partial_images" && key != "scale" &&
+        key != "creativity") return value;
     try {
         std::size_t used = 0;
         const long long number = std::stoll(value, &used);
