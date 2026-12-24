@@ -31,7 +31,9 @@ namespace bp = boost::process;
 #include <atomic>
 #include <chrono>
 #include <csignal>
-#ifndef _WIN32
+#ifdef _WIN32
+#include <windows.h>
+#else
 #include <signal.h>
 #endif
 #include <memory>
@@ -55,6 +57,7 @@ namespace {
 struct ProgressTiming {
     double elapsed_seconds = 0.0;
     double seconds_per_step = 0.0;
+    double total_seconds = 0.0;  // seconds_per_step x steps done
 };
 
 // Parse the last "<label>:  NN%|....| i/N [mm:ss<mm:ss, X.XXs/it]" line printed by run.exe.
@@ -63,14 +66,15 @@ std::optional<ProgressTiming> parse_progress_timing(
     const std::string& label) {
     const std::regex re(
         label +
-        R"(:\s+\d+%\|[^\r\n]*\|\s+\d+/\d+\s+\[(\d+):(\d+)<[^\]\r\n]*,\s*([0-9]+\.?[0-9]*)s/it\])");
+        R"(:\s+\d+%\|[^\r\n]*\|\s+(\d+)/\d+\s+\[(\d+):(\d+)<[^\]\r\n]*,\s*([0-9]+\.?[0-9]*)s/it\])");
 
     std::optional<ProgressTiming> result;
     for (std::sregex_iterator it(output.begin(), output.end(), re), end; it != end; ++it) {
         ProgressTiming timing;
         timing.elapsed_seconds =
-            std::stoi((*it)[1].str()) * 60.0 + std::stoi((*it)[2].str());
-        timing.seconds_per_step = std::stod((*it)[3].str());
+            std::stoi((*it)[2].str()) * 60.0 + std::stoi((*it)[3].str());
+        timing.seconds_per_step = std::stod((*it)[4].str());
+        timing.total_seconds = timing.seconds_per_step * std::stoi((*it)[1].str());
         result = timing;
     }
     return result;
@@ -114,7 +118,7 @@ GenerationTimingInfo parse_generation_timing_info(const std::string& output) {
     GenerationTimingInfo timing;
 
     if (const auto text_timing = parse_progress_timing(output, "Text Encoder")) {
-        timing.text_encoder_seconds = text_timing->seconds_per_step;
+        timing.text_encoder_seconds = text_timing->total_seconds;  // Wan2.2 prints one step per layer
     }
     timing.vae_encoder_seconds = parse_vae_encoder_seconds(output);
     if (const auto denoising_timing = parse_progress_timing(output, "Denoising")) {
@@ -122,7 +126,7 @@ GenerationTimingInfo parse_generation_timing_info(const std::string& output) {
         timing.denoising_total_seconds = denoising_timing->elapsed_seconds;
     }
     if (const auto vae_timing = parse_progress_timing(output, "VAE Decoder")) {
-        timing.vae_decoder_seconds = vae_timing->seconds_per_step;
+        timing.vae_decoder_seconds = vae_timing->total_seconds;  // and one per part of the video
     }
     timing.e2e_runtime_seconds = parse_e2e_runtime_seconds(output);
 
@@ -162,6 +166,9 @@ struct Running {
     int pid = 0;
     const config::ModelConfig* model = nullptr;
     bool stop_requested = false;
+#ifdef _WIN32
+    HANDLE stop_event = nullptr;  // named Local\vgf-stop-<pid>: the worker stops when it is set
+#endif
 };
 std::mutex running_mutex;
 Running running;
@@ -171,9 +178,21 @@ public:
     RunningScope(int pid, const config::ModelConfig& model) {
         std::lock_guard lock(running_mutex);
         running = {pid, &model, false};
+#ifdef _WIN32
+        if (model.supports_cancel) {
+            // Windows has no SIGUSR1: the worker waits on a named auto-reset event. Created (and cleared
+            // of a late Stop from the previous request) before a kept worker gets the next request.
+            const auto name = "Local\\vgf-stop-" + std::to_string(pid);
+            running.stop_event = CreateEventA(nullptr, FALSE, FALSE, name.c_str());
+            if (running.stop_event) ResetEvent(running.stop_event);
+        }
+#endif
     }
     ~RunningScope() {
         std::lock_guard lock(running_mutex);
+#ifdef _WIN32
+        if (running.stop_event) CloseHandle(running.stop_event);
+#endif
         running = {};
     }
     bool stop_requested() const {
@@ -352,7 +371,8 @@ KeptWorker& kept_worker_for(const config::ModelConfig& model, const std::vector<
 }
 
 // One image in the kept worker. args: the worker's startup arguments (no prompt, seed, steps or output).
-// references: an edit model's reference images, sent with each request (not startup arguments).
+// references: an edit model's reference images or a video's first frame, sent with each request (not
+// startup arguments).
 GenerationTimingInfo run_in_kept_worker(const config::ModelConfig& model, const std::vector<std::string>& args,
                                         const GenParams& params, const std::string& output,
                                         const std::vector<std::string>& references) {
@@ -362,7 +382,7 @@ GenerationTimingInfo run_in_kept_worker(const config::ModelConfig& model, const 
         worker.recent_log.clear();
     }
     nlohmann::json request = {{"id", ++worker.next_id}, {"seed", params.seed}, {"output", output}};
-    request["steps"] = params.steps;
+    if (!model.video) request["steps"] = params.steps;  // a video worker's step schedule is fixed
     if (params.preview_interval > 0 && model.supports_preview) {
         request["preview"] = {{"path", preview_path(output)}, {"interval", params.preview_interval},
                               {"size", params.preview_size}};
@@ -399,7 +419,7 @@ GenerationTimingInfo run_in_kept_worker(const config::ModelConfig& model, const 
         worker.drain_log();
         if (!reply.value("ok", false) && reply.value("cancelled", false)) throw GenerationStopped();
         if (!reply.value("ok", false)) {
-            throw std::runtime_error(reply.value("error", std::string("the worker could not make this image")));
+            throw std::runtime_error(reply.value("error", "the worker could not make this " + std::string(model.video ? "video" : "image")));
         }
         auto seconds = [&](const char* key) -> std::optional<double> {
             if (reply.contains(key) && reply[key].is_number()) return reply[key].get<double>();
@@ -424,7 +444,7 @@ GenerationTimingInfo run_in_kept_worker(const config::ModelConfig& model, const 
     }
     stop_kept_worker();
     const auto reason = worker_error_reason(log);
-    throw std::runtime_error(reason.empty() ? "the kept " + std::string(model.id) + " worker stopped without an image"
+    throw std::runtime_error(reason.empty() ? "the kept " + std::string(model.id) + " worker stopped without " + (model.video ? "a video" : "an image")
                                             : reason);
 }
 
@@ -565,8 +585,9 @@ WorkerResult run_worker(const GenParams& params) {
     const bool use_kept_worker = params.keep_denoising && model.keep_denoising;
     if (use_kept_worker) {
         // Startup arguments: everything but the per-image prompt, seed, steps, output and (edit models,
-        // the upscaler) input images; those go in each request. The upscaler takes one image.
-        const bool request_references = model.edits_image;
+        // the upscaler, a video's first frame) input images; those go in each request. The upscaler takes
+        // one image.
+        const bool request_references = model.edits_image || model.video;
         const std::vector<std::string> request_images =
             model.upscales && !reference_paths.empty() ? std::vector<std::string>{reference_paths.front()}
                                                       : reference_paths;
@@ -575,7 +596,7 @@ WorkerResult run_worker(const GenParams& params) {
             const auto& arg = exec_args[i];
             if (arg.rfind("--prompt=", 0) == 0) continue;
             if (arg == "--seed" || arg == "--steps" || arg == "--output") { ++i; continue; }
-            if (request_references && arg == "--input_image") { i += request_images.size(); continue; }
+            if (request_references && (arg == "--input_image" || arg == "--image")) { i += request_images.size(); continue; }
             if (!model.upscale_factors.empty() &&
                 (arg == "--scale" || arg == "--upscaling_size" || arg == "--creativity")) { ++i; continue; }
             kept_args.push_back(arg);
@@ -587,7 +608,7 @@ WorkerResult run_worker(const GenParams& params) {
             cleanup_generated_image(fullpath, false);
             throw;
         }
-        if (!fs::exists(fullpath)) throw std::runtime_error("the kept worker answered but output image was not created");
+        if (!fs::exists(fullpath)) throw std::runtime_error("the kept worker answered but the output was not created");
     } else {
         // Any kept worker ends first: it holds memory and would share the NPU with this run.
         stop_kept_worker();
@@ -649,7 +670,12 @@ WorkerResult run_worker(const GenParams& params) {
             output_reader.join();
         }
 
+#ifdef _WIN32
+        // A Windows worker confirms Stop with exit code 3; other failures are reported as errors.
+        if (child.exit_code() == 3 && stopped) {
+#else
         if (child.exit_code() != 0 && stopped) {
+#endif
             cleanup_generated_image(fullpath, false);
             throw GenerationStopped();
         }
@@ -678,7 +704,7 @@ WorkerResult run_worker(const GenParams& params) {
         std::cout << "[INFO] Model inference time: " << *timing.e2e_runtime_seconds << " s\n";
     }
     std::cout << "[INFO] Worker wall time: " << timing.worker_wall_seconds
-              << (use_kept_worker ? " s (kept worker: this image's loading and inference)\n"
+              << (use_kept_worker ? std::string(" s (kept worker: this ") + (model.video ? "video" : "image") + "'s loading and inference)\n"
                                   : " s (includes startup, loading, inference and shutdown)\n");
 
     if (model.video) {
@@ -747,7 +773,10 @@ StopResult stop_generation() {
     std::lock_guard lock(running_mutex);
     if (!running.pid || !running.model) return StopResult::idle;
     if (!running.model->supports_cancel) return StopResult::unsupported;
-#ifndef _WIN32
+#ifdef _WIN32
+    if (!running.stop_requested && (!running.stop_event || !SetEvent(running.stop_event)))
+        return StopResult::unsupported;
+#else
     if (!running.stop_requested) kill(running.pid, SIGUSR1);
 #endif
     running.stop_requested = true;

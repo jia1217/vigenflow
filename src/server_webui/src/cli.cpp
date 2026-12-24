@@ -10,8 +10,8 @@ namespace server {
 
 void print_usage(const char* prog_name) {
     std::cout << "Usage: " << prog_name << " [edit] [options]\n\n"
-              << "Serves seven text-to-image workers through POST /v1/images/generations and\n"
-              << "FLUX.2, FLUX.3 and Qwen image-edit workers and the SeedVR2 and Kandinsky upscalers through POST /v1/images/edits.\n"
+              << "Serves eight text-to-image workers through POST /v1/images/generations and\n"
+              << "FLUX.2, FLUX.3, Qwen, Ideogram and Ming image-edit workers and the SeedVR2 and Kandinsky upscalers through POST /v1/images/edits.\n"
               << "Open http://127.0.0.1:11283/ for the built-in browser UI (or your --port).\n"
               << "`edit` is short for --model " << config::kEditModelId << ".\n\n"
               << "Options:\n"
@@ -21,9 +21,9 @@ void print_usage(const char* prog_name) {
               << "                                 " << config::kEditModelId << ", qwen-image-2.1-turbo-edit,\n"
               << "                                 flux3-image-klein, flux3-image-klein-edit,\n"
               << "                                 ideogram-4.6-dev, ideogram-4.6-dev-edit,\n"
-              << "                                 moss-image-sft,\n"
+              << "                                 moss-image-sft, ming-image-0.2, ming-image-0.2-edit,\n"
               << "                                 seedvr2-3B, kandinsky-imagesr-2.0 (upscalers),\n"
-              << "                                 ltx-video-2B, minimax-h3 (video)\n"
+              << "                                 ltx-video-2B, minimax-h3, wan2.2-5B (video)\n"
               << "  -e, --exe-path <path>          Override the default model worker\n"
               << "  -w, --weights-path <path>      Override the default model weights directory\n"
               << "  -n, --npu-files-path <path>    Override the default model NPU files directory\n"
@@ -32,7 +32,7 @@ void print_usage(const char* prog_name) {
               << "  -k <true|false>                Save generated images (default: false)\n"
               << "      --seed <int>               Default model seed (Flux1: 0, others: 42)\n"
               << "      --steps <int>              Default model steps (default: 4; Krea2 and Qwen: 8;\n"
-              << "                                 MOSS: its LoRA's steps, 50 without one)\n"
+              << "                                 Ming: 12; MOSS: its LoRA's steps, 50 without one)\n"
               << "                                 Qwen always uses 8; supplied steps are ignored.\n"
               << "  -h, --help                     Show this help message\n";
 }

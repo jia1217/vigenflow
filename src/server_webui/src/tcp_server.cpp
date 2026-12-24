@@ -33,7 +33,9 @@ namespace {
 template <typename Socket>
 void keep_from_workers(Socket& socket) {
 #ifdef _WIN32
-    SetHandleInformation(reinterpret_cast<HANDLE>(socket.native_handle()), HANDLE_FLAG_INHERIT, 0);
+    // asio's IOCP native_handle_type is a wrapper class: convert it to SOCKET first.
+    const SOCKET handle = static_cast<SOCKET>(socket.native_handle());
+    SetHandleInformation(reinterpret_cast<HANDLE>(handle), HANDLE_FLAG_INHERIT, 0);
 #else
     const int fd = socket.native_handle();
     const int flags = fcntl(fd, F_GETFD);

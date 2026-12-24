@@ -6,8 +6,8 @@ images and videos and offers them for download as PNG or MP4. The page is in `sr
 Its model list comes from `src/server_config.cpp` and the available LoRAs from each worker's
 `loras.jsonc`.
 
-The server recognizes 16 models across the FLUX, Ideogram, Kandinsky, Krea, MOSS, Qwen, Z-Image,
-SeedVR2, LTX and MiniMax families. Each model appears when its worker is installed in `exe_models/`.
+The server recognizes 19 models across the FLUX, Ideogram, Kandinsky, Krea, Ming, MOSS, Qwen, Z-Image,
+SeedVR2, LTX, MiniMax and Wan families. Each model appears when its worker is installed in `exe_models/`.
 
 - **LTX-Video 2B** generates an MP4 from a prompt. Select the model, size, duration and frame rate
   in the UI, or send a JSON request to `POST /v1/videos/generations`. For example,
@@ -23,19 +23,26 @@ SeedVR2, LTX and MiniMax families. Each model appears when its worker is install
   Music boxes; when either is filled it sends the prompt as
   `integrated_multimodal_description`, `overall_soundscape` and `non_diegetic_music`. The server
   forwards that prompt as written.
+- **Wan2.2 TI2V-5B** (`wan2.2-5B`) is the same video request with an optional first frame. It runs at
+  24 fps with 4 steps. Frames are 4k + 1, from 5 to 121. Each side is 448–1280 pixels in multiples
+  of 32 (default 1280 × 704), and sizes past 910 blocks of 32 × 32 pixels (such as 832 × 1120) allow fewer frames.
+  The page shows the longest video for the chosen size and shortens the length to fit it.
+- **Ming-Image 0.2** (`ming-image-0.2`, `ming-image-0.2-edit`) generates in 12 steps and edits one
+  reference image. Edits are limited to 1.1 megapixels (`size_limits.max_pixels` in `GET /v1/models`).
 - **One model for generating and editing.** When both workers of a pair are installed (FLUX.2
-  klein 4B, Qwen Image 2.1 Turbo, FLUX.3 image klein, Ideogram 4.6 dev), the page lists one model:
+  klein 4B, Qwen Image 2.1 Turbo, FLUX.3 image klein, Ideogram 4.6 dev, Ming-Image 0.2), the page lists one model:
   with no reference images it generates, and with references it edits. `GET /v1/models` gives the
   generation entry `"edit_model"` and the edit entry `"merged_into"`. The API accepts either id
   for both endpoints and runs the worker that fits the request.
 - **Keep denoising weights loaded** is enabled by default for workers that advertise
   `keep_denoising` in `GET /v1/models`. Compatible requests reuse the running worker. Turning the
   option off (or sending `"keep_denoising": false`) releases it on the next generation. A change
-  to the model, size or LoRA selection can also require a new worker.
+  to the model, size, LoRA selection, or a video's length or frame rate can also require a new worker.
+  The LTX-Video and Wan2.2 workers keep their transformer the same way; a video's first frame goes in the request.
 - **Live preview** shows a rough image after each denoising step for models that advertise
   `supports_preview` in `GET /v1/models`: any image worker whose binary has the `--preview_interval`
   option (Ideogram 4.6 dev, FLUX.1 schnell, FLUX.2 klein 4B, FLUX.3 image klein, Krea 2 Turbo,
-  Qwen Image 2.1 Turbo, Z-Image Turbo and MOSS Image, and the FLUX.2, FLUX.3 and Qwen edit
+  Qwen Image 2.1 Turbo, Z-Image Turbo, MOSS Image and Ming-Image, and the FLUX.2, FLUX.3 and Qwen edit
   workers). It is on by default in the page's Advanced settings. Each frame maps the latent straight to RGB without the VAE decoder:
   about 9 ms a frame at 1024 × 1024, which is not counted as denoising time.
   API clients send `"stream": true` to `POST /v1/images/generations` or `/v1/images/edits`. The
@@ -56,10 +63,9 @@ SeedVR2, LTX and MiniMax families. Each model appears when its worker is install
     -d '{"model":"ideogram-4.6-dev","prompt":"A lighthouse in a storm","stream":true,"preview":true}'
   ```
 - **Stop** appears next to the progress badge while a model that advertises `supports_cancel` in
-  `GET /v1/models` is working: any image worker whose binary handles the stop request (every image
-  model above on Ubuntu). It sends `POST /v1/cancel`, which
+  `GET /v1/models` is working: any image or video worker whose binary handles the stop request. It sends `POST /v1/cancel`, which
   answers `{"stopping": true}`, or 409 when nothing is running or the running model cannot stop.
-  The worker stops after its current step, usually within about a second, and a kept worker keeps
+  The worker stops after its current step or block, usually within about a second, and a kept worker keeps
   its weights loaded (a kept Qwen edit worker finishes the image and discards it, about ten
   seconds more). The stopped request then fails with 409 and `"cancelled": true`; a stream ends
   with an `error` event whose `code` is `cancelled`. A request finished before the stop is

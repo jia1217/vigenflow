@@ -48,7 +48,16 @@ static ModelConfig kandinsky_sr() {
     return model;
 }
 
-std::array<ModelConfig, 16> models = {{
+// Ming-Image editing: the generation worker and weights. One native reference, which the worker turns upright and
+// crops to the output's shape. The model edits at about one megapixel, so larger outputs are refused.
+static ModelConfig ming_edit() {
+    ModelConfig model{"ming-image-0.2-edit", "ming_image_0_2", "ming_image_0_2", "ming_image_0_2", {12}, 42, true, 12, true};
+    model.native_references = true;
+    model.max_pixels = 1100000;
+    return model;
+}
+
+std::array<ModelConfig, 19> models = {{
     {"z-image-turbo", "z_image_turbo", "z_image_turbo", "z_image_turbo", {4, 8}, 42},
     {"flux1-schnell", "flux1_schnell", "flux1_schnell", "flux1_schnell", {4}, 0},
     {"flux2-klein-4B", "flux2_klein_4B", "flux2_klein_4B", "flux2_klein_4B/base", {4}, 42},
@@ -59,22 +68,25 @@ std::array<ModelConfig, 16> models = {{
     // larger images; dmd8: 8), so a selected LoRA's "steps" replaces this default. The worker takes the
     // matching CFG from the same list. Writes the PNG itself; 256 is the smallest side tested.
     {"moss-image-sft", "moss_image_sft", "moss_image_sft", "moss_image_sft", {4, 6, 8, 25, 50}, 42, false, 50, true, 0, 256},
-    // Shares the Flux2 weights; the worker reads base/ and edit/ under its NPU folder.
+    // Shares the Flux2 weights and NPU folder.
     // Native references like Qwen edit: 1-4 uploads passed through, each side 16..2048
     // (center-cropped to multiples of 16 by the worker), so at most 4 x 16384 tokens.
     {kEditModelId, "flux2_klein_4B_edit", "flux2_klein_4B", "flux2_klein_4B", {4}, 42, true, 4, true, 0, kMinImageSide,
      {}, {}, {}, true, 4, true, 4 * kMaxReferenceTokens},
-    // Both Qwen tasks share all five weight stages; each host receives its own bundle root.
+    // Both Qwen tasks share all five weight stages and, in newer packages, the NPU folder (make_paths_absolute()).
     {"qwen-image-2.1-turbo-edit", "qwen_image_2_1_turbo_edit", "qwen_image_2_1_turbo", "qwen_image_21/edit", {8}, 42, true, 8, true, 8, kMinImageSide,
      {}, {}, {}, true, 10, true, kMaxReferenceTokens},
     // FLUX.3 image klein (distilled, 16-step flow map): own weights folder (dit, text, VAE) and
     // NPU bundle (Flux.2 Klein programs + the FLUX.3 ELF). Sizes 64..2048; writes PNG.
     {"flux3-image-klein", "flux3_image_klein", "flux3_image_klein", "flux3_image_klein/base", {16}, 42, false, 16, true},
-    // FLUX.3 editing: same weights; the worker reads base/ and, beside it, edit/ (VAE encoder).
+    // FLUX.3 editing: same weights and NPU folder (older packages: base/ and, beside it, edit/ for the VAE encoder).
     // Native references: 1-10 uploads passed through; the worker prepares them as the official
     // pipeline does (EXIF rotation, Lanczos fit to its pixel budget, padding), no token limit.
     {"flux3-image-klein-edit", "flux3_image_klein_edit", "flux3_image_klein", "flux3_image_klein/base", {16}, 42, true, 16, true, 0, kMinImageSide,
      {}, {}, {}, true, 10, true, 0, false, "flux3"},
+    // Ming-Image 0.2 Design: distilled for 12 steps, PNG with transparency. Its text encoder runs on the CPU.
+    {"ming-image-0.2", "ming_image_0_2", "ming_image_0_2", "ming_image_0_2", {12}, 42, false, 12, true},
+    ming_edit(),
     ideogram(false),
     ideogram(true),
     // SeedVR2-3B upscaler: one Euler step, no prompt; writes PNG for a .png output path.
@@ -87,14 +99,18 @@ std::array<ModelConfig, 16> models = {{
     // MiniMax-H3 (LightX2V 4-step adapter): text (and optional first frame) to video with audio, MP4 output.
     {"minimax-h3", "minimax_h3", "minimax_h3", "minimax_h3", {4}, 42, false, 4, false, 4, config::kMinVideoSide,
      {}, {}, {}, true, 1, false, 0, false, "", false, false, true},
+    // Wan2.2 TI2V-5B with the 4-step DMD LoRA merged: text (and optional first frame) to video, MP4 output.
+    {"wan2.2-5B", "wan2_2_5B", "wan2_2_5B", "wan2_2_5B", {4}, 42, false, 4, false, 4, 448,
+     {}, {}, {}, true, 1, false, 0, false, "", false, false, true},
 }};
 
 // Generation model id -> its edit model id (same weights), listed as one model.
-constexpr std::array<std::pair<const char*, const char*>, 4> kMergedModels = {{
+constexpr std::array<std::pair<const char*, const char*>, 5> kMergedModels = {{
     {"flux2-klein-4B", kEditModelId},
     {"qwen-image-2.1-turbo", "qwen-image-2.1-turbo-edit"},
     {"flux3-image-klein", "flux3-image-klein-edit"},
     {"ideogram-4.6-dev", "ideogram-4.6-dev-edit"},
+    {"ming-image-0.2", "ming-image-0.2-edit"},
 }};
 
 const ModelConfig* edit_partner(const ModelConfig& generation) {
@@ -116,7 +132,8 @@ const ModelConfig* generation_partner(const ModelConfig& edit) {
 }
 
 const VideoSpec& video_spec(const ModelConfig& model) {
-    return std::string(model.id) == "minimax-h3" ? kMinimaxH3VideoSpec : kLtxVideoSpec;
+    const std::string id = model.id;
+    return id == "minimax-h3" ? kMinimaxH3VideoSpec : id == "wan2.2-5B" ? kWan22VideoSpec : kLtxVideoSpec;
 }
 std::pair<int, int> video_canvas(const VideoSpec& v, int width, int height) {
     const auto snap = [&](double side) {
@@ -237,7 +254,17 @@ void make_paths_absolute() {
             // Older Ideogram workers reject --keep_denoising. Check the installed worker.
             model.keep_denoising = file_contains(fs::path(model.worker_exe), "keep_denoising");
             model.supports_preview = file_contains(fs::path(model.worker_exe), "preview_interval");
-#ifndef _WIN32
+#ifdef _WIN32
+            // The Windows worker's code is in ideogram.dll (lib/ in a package, else beside run.exe); it
+            // stops on the named event. Older Windows workers have the message without the event.
+            {
+                const auto dir = fs::path(model.worker_exe).parent_path();
+                const auto dll = fs::is_regular_file(dir / "lib/ideogram.dll") ? dir / "lib/ideogram.dll" : dir / "ideogram.dll";
+                model.supports_preview = model.supports_preview || file_contains(dll, "preview_interval");
+                model.supports_cancel = file_contains(fs::path(model.worker_exe), "Local\\vgf-stop-") ||
+                                        file_contains(dll, "Local\\vgf-stop-");
+            }
+#else
             // Release workers carry libideogram.so inside run.exe; development builds load it from build/host.
             model.supports_cancel = file_contains(fs::path(model.worker_exe), "Stopped by request") ||
                                     file_contains(fs::path(model.worker_exe).parent_path() / "build/host/libideogram.so",
@@ -260,7 +287,11 @@ void make_paths_absolute() {
 #endif
         }
         if (model.npu_files_path.empty()) {
-            model.npu_files_path = (root / "all_npu_files" / model.npu_directory).string();
+            fs::path npu = root / "all_npu_files" / model.npu_directory;
+            // Newer packages have one folder for generating and editing, without base/ and edit/ inside it.
+            std::error_code ec;
+            if ((npu.filename() == "base" || npu.filename() == "edit") && !fs::is_directory(npu, ec)) npu = npu.parent_path();
+            model.npu_files_path = npu.string();
         }
         model.weights_path = fs::absolute(model.weights_path).lexically_normal().string();
         model.npu_files_path = fs::absolute(model.npu_files_path).lexically_normal().string();
@@ -284,15 +315,20 @@ void make_paths_absolute() {
                                 id == "z-image-turbo" || id == "flux2-klein-4B-edit" ||
                                 id == "qwen-image-2.1-turbo" || id == "qwen-image-2.1-turbo-edit" ||
                                 id == "moss-image-sft" || id == "flux3-image-klein" ||
-                                id == "seedvr2-3B" || id == "kandinsky-imagesr-2.0") &&
+                                id == "seedvr2-3B" || id == "kandinsky-imagesr-2.0" || id == "ming-image-0.2" ||
+                                id == "ming-image-0.2-edit" || id == "ltx-video-2B" || id == "wan2.2-5B") &&
                                file_contains(host, "keep_denoising");
         // Image workers with live preview frames (--preview_interval, as Ideogram). Older builds reject the options.
         model.supports_preview = !model.video && !model.upscales && file_contains(host, "preview_interval");
-#ifndef _WIN32
-        // Image workers that stop on SIGUSR1 (the Stop button), as Ideogram.
-        model.supports_cancel = !model.video && !model.upscales && file_contains(host, "Stopped by request");
+#ifdef _WIN32
+        // Image and video workers that stop on the named event Local\vgf-stop-<pid> (the Stop button). Older
+        // Windows workers can contain the message without handling the event.
+        model.supports_cancel = !model.upscales && file_contains(host, "Local\\vgf-stop-");
+#else
+        // Image and video workers that stop on SIGUSR1 (the Stop button), as Ideogram.
+        model.supports_cancel = !model.upscales && file_contains(host, "Stopped by request");
 #endif
-        // LTX-Video workers from Beta 9 on take --image (image to video); Beta 8's would reject it.
+        // LTX-Video workers from Beta 9 on and newer Wan2.2 workers take --image (image to video); older ones would reject it.
         if (model.video) {
             model.image_to_video = file_contains(host, "Image-to-video") ||
                                    file_contains(host, "image to video: the first frame");

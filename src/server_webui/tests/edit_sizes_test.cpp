@@ -58,6 +58,13 @@ int main() {
         json body={{"model",model.id},{"prompt","Change the color."},{"loras","none"}};
         for (const char* size : {"768x1024","1024x768","848x1488","2048x2048","auto"}) {
             body["size"]=size;
+            if (model.max_pixels && (std::string(size)=="848x1488" || std::string(size)=="2048x2048")) {
+                bool rejected=false;
+                try { server::parse_edit_request(body,"image bytes"); }
+                catch(const server::BadRequest&) { rejected=true; }
+                assert(rejected);
+                continue;
+            }
             const auto request=server::parse_edit_request(body,"image bytes");
             const auto expected=std::string(size)=="auto"?"1024x1024":size;
             assert(std::to_string(request.params.width)+"x"+std::to_string(request.params.height)==expected);
