@@ -125,6 +125,30 @@
       "enabled": false,
       "keep_sources": false
     },
+    // Opt-in Ming-Image 0.2 Design (text to image and image editing, PNG with transparency). MIT.
+    // LICENSE and Notice are unpacked into the model folder.
+    {
+      "id": "ming_image_0_2",
+      "packed_repo": "Kelsey1217/Ming-Image-0.2-Design-NPU-BFP16",
+      "packed_path": "",
+      "recipe": "ming_image_0_2",
+      "source": "inclusionAI/Ming-Image-0.2-Design",
+      "revision": "0d203f806e99f4979d26ea3d19f60a7bd4f2292b",
+      "enabled": false,
+      "keep_sources": false
+    },
+    // Opt-in Wan2.2 TI2V-5B (text to video and image to video) with a 4-step LoRA merged in. Apache 2.0.
+    // LICENSE and Notice are unpacked into the model folder.
+    {
+      "id": "wan2_2_5B",
+      "packed_repo": "Kelsey1217/Wan2.2-TI2V-5B-NPU-BFP16",
+      "packed_path": "",
+      "recipe": "wan2_2_5B",
+      "source": "Wan-AI/Wan2.2-TI2V-5B",
+      "revision": "921dbaf3f1674a56f47e83fb80a34bac8a8f203e",
+      "enabled": false,
+      "keep_sources": false
+    },
     // Opt-in LTX-Video download (text to video and image to video). The worker uses the packed model at the repository root.
     {
       "id": "ltx_video_2B",
