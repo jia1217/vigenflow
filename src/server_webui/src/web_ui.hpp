@@ -763,7 +763,7 @@ R"VGFHTML(          <label for="compare-position">Slide to compare</label>
     return data;
   }
 
-  // Stop: ask the server to stop the running image (models with supports_cancel). The generation
+  // Stop: ask the server to stop the running image or video (models with supports_cancel). The generation
   // request then ends with "cancelled" and the submit handler shows it as stopped.
   async function stopGeneration() {
     $('stop').disabled = true;
@@ -807,7 +807,7 @@ R"VGFHTML(          <label for="compare-position">Slide to compare</label>
         else if (name.endsWith('.partial_image')) onFrame(payload);
       }
     }
-    if (!completed) throw new Error('The server stopped before sending the result.');
+    if (!completed) throw new Error('The server stopped before sending the image.');
     return { data: [{ b64_json: completed.b64_json, url: completed.url }], metadata: completed.metadata };
   }
 
@@ -1317,26 +1317,30 @@ R"VGFHTML(      const frames = wanted <= rule.offset ? rule.offset : Math.ceil((
       }
       return { seconds, fps, frames, max, withImage, sizeLimited };
     }
-    const frames = rule.step * Math.max((rule.min - rule.offset) / rule.step, Math.round((seconds * fps - rule.offset) / rule.step)) + rule.offset;
+    const wanted = rule.step * Math.max((rule.min - rule.offset) / rule.step, Math.round((seconds * fps - rule.offset) / rule.step)) + rule.offset;
+    if (wanted > rule.max) throw new Error(`At most ${(rule.max / fps).toFixed(2)} s at ${fps} fps (${rule.max} frames).`);
+    // A large size allows fewer frames (Wan2.2): make the longest video that fits, and say so under the box.
     const { max, size, sizeLimited } = sizeMaxFrames(model);
-    if (frames > max) {
-      throw new Error(`At most ${(max / fps).toFixed(2)} s (${max} frames at ${fps} fps)` +
-        (size ? ` at ${size.replace('x', ' × ')}.` : '.') + (sizeLimited ? ' Choose a smaller size for a longer video.' : ''));
-    }
-    return { seconds, fps, frames, max, size };
+    if (max < rule.min) throw new Error('This size is too large for a video. Choose a smaller size.');
+    const frames = Math.min(wanted, max);
+    return { seconds: frames < wanted ? frames / fps : seconds, fps, frames, max, size, sizeLimited, shortened: frames < wanted };
   }
-  // A larger size can allow a shorter video: the length follows the size, and returns with a smaller one.
+  // Wan2.2: a size that allows only a shorter video puts its longest length in the box. The length that was
+  // there comes back with a size that allows it.
   function fitVideoLength(model) {
-    const box = $('video-seconds'), fps = Number($('frame-rate').value);
-    if (box.dataset.wantedSeconds !== undefined) { box.value = box.dataset.wantedSeconds; delete box.dataset.wantedSeconds; }
-    if (model.video_limits?.round_up_frames) return;
-    const rule = frameRule(model), { max, sizeLimited } = sizeMaxFrames(model);
-    if (!sizeLimited || max < rule.min) return;
-    if (Math.round((Number(box.value) * fps - rule.offset) / rule.step) * rule.step + rule.offset <= max) return;
-    box.dataset.wantedSeconds = box.value;
-    box.value = String(Math.round(max / fps * 100) / 100);
+    const box = $('video-seconds');
+    if (box.dataset.wantedSeconds !== undefined) {
+      box.value = box.dataset.wantedSeconds;
+      delete box.dataset.wantedSeconds;
+    }
+    try {
+      const { frames, fps, shortened } = videoFrames(model);
+      if (!shortened) return;
+      box.dataset.wantedSeconds = box.value;
+      box.value = String(Math.round(frames / fps * 100) / 100);
+    } catch { /* updateVideoLength shows the message */ }
   }
-  function updateVideoLength(event) {
+  function updateVideoLength(typing) {
     const model = selectedModel();
     if (!model?.video) return;
     // A first frame with one allowed length (MiniMax-H3: 124 frames): show that length, locked; restore the
@@ -1353,25 +1357,27 @@ R"VGFHTML(      const frames = wanted <= rule.offset ? rule.offset : Math.ceil((
       delete secondsBox.dataset.freeSeconds;
       secondsBox.disabled = (limits.min_frames || 0) > 0 && limits.min_frames === limits.max_frames;
     }
-    if (event?.target === secondsBox) delete secondsBox.dataset.wantedSeconds;   // typed: keep it, and tell when it is too long
-    else fitVideoLength(model);
+    if (typing !== true) fitVideoLength(model);
     try {
-      const { fps, frames, max, size, withImage, sizeLimited } = videoFrames(model);
+      const { fps, frames, max, size, withImage, sizeLimited, shortened } = videoFrames(model);
       const rule = frameRule(model);
       $('video-length-help').textContent = `${frames} frames = ${(frames / fps).toFixed(2)} s (frames are ${rule.step}k + ${rule.offset}` +
         `${model.video_limits?.round_up_frames ? ', rounded up' : ''}). ` +
         (model.video_limits?.round_up_frames ? (rule.min === max ? (withImage ? 'Fixed length with a first frame.' : 'Fixed length.')
                                                                  : `${(rule.min / fps).toFixed(2)}–${(max / fps).toFixed(2)} s` +
                                                 (sizeLimited ? ' at this size.' : withImage ? ' with a first frame.' : '.'))
-                                              : `At most ${(max / fps).toFixed(2)} s${size ? ` at ${size.replace('x', ' × ')}` : ''}.` +
-                                                (secondsBox.dataset.wantedSeconds !== undefined ? ' Shortened to fit this size.' : ''));
+                                              : !sizeLimited ? `At most ${(max / fps).toFixed(2)} s.`
+                                              : `${shortened ? 'Shortened: this is the longest' : `At most ${(max / fps).toFixed(2)} s`}` +
+                                                ` at ${size.replace('x', ' × ')}.`);
       $('video-length-help').dataset.error = 'false';
     } catch (error) {
       $('video-length-help').textContent = error.message;
       $('video-length-help').dataset.error = 'true';
     }
   }
-  $('video-seconds').addEventListener('input', updateVideoLength);
+  // The box is not changed while someone types in it, only when they are done.
+  $('video-seconds').addEventListener('input', () => { delete $('video-seconds').dataset.wantedSeconds; updateVideoLength(true); });
+  $('video-seconds').addEventListener('change', () => updateVideoLength());
   $('frame-rate').addEventListener('change', updateVideoLength);
   // The longest video depends on the size (MiniMax-H3).
   for (const id of ['size', 'width', 'height', 'edit-preset', 'source-size']) {
@@ -1762,7 +1768,7 @@ R"VGFHTML(    let frameStep = '';
       }
       if (nextUrl) URL.revokeObjectURL(nextUrl);
       if (nextBeforeUrl) URL.revokeObjectURL(nextBeforeUrl);
-      $('preview-state').textContent = outputUrl ? (outputIsVideo ? 'Previous video' : 'Previous image') : 'Try again';
+      $('preview-state').textContent = outputUrl ? 'Previous image' : 'Try again';
       if (!outputUrl) {
         $('preview-message').textContent = `Your ${isVideo ? 'video' : 'image'} could not be created`;
         $('preview-hint').textContent = 'Check the error below.';

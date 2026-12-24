@@ -188,13 +188,12 @@ void check_video_aspect(const config::VideoSpec& v, int width, int height, const
 
 // The longest video also depends on the size, for models with a video token limit.
 void check_frames_for_size(const config::ModelConfig& model, const GenParams& params) {
-    const auto& v = config::video_spec(model);
-    const int size_max = config::max_frames_for_size(v, params.width, params.height);
+    const int size_max = config::max_frames_for_size(config::video_spec(model), params.width, params.height);
     if (params.num_frames <= size_max) return;
     char text[240];
-    std::snprintf(text, sizeof text, "%s makes at most %d frames (%.2f s at %d fps) at %dx%d on the NPU%s",
-                  model.id, size_max, double(size_max) / params.frame_rate, params.frame_rate, params.width, params.height,
-                  size_max < v.max_frames ? "; choose a smaller size for a longer video" : "");
+    std::snprintf(text, sizeof text,
+                  "%s makes at most %d frames (%.2f s) at %dx%d on the NPU; choose a smaller size for a longer video",
+                  model.id, size_max, double(size_max) / params.frame_rate, params.width, params.height);
     throw BadRequest(text);
 }
 
@@ -251,11 +250,12 @@ void parse_video_length(const json& j, const config::ModelConfig& model, GenPara
     }
     if (j.contains("num_frames")) {
         params.num_frames = get_int_field(j, "num_frames", 0);
-        check_frames_for_size(model, params);
-        if (params.num_frames < v.min_frames || (params.num_frames - v.frame_offset) % v.frame_step) {
+        if (params.num_frames < v.min_frames || params.num_frames > max_frames ||
+            (params.num_frames - v.frame_offset) % v.frame_step) {
             throw BadRequest("num_frames must be " + rule + ", " + std::to_string(v.min_frames) + ".." +
-                             std::to_string(config::max_frames_for_size(v, params.width, params.height)));
+                             std::to_string(max_frames));
         }
+        check_frames_for_size(model, params);
         return;
     }
     double seconds = v.default_seconds;
@@ -267,6 +267,16 @@ void parse_video_length(const json& j, const config::ModelConfig& model, GenPara
     const double min_k = double(v.min_frames - v.frame_offset) / v.frame_step;
     const double k = std::max(min_k, std::round((seconds * params.frame_rate - v.frame_offset) / v.frame_step));
     params.num_frames = static_cast<int>(v.frame_step * k + v.frame_offset);
+    if (params.num_frames > max_frames) {
+        char limit[64];
+        std::snprintf(limit, sizeof limit, "%.1f s at %d fps", double(max_frames) / params.frame_rate, params.frame_rate);
+        throw BadRequest("at most " + std::to_string(max_frames) + " frames (" + limit + ")");
+    }
+    // No length in the request: a large size gets the longest video that fits. A length that was asked for is refused.
+    if (!j.contains("seconds")) {
+        const int size_max = config::max_frames_for_size(v, params.width, params.height);
+        if (size_max >= v.min_frames) params.num_frames = std::min(params.num_frames, size_max);
+    }
     check_frames_for_size(model, params);
 }
 
@@ -371,7 +381,7 @@ GenerationRequest parse_fields(const json& j, bool edit, bool video = false) {
     if (j.contains("keep_denoising")) {
         const bool keep = parse_bool_field(j["keep_denoising"], "keep_denoising");
         if (keep && !model.keep_denoising) {
-            throw BadRequest(std::string(model.id) + " cannot keep its denoising weights loaded between images");
+            throw BadRequest(std::string(model.id) + " cannot keep its denoising weights loaded between requests");
         }
         request.params.keep_denoising = keep;
     }

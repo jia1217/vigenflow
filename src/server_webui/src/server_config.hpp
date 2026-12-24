@@ -106,9 +106,8 @@ inline const VideoSpec kMinimaxH3VideoSpec = {1024, 576, 256, 1024, 32, 124, 345
 inline const VideoSpec kWan22VideoSpec = {1280, 704, 448, 1280, 32, 5, 121, 4, 1, 24, {24, 0, 0}, true, 121.0 / 24.0,
                                           {"1280x704", "704x1280", "1024x576", "576x1024", "768x448", "448x768"},
                                           "about 4 minutes", 0, 0, 0.0, "It is center-cropped to the video size.", false,
-                                          // the largest tested video: 832 x 1120, 121 frames, the most tokens
-                                          // video_canvas() makes from a first frame; larger sizes are shorter
-                                          26 * 35 * 31, 32, 1, 1};
+                                          // the largest tested video: 1280 x 704, 121 frames
+                                          40 * 22 * 31, 32, 1, 1};
 // The size a first frame of width x height gets when the request names none.
 std::pair<int, int> video_canvas(const VideoSpec& v, int width, int height);
 

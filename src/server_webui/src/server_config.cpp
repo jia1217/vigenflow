@@ -60,10 +60,10 @@ static ModelConfig ming_edit() {
 std::array<ModelConfig, 19> models = {{
     {"z-image-turbo", "z_image_turbo", "z_image_turbo", "z_image_turbo", {4, 8}, 42},
     {"flux1-schnell", "flux1_schnell", "flux1_schnell", "flux1_schnell", {4}, 0},
-    {"flux2-klein-4B", "flux2_klein_4B", "flux2_klein_4B", "flux2_klein_4B/base", {4}, 42},
+    {"flux2-klein-4B", "flux2_klein_4B", "flux2_klein_4B", "flux2_klein_4B", {4}, 42},
     // Distilled for 8 steps, so 8 is also its default. Its worker writes PNG whatever the file name.
     {"krea2-turbo", "krea2_turbo", "krea2_turbo", "krea2_turbo", {8}, 42, false, 8, true},
-    {"qwen-image-2.1-turbo", "qwen_image_2_1_turbo", "qwen_image_2_1_turbo", "qwen_image_21/base", {8}, 42, false, 8, true, 8},
+    {"qwen-image-2.1-turbo", "qwen_image_2_1_turbo", "qwen_image_2_1_turbo", "qwen_image_21", {8}, 42, false, 8, true, 8},
     // MOSS-Image-SFT: 50 steps (CFG 3) on its own. Its distilled LoRAs need far fewer (turbo4: 4, 6 or 8 for
     // larger images; dmd8: 8), so a selected LoRA's "steps" replaces this default. The worker takes the
     // matching CFG from the same list. Writes the PNG itself; 256 is the smallest side tested.
@@ -73,16 +73,16 @@ std::array<ModelConfig, 19> models = {{
     // (center-cropped to multiples of 16 by the worker), so at most 4 x 16384 tokens.
     {kEditModelId, "flux2_klein_4B_edit", "flux2_klein_4B", "flux2_klein_4B", {4}, 42, true, 4, true, 0, kMinImageSide,
      {}, {}, {}, true, 4, true, 4 * kMaxReferenceTokens},
-    // Both Qwen tasks share all five weight stages and, in newer packages, the NPU folder (make_paths_absolute()).
-    {"qwen-image-2.1-turbo-edit", "qwen_image_2_1_turbo_edit", "qwen_image_2_1_turbo", "qwen_image_21/edit", {8}, 42, true, 8, true, 8, kMinImageSide,
+    // Both Qwen tasks share all five weight stages; each host receives its own bundle root.
+    {"qwen-image-2.1-turbo-edit", "qwen_image_2_1_turbo_edit", "qwen_image_2_1_turbo", "qwen_image_21", {8}, 42, true, 8, true, 8, kMinImageSide,
      {}, {}, {}, true, 10, true, kMaxReferenceTokens},
     // FLUX.3 image klein (distilled, 16-step flow map): own weights folder (dit, text, VAE) and
     // NPU bundle (Flux.2 Klein programs + the FLUX.3 ELF). Sizes 64..2048; writes PNG.
-    {"flux3-image-klein", "flux3_image_klein", "flux3_image_klein", "flux3_image_klein/base", {16}, 42, false, 16, true},
-    // FLUX.3 editing: same weights and NPU folder (older packages: base/ and, beside it, edit/ for the VAE encoder).
+    {"flux3-image-klein", "flux3_image_klein", "flux3_image_klein", "flux3_image_klein", {16}, 42, false, 16, true},
+    // FLUX.3 editing: same weights and NPU folder.
     // Native references: 1-10 uploads passed through; the worker prepares them as the official
     // pipeline does (EXIF rotation, Lanczos fit to its pixel budget, padding), no token limit.
-    {"flux3-image-klein-edit", "flux3_image_klein_edit", "flux3_image_klein", "flux3_image_klein/base", {16}, 42, true, 16, true, 0, kMinImageSide,
+    {"flux3-image-klein-edit", "flux3_image_klein_edit", "flux3_image_klein", "flux3_image_klein", {16}, 42, true, 16, true, 0, kMinImageSide,
      {}, {}, {}, true, 10, true, 0, false, "flux3"},
     // Ming-Image 0.2 Design: distilled for 12 steps, PNG with transparency. Its text encoder runs on the CPU.
     {"ming-image-0.2", "ming_image_0_2", "ming_image_0_2", "ming_image_0_2", {12}, 42, false, 12, true},
@@ -109,8 +109,8 @@ constexpr std::array<std::pair<const char*, const char*>, 5> kMergedModels = {{
     {"flux2-klein-4B", kEditModelId},
     {"qwen-image-2.1-turbo", "qwen-image-2.1-turbo-edit"},
     {"flux3-image-klein", "flux3-image-klein-edit"},
-    {"ideogram-4.6-dev", "ideogram-4.6-dev-edit"},
     {"ming-image-0.2", "ming-image-0.2-edit"},
+    {"ideogram-4.6-dev", "ideogram-4.6-dev-edit"},
 }};
 
 const ModelConfig* edit_partner(const ModelConfig& generation) {
@@ -287,11 +287,7 @@ void make_paths_absolute() {
 #endif
         }
         if (model.npu_files_path.empty()) {
-            fs::path npu = root / "all_npu_files" / model.npu_directory;
-            // Newer packages have one folder for generating and editing, without base/ and edit/ inside it.
-            std::error_code ec;
-            if ((npu.filename() == "base" || npu.filename() == "edit") && !fs::is_directory(npu, ec)) npu = npu.parent_path();
-            model.npu_files_path = npu.string();
+            model.npu_files_path = (root / "all_npu_files" / model.npu_directory).string();
         }
         model.weights_path = fs::absolute(model.weights_path).lexically_normal().string();
         model.npu_files_path = fs::absolute(model.npu_files_path).lexically_normal().string();
@@ -328,7 +324,7 @@ void make_paths_absolute() {
         // Image and video workers that stop on SIGUSR1 (the Stop button), as Ideogram.
         model.supports_cancel = !model.upscales && file_contains(host, "Stopped by request");
 #endif
-        // LTX-Video workers from Beta 9 on and newer Wan2.2 workers take --image (image to video); older ones would reject it.
+        // LTX-Video workers from Beta 9 on and Wan2.2 workers take --image (image to video); older ones would reject it.
         if (model.video) {
             model.image_to_video = file_contains(host, "Image-to-video") ||
                                    file_contains(host, "image to video: the first frame");

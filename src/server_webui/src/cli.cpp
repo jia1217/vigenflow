@@ -10,8 +10,8 @@ namespace server {
 
 void print_usage(const char* prog_name) {
     std::cout << "Usage: " << prog_name << " [edit] [options]\n\n"
-              << "Serves eight text-to-image workers through POST /v1/images/generations and\n"
-              << "FLUX.2, FLUX.3, Qwen, Ideogram and Ming image-edit workers and the SeedVR2 and Kandinsky upscalers through POST /v1/images/edits.\n"
+              << "Serves text-to-image workers through POST /v1/images/generations and\n"
+              << "FLUX.2, FLUX.3, Qwen and Ming image-edit workers and the SeedVR2 and Kandinsky upscalers through POST /v1/images/edits.\n"
               << "Open http://127.0.0.1:11283/ for the built-in browser UI (or your --port).\n"
               << "`edit` is short for --model " << config::kEditModelId << ".\n\n"
               << "Options:\n"
