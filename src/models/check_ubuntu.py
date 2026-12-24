@@ -16,6 +16,7 @@ MODELS = (
     "z_image_turbo", "qwen_image_2_1_turbo", "qwen_image_2_1_turbo_edit",
     "moss_image_sft", "flux3_image_klein", "flux3_image_klein_edit",
     "ltx_video_2B", "minimax_h3", "ideogram_4_6_dev", "kandinsky_image_sr",
+    "ming_image_0_2", "wan2_2_5B",
 )
 
 

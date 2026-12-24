@@ -1,5 +1,6 @@
 # VigenFlow server image: the published Ubuntu release package (vgf-serve with its built-in browser UI,
-# the eleven NPU image model workers, the SeedVR2-3B upscaler and the LTX-Video 2B and MiniMax H3 video workers,
+# the NPU image model workers, the SeedVR2-3B and Kandinsky ImageSR upscalers and the LTX-Video 2B, MiniMax H3 and
+# Wan2.2 5B video workers,
 # their NPU files and the weight downloader) on Ubuntu 24.04 with XRT and ffmpeg (the video workers write
 # their MP4 with it; MiniMax H3 adds an AAC soundtrack).
 # The model weights are not in the image; `prepare` downloads them into a volume mounted at
@@ -16,9 +17,9 @@ ARG BASE_IMAGE=ubuntu:24.04
 FROM ${BASE_IMAGE} AS package
 
 ARG XRT_PPA=ppa:lemonade-team/stable
-ARG VIGENFLOW_VERSION=0.2.3
+ARG VIGENFLOW_VERSION=0.2.4
 ARG PACKAGE_URL=https://github.com/jia1217/vigenflow/releases/download/v${VIGENFLOW_VERSION}/vgf_${VIGENFLOW_VERSION}_ubuntu_amd64.zip
-ARG PACKAGE_SHA256=3e4f4f73b813f3543916f68839365a6d7c1bc74ab0f59816741ef8d7af31db86
+ARG PACKAGE_SHA256=7ac22ab0c362635ef4d9bc0f1b6fae5b7ed9583578abb1aeef2fa2931e0bce8e
 ENV DEBIAN_FRONTEND=noninteractive
 
 # The XRT PPA is added here so that the runtime stage can copy its apt source.
@@ -43,7 +44,7 @@ RUN set -eu; \
 FROM ${BASE_IMAGE}
 
 LABEL org.opencontainers.image.title="VigenFlow"
-LABEL org.opencontainers.image.description="FLUX, Ideogram, MOSS, Z-Image, Krea 2 and Qwen Image generation and editing with live preview, SeedVR2 and Kandinsky ImageSR upscaling, and LTX-Video and MiniMax H3 (with sound) text-to-video and image-to-video on the AMD Ryzen AI NPU, with a built-in browser UI and an OpenAI-compatible API"
+LABEL org.opencontainers.image.description="FLUX, Ideogram, Ming-Image, MOSS, Z-Image, Krea 2 and Qwen Image generation and editing with live preview, SeedVR2 and Kandinsky ImageSR upscaling, and Wan2.2, LTX-Video and MiniMax H3 (with sound) text-to-video and image-to-video on the AMD Ryzen AI NPU, with a built-in browser UI and an OpenAI-compatible API"
 LABEL org.opencontainers.image.source="https://github.com/jia1217/vigenflow"
 LABEL org.opencontainers.image.licenses="Apache-2.0"
 
@@ -83,6 +84,7 @@ COPY docker/entrypoint.sh /usr/local/bin/vigenflow
 # AVX-512 (as on every Ryzen AI 300-series CPU), so they run only when the build machine has it.
 RUN set -eu; \
     chmod 0755 /usr/local/bin/vigenflow; \
+    mkdir -p /opt/vigenflow/app/server_running/images; \
     chmod 1777 /opt/vigenflow/app/server_running/images; \
     mkdir -p /opt/vigenflow/all_model_weights; \
     cd /opt/vigenflow/app; \
@@ -101,15 +103,15 @@ RUN set -eu; \
         echo "This build machine has no AVX-512, which the workers need: skipping their --help check."; \
     fi; \
     test ! -e server_running/lib; \
-    for task in base edit; do \
-        test -d "all_npu_files/qwen_image_21/$task"; \
-        test -d "all_npu_files/flux3_image_klein/$task"; \
-    done; \
+    test -d all_npu_files/qwen_image_21; \
+    test -d all_npu_files/flux3_image_klein; \
     test -d all_npu_files/ideogram_4_6_dev; \
     test -d all_npu_files/moss_image_sft; \
     test -d all_npu_files/ltx_video_2B; \
     test -d all_npu_files/minimax_h3; \
     test -d all_npu_files/kandinsky_image_sr; \
+    test -d all_npu_files/ming_image_0_2; \
+    test -d all_npu_files/wan2_2_5B; \
     encoders="$(ffmpeg -hide_banner -encoders)"; \
     printf '%s\n' "$encoders" | grep -qw libx264; \
     printf '%s\n' "$encoders" | grep -qw aac

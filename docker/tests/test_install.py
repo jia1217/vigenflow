@@ -18,7 +18,10 @@ LTX = 'ltx_video_2B'
 H3 = 'minimax_h3'
 IDEOGRAM = 'ideogram_4_6_dev'
 KANDINSKY = 'kandinsky_image_sr'
-ALL = {'flux2_klein_4B', 'z_image_turbo', 'flux1_schnell', KREA, QWEN, FLUX3, SEEDVR2, MOSS, LTX, H3, IDEOGRAM, KANDINSKY}
+MING = 'ming_image_0_2'
+WAN = 'wan2_2_5B'
+ALL = {'flux2_klein_4B', 'z_image_turbo', 'flux1_schnell', KREA, QWEN, FLUX3, SEEDVR2, MOSS, LTX, H3, IDEOGRAM, KANDINSKY,
+       MING, WAN}
 
 FAKE_DOCKER = r'''
 import json, os, pathlib, sys
@@ -236,6 +239,23 @@ class InstallerTest(unittest.TestCase):
 
     def test_kandinsky_is_not_the_default_beside_an_image_model(self):
         result, _, _, starts = self.run_installer(KANDINSKY + ',' + MOSS)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(starts, [['--model', 'moss-image-sft']])
+
+    def test_ming_starts_as_an_image_model(self):
+        result, _, prepares, starts = self.run_installer(MING)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(prepares, [['--only', MING]])
+        self.assertEqual(starts, [['--model', 'ming-image-0.2']])
+
+    def test_wan_alone_starts_the_video_model(self):
+        result, _, prepares, starts = self.run_installer(WAN)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(prepares, [['--only', WAN]])
+        self.assertEqual(starts, [['--model', 'wan2.2-5B']])
+
+    def test_wan_is_not_the_default_beside_an_image_model(self):
+        result, _, _, starts = self.run_installer(WAN + ',' + MOSS)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual(starts, [['--model', 'moss-image-sft']])
 
