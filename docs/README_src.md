@@ -205,8 +205,7 @@ in `build_pic/`); the edit worker also loads libjpeg-turbo and OpenSSL at runtim
 
 ## Compile Model Worker Launchers on Windows
 
-Windows uses the same launcher sources for fourteen models (Ming-Image 0.2 and Wan2.2 5B have no Windows host
-DLL in the repository yet). On Windows they
+Windows uses the same launcher sources for sixteen models. On Windows they
 call the host DLL instead of embedding the host runtime. Their prebuilt host
 libraries are in `src/lib` next to the Ubuntu ones:
 `host_<model>.dll` with its import library `host_<model>.lib`, and the runtime
@@ -224,7 +223,7 @@ installed:
 
 ```bat
 cd vigenflow\src\models
-build_windows.bat                    &rem all fourteen launchers
+build_windows.bat                    &rem all sixteen launchers
 build_windows.bat flux2_klein_4B     &rem or only some
 ..\exe_models_win\flux2_klein_4B\run.exe --help
 ```
@@ -253,7 +252,9 @@ MP4 with FFmpeg, which is not in the repository: it looks for `ffmpeg.exe`
 beside `run.exe`, then on `PATH`, and stops with an install hint
 (`winget install Gyan.FFmpeg`) when there is none. Text-to-video uses the `libx264` encoder. Image-to-video (`--image`) also uses H.264
 decoding and raw video I/O to prepare the first frame. The beta9 Windows package supplies
-a compatible FFmpeg build and its source next to the worker.
+a compatible FFmpeg build and its source next to the worker. The Wan2.2 launcher
+`src/exe_models_win/wan2_2_5B/run.exe` finds FFmpeg the same way and can use the same build. It and the
+Ming-Image launcher `src/exe_models_win/ming_image_0_2/run.exe` match the v0.2.4 Windows package workers.
 
 The MiniMax-H3 launcher `src/exe_models_win/minimax_h3/run.exe` (Windows only
 for now; there is no `libhost_minimax_h3.so` in `src/lib`) finds FFmpeg the

@@ -7,7 +7,8 @@
 [CmdletBinding()]
 param([string[]]$Models = @('flux1_schnell', 'flux2_klein_4B', 'flux2_klein_4B_edit', 'krea2_turbo', 'z_image_turbo',
                             'qwen_image_2_1_turbo', 'qwen_image_2_1_turbo_edit', 'moss_image_sft',
-                            'flux3_image_klein', 'flux3_image_klein_edit', 'seedvr2_3B', 'ltx_video_2B', 'minimax_h3', 'kandinsky_image_sr'))
+                            'flux3_image_klein', 'flux3_image_klein_edit', 'seedvr2_3B', 'ltx_video_2B', 'minimax_h3', 'kandinsky_image_sr',
+                            'wan2_2_5B', 'ming_image_0_2'))
 
 $ErrorActionPreference = 'Stop'
 $srcRoot = Split-Path -Parent $PSScriptRoot
@@ -74,6 +75,10 @@ foreach ($model in $Models) {
             $failures.Add("The MiniMax-H3 Windows host is missing the --first_image or --last_image option.")
         } elseif ($model -eq 'kandinsky_image_sr' -and ($help -notmatch '--input_image\b' -or $help -notmatch '--keep_denoising\b')) {
             $failures.Add("The Kandinsky ImageSR Windows host is missing the --input_image or --keep_denoising option.")
+        } elseif ($model -eq 'wan2_2_5B' -and ($help -notmatch '--image\b' -or $help -notmatch '--keep_denoising\b')) {
+            $failures.Add("The Wan2.2 Windows host is missing the --image or --keep_denoising option.")
+        } elseif ($model -eq 'ming_image_0_2' -and ($help -notmatch '--input_image\b' -or $help -notmatch '--keep_denoising\b')) {
+            $failures.Add("The Ming-Image Windows host is missing the --input_image or --keep_denoising option.")
         }
     }
     Write-Host "checked $model"
