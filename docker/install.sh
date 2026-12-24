@@ -12,7 +12,8 @@
 #   VIGENFLOW_MODELS=flux2_klein_4B,z_image_turbo   models to download, or "all" (default: ask; 1 = FLUX.2;
 #                                                   seedvr2 = the SeedVR2-3B upscaler,
 #                                                   kandinsky_image_sr = the Kandinsky ImageSR 2.0 upscaler,
-#                                                   ltx_video_2B = LTX-Video, minimax_h3 = MiniMax H3 video)
+#                                                   ltx_video_2B = LTX-Video, minimax_h3 = MiniMax H3 video,
+#                                                   ming_image_0_2 = Ming-Image 0.2 Design, wan2_2_5B = Wan2.2 video)
 #   VIGENFLOW_ACCEPT_KREA_LICENSE=yes               accept Krea 2 Turbo's license (krea2_turbo)
 #   VIGENFLOW_ACCEPT_QWEN_LICENSE=yes               accept Qwen's license (qwen_image_2_1_turbo)
 #   VIGENFLOW_ACCEPT_FLUX3_LICENSE=yes              accept the FLUX.3 license (flux3_image_klein)
@@ -110,7 +111,7 @@ D="${DOCKER[*]}"  # for the commands printed at the end
 
 # --- Models -------------------------------------------------------------------------------------------
 ALL_MODELS=(flux2_klein_4B z_image_turbo krea2_turbo flux1_schnell qwen_image_2_1_turbo flux3_image_klein seedvr2
-            moss_image_sft ltx_video_2B minimax_h3 ideogram_4_6_dev kandinsky_image_sr)
+            moss_image_sft ltx_video_2B minimax_h3 ideogram_4_6_dev kandinsky_image_sr ming_image_0_2 wan2_2_5B)
 MODELS="${VIGENFLOW_MODELS:-}"
 if [ -z "$MODELS" ]; then
     if [ -n "$TTY" ]; then
@@ -132,13 +133,15 @@ Which models do you want to download?
                                MiniMax's approval: https://platform.minimax.io/h3-license
  11) Ideogram 4.6 dev  19 GiB  generates and edits with up to 10 references. Asks you to accept its license.
  12) Kandinsky ImageSR 2.0  5 GB  enhances (x1) or upscales (x2, x4) an image (not a text-to-image model)
-  a) all twelve        about 237 GB
+ 13) Ming-Image 0.2 Design  22.5 GB  posters, UI drafts and transparent backgrounds; also edits one image
+ 14) Wan2.2 5B         14.4 GB  text-to-video and image-to-video (MP4), about 4 min for a 5 s 1280x704 video
+  a) all fourteen      about 274 GB
 EOF
     fi
     MODELS=""
     for choice in $(ask 'Type the numbers separated by spaces [1]:' 1); do
         case "$choice" in
-            1|2|3|4|5|6|7|8|9|10|11|12) MODELS="$MODELS,${ALL_MODELS[choice - 1]}" ;;
+            1|2|3|4|5|6|7|8|9|10|11|12|13|14) MODELS="$MODELS,${ALL_MODELS[choice - 1]}" ;;
             a|A|all) MODELS=all ;;
             *) die "Unknown choice: $choice" ;;
         esac
@@ -210,13 +213,15 @@ server_id() {  # weights folder -> vgf-serve model ID
         seedvr2) echo seedvr2-3B ;;
         kandinsky_image_sr) echo kandinsky-imagesr-2.0 ;;
         ltx_video_2B) echo ltx-video-2B ;;
+        ming_image_0_2) echo ming-image-0.2 ;;
+        wan2_2_5B) echo wan2.2-5B ;;
         *) echo "${1//_/-}" ;;
     esac
 }
 DEFAULT_MODEL=""
 for m in "${INSTALLED[@]}"; do
     if [ "$m" = z_image_turbo ]; then DEFAULT_MODEL=z-image-turbo; break; fi
-    if [ -z "$DEFAULT_MODEL" ] && [ "$m" != seedvr2 ] && [ "$m" != kandinsky_image_sr ] && [ "$m" != ltx_video_2B ] && [ "$m" != minimax_h3 ]; then DEFAULT_MODEL="$(server_id "$m")"; fi
+    if [ -z "$DEFAULT_MODEL" ] && [ "$m" != seedvr2 ] && [ "$m" != kandinsky_image_sr ] && [ "$m" != ltx_video_2B ] && [ "$m" != minimax_h3 ] && [ "$m" != wan2_2_5B ]; then DEFAULT_MODEL="$(server_id "$m")"; fi
 done
 [ -n "$DEFAULT_MODEL" ] || DEFAULT_MODEL="$(server_id "${INSTALLED[0]}")"
 [ "$prepare_ok" = 1 ] || say "Some models were not downloaded (see above). Starting with the ones that are here."
@@ -250,7 +255,7 @@ printf '  Models downloaded: %s\n' "${INSTALLED[*]}"
 cat <<EOF
   Open http://localhost:$PORT/ in your browser, pick a model you downloaded, type a prompt and
   generate. The image size and LoRA styles are on the same page; the editing models take an image,
-  and LTX-Video and MiniMax H3 are in the Video group.
+  and Wan2.2, LTX-Video and MiniMax H3 are in the Video group.
 
   Log:                               $D logs -f vigenflow
   Stop / start:                      $D stop vigenflow   /   $D start vigenflow
