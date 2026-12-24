@@ -4,6 +4,12 @@
 
 The main changes in each VigenFlow release, newest first. Select a version to see its full release notes and downloads. Times are approximate, for one 1024 × 1024 image on the Ryzen AI 9 HX 370.
 
+## [v0.2.4](https://github.com/jia1217/vigenflow/releases/tag/v0.2.4)
+
+- **New:** Wan2.2 5B, text or image to video, up to 5 s at 24 fps. A 768 × 448, 2 s video takes about 34 s, including model loading. Opt-in download: `prepare_base.exe --only wan2_2_5B` (14.4 GB).
+- **New:** Ming-Image 0.2 Design, for posters and other designs with text, with optional transparent backgrounds and one-image editing. It takes about 45 s to generate an image or 93 s to edit one, including model loading. Opt-in download: `prepare_base.exe --only ming_image_0_2` (22.5 GB).
+- **Keep denoising weights loaded** now works with LTX-Video, Wan2.2 and Ming-Image.
+
 ## [v0.2.3](https://github.com/jia1217/vigenflow/releases/tag/v0.2.3)
 
 - **New:** Kandinsky ImageSR 2.0 in the **Upscaling** group. ×1 enhances, ×2 and ×4 upscale, keeping the aspect ratio, up to 4096 pixels per side. A 1024 × 1024 output takes about 5 s. Opt-in download: `prepare_base.exe --only kandinsky_image_sr` (5 GB).
