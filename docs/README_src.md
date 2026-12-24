@@ -124,6 +124,8 @@ src/lib/libhost_ltx_video_2B.so
 src/lib/libhost_minimax_h3.so
 src/lib/libhost_ideogram_4_6_dev.so
 src/lib/libhost_kandinsky_image_sr.so
+src/lib/libhost_ming_image_0_2.so
+src/lib/libhost_wan2_2_5B.so
 ```
 
 Build the workers you need:
@@ -145,6 +147,8 @@ make -C src/models/ltx_video_2B check
 make -C src/models/minimax_h3 check
 make -C src/models/ideogram_4_6_dev check
 make -C src/models/kandinsky_image_sr check
+make -C src/models/ming_image_0_2 check
+make -C src/models/wan2_2_5B check
 ```
 
 The generated binaries are written under `src/exe_models`, for example:
@@ -164,13 +168,23 @@ src/exe_models/ltx_video_2B/run.exe
 src/exe_models/minimax_h3/run.exe
 src/exe_models/ideogram_4_6_dev/run.exe
 src/exe_models/kandinsky_image_sr/run.exe
+src/exe_models/ming_image_0_2/run.exe
+src/exe_models/wan2_2_5B/run.exe
 ```
 
-Check all fourteen executables in isolated folders containing no host libraries:
+Check all sixteen executables in isolated folders containing no host libraries:
 
 ```bash
 python3 src/models/check_ubuntu.py
 ```
+
+### NPU folders
+
+The Ubuntu workers are those of the v0.2.4 package. FLUX.2, FLUX.3 and Qwen read one folder each under
+`src/npu_files` (`flux2_klein_4B/`, `flux3_image_klein/`, `qwen_image_21/`), for generating and editing. The
+`base/` and `edit/` folders inside them hold the same programs in the older layout, for the Windows host DLLs in
+`src/lib` and for `src/server_unified`. Ming-Image and Wan2.2 write PNG and MP4 files; Wan2.2 needs `ffmpeg` on
+`PATH`, like the other video workers.
 
 ## Refresh the Qwen Host Libraries
 
@@ -187,12 +201,12 @@ the sibling `NPU_qwen/` tree. `SKIP_BUILD=1` installs existing
 `build/lib/libhost_<model>.so` files. The hosts need their native build
 dependencies, including a PIC build of tokenizers-cpp (`make libhost` builds it
 in `build_pic/`); the edit worker also loads libjpeg-turbo and OpenSSL at runtime. Both workers share the prepared
-`qwen_image_2_1_turbo` weights and use `qwen_image_21/base` or `qwen_image_21/edit`
-under the NPU bundle root. See [server setup](../src/server_unified/README.md#qwen-image-21-turbo).
+`qwen_image_2_1_turbo` weights and the `qwen_image_21/` folder under the NPU bundle root. See [server setup](../src/server_unified/README.md#qwen-image-21-turbo).
 
 ## Compile Model Worker Launchers on Windows
 
-Windows uses the same launcher sources for all fourteen models. On Windows they
+Windows uses the same launcher sources for fourteen models (Ming-Image 0.2 and Wan2.2 5B have no Windows host
+DLL in the repository yet). On Windows they
 call the host DLL instead of embedding the host runtime. Their prebuilt host
 libraries are in `src/lib` next to the Ubuntu ones:
 `host_<model>.dll` with its import library `host_<model>.lib`, and the runtime
