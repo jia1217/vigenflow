@@ -30,6 +30,12 @@ No examples yet. [Model page](examples/flux3-image-klein.md)
 
 [All Krea 2 Turbo examples](examples/krea2-turbo.md)
 
+### Ming-Image 0.2 Design
+
+<a href="examples/ming-image-0.2.md"><img src="../assets/examples/v0.2.4/ming-poster.jpg" width="240" alt="A jazz poster with the headline MIDNIGHT JAZZ and a saxophone player in front of a crescent moon"></a>
+
+[All Ming-Image 0.2 Design examples](examples/ming-image-0.2.md)
+
 ### MOSS-Image-SFT
 
 No examples yet. [Model page](examples/moss-image-sft.md)
@@ -64,6 +70,12 @@ No examples yet. [Model page](examples/flux3-image-klein-edit.md)
 
 [Cat photo edit with live preview](examples/ideogram-4.6-dev.md#edit-a-cat-photo)
 
+### Ming-Image 0.2 Design Edit
+
+<a href="examples/ming-image-0.2.md#edit-the-poster"><img src="../assets/examples/v0.2.4/ming-poster-edit.jpg" width="240" alt="The jazz poster edited to read SUNRISE JAZZ, with an orange sun in place of the moon"></a>
+
+[Poster edit](examples/ming-image-0.2.md#edit-the-poster)
+
 ### Qwen Image 2.1 Turbo Edit
 
 <a href="examples/qwen-image-2.1-turbo-edit.md"><img src="../assets/gallery/qwen_image_2_1_turbo_edit_1.webp" width="240" alt="The same woman shown full length in her white dress and shoes on a forest path"></a>
@@ -93,3 +105,9 @@ No examples yet. [Model page](examples/seedvr2-3B.md)
 <a href="examples/minimax-h3.md"><img src="../assets/examples/v0.2.1/minimax-h3-web-ui.png" width="240" alt="Studio generating a MiniMax-H3 video from a first frame with Sound and Music controls"></a>
 
 [MiniMax-H3 image-to-video example](examples/minimax-h3.md)
+
+### Wan2.2 5B
+
+<a href="examples/wan2.2-5B.md"><img src="../assets/examples/v0.2.4/wan2.2-red-panda.webp" width="240" alt="Wan2.2 5B video made on the NPU: a red panda walking over a mossy log in a misty bamboo forest"></a>
+
+[All Wan2.2 5B examples](examples/wan2.2-5B.md)
