@@ -1,8 +1,8 @@
 # Run VigenFlow with Docker or Podman
 
-The Dockerfile packages [VigenFlow v0.2.3](https://github.com/jia1217/vigenflow/releases/tag/v0.2.3)
+The Dockerfile packages [VigenFlow v0.2.4](https://github.com/jia1217/vigenflow/releases/tag/v0.2.4)
 with Studio, the API server, the model downloader, XRT and `ffmpeg`. The image includes the NPU
-files for eight image generators, four editing modes, SeedVR2 and Kandinsky ImageSR 2.0 upscaling and two video models.
+files for nine image generators, five editing modes, SeedVR2 and Kandinsky ImageSR 2.0 upscaling and three video models.
 The host needs the NPU driver and a container engine. Model weights and LoRAs stay in a separate volume.
 
 ## Quick start
@@ -35,18 +35,20 @@ The installer runs these steps.
 | 10 | MiniMax H3 | `minimax_h3` |
 | 11 | [Ideogram 4.6 dev](examples/ideogram-4.6-dev.md) | `ideogram_4_6_dev` |
 | 12 | Kandinsky ImageSR 2.0 | `kandinsky_image_sr` |
+| 13 | Ming-Image 0.2 Design | `ming_image_0_2` |
+| 14 | Wan2.2 5B | `wan2_2_5B` |
 
-Under **Generation**, select FLUX.2, FLUX.3, Qwen or Ideogram and add a reference to edit.
+Under **Generation**, select FLUX.2, FLUX.3, Qwen, Ideogram or Ming-Image and add a reference to edit.
 Remove all references to generate from text. **Live preview** is on by default for supported models.
 Click **Stop** to interrupt a run. Ideogram uses one 19 GiB download for both tasks, including the FLUX.2 Klein VAE.
 
-Choose SeedVR2 under **Upscaling** for square output, or Kandinsky ImageSR 2.0 to enhance (×1) or upscale (×2, ×4) and keep the image's shape. Under **Video**, LTX-Video and MiniMax H3
+Choose SeedVR2 under **Upscaling** for square output, or Kandinsky ImageSR 2.0 to enhance (×1) or upscale (×2, ×4) and keep the image's shape. Under **Video**, Wan2.2, LTX-Video and MiniMax H3
 accept a prompt and an optional first frame. MiniMax H3 also accepts a last frame, sound and music descriptions.
 
 Run the same command again to update VigenFlow or add models. See [`docker/install.sh`](../docker/install.sh) for all installer settings.
 
 Set `VIGENFLOW_MODELS` to a comma-separated list of download names from the table.
-Use `VIGENFLOW_MODELS=all` for all twelve weight sets, including both video models.
+Use `VIGENFLOW_MODELS=all` for all fourteen weight sets, including the three video models.
 
 For unattended downloads, review the [model licenses](../MODEL_LICENSES.md) first. Set only the
 variables for terms you accept. Each applies to one model. Otherwise the downloader prompts in a
@@ -66,6 +68,13 @@ Hugging Face and converts them in the container, into the weights volume. The Mi
 grants no rights in the United States, the EU, the UK or South Korea; if you are there, apply to MiniMax
 for a license first: <https://platform.minimax.io/h3-license>.
 
+
+### Updating from v0.2.3
+
+Run the installer again after the v0.2.4 image is published. It replaces the container and
+reuses the `vigenflow-weights` volume. Choose an already installed model to keep your setup, or add
+Ming-Image 0.2 Design (**13**, 22.5 GB) or Wan2.2 5B (**14**, 14.4 GB). To select one explicitly, use
+`--model ming-image-0.2` or `--model wan2.2-5B` when [starting the server](#start-the-server).
 
 ### Updating from v0.2.2
 
@@ -158,7 +167,7 @@ The rest of this page does the same steps by hand.
   `ls -l /dev/accel/accel0`.
 - Docker Engine, or Podman. Docker Desktop does not work: it runs containers in a virtual machine
   that cannot see the NPU.
-- About 232 GB of disk space for all eleven weight sets (MiniMax H3 needs about 80 GB free while it is converted), 1.2 GB for each MOSS LoRA, plus up to 10 GB while they download. Qwen
+- About 274 GB of disk space for all fourteen weight sets (MiniMax H3 needs about 80 GB free while it is converted), 1.2 GB for each MOSS LoRA, plus up to 10 GB while they download. Qwen
   alone needs about 19.6 GB and serves both tasks.
 
 ## Get the image
@@ -169,7 +178,7 @@ Pull the published image:
 docker pull ghcr.io/jia1217/vigenflow:latest
 ```
 
-To pin the v0.2.3 release after publication, use `ghcr.io/jia1217/vigenflow:0.2.3` wherever the commands use `ghcr.io/jia1217/vigenflow:latest`.
+To pin the v0.2.4 release after publication, use `ghcr.io/jia1217/vigenflow:0.2.4` wherever the commands use `ghcr.io/jia1217/vigenflow:latest`.
 
 Or build it yourself from a checkout of this repository:
 
@@ -177,7 +186,7 @@ Or build it yourself from a checkout of this repository:
 docker build -f docker/Dockerfile -t ghcr.io/jia1217/vigenflow:latest .
 ```
 
-The build downloads the v0.2.3 Ubuntu release ZIP, checks its SHA-256 and version, and lays out the package
+The build downloads the v0.2.4 Ubuntu release ZIP, checks its SHA-256 and version, and lays out the package
 as it is in the zip. It then checks the package's file hashes and the runtime libraries of every
 program. When the build machine has AVX-512, it also starts every worker with `--help`. It needs no
 NPU.
@@ -195,7 +204,8 @@ docker run --rm -it \
 Bare `prepare` selects all nine image and upscaler weight sets (about 140 GB).
 To download specific models, use the [download names](#quick-start) with `--only`.
 For example, `prepare --only ideogram_4_6_dev` downloads Ideogram for generation and editing.
-Kandinsky ImageSR 2.0 and the video models require `--only kandinsky_image_sr`, `--only ltx_video_2B` or `--only minimax_h3`.
+Kandinsky ImageSR 2.0, Ming-Image 0.2 Design and the video models are downloaded only by name:
+`--only kandinsky_image_sr`, `ming_image_0_2`, `wan2_2_5B`, `ltx_video_2B` or `minimax_h3`.
 
 Keep `-it` so the downloader can show any required license and prompt for `I agree`.
 The `--accept_license` flag accepts the terms for all selected models in that invocation.

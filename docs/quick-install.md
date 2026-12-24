@@ -2,7 +2,7 @@
 
 [← Back to VigenFlow](../README.md)
 
-The Docker installer pulls the latest published image. In **v0.2.3**, choose **12** for Kandinsky ImageSR 2.0. For the standalone ZIP, see the [v0.2.3 release instructions](https://github.com/jia1217/vigenflow/releases/tag/v0.2.3).
+The Docker installer pulls the latest published image. In **v0.2.4**, choose **13** for Ming-Image 0.2 Design or **14** for Wan2.2 5B. For the standalone ZIP, see the [v0.2.4 release instructions](https://github.com/jia1217/vigenflow/releases/tag/v0.2.4).
 
 The quickest way to try VigenFlow: one command installs it, downloads the models you choose, and starts it with its built-in web UI. Press Enter at the model question for FLUX.2-klein-4B (8 GB), the fastest. Run the same command again to update VigenFlow or add models.
 
