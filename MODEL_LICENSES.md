@@ -2,7 +2,7 @@
 
 The VigenFlow source code is licensed under the [Apache License 2.0](LICENSE). **That license covers the code only, not model weights.** Each model and LoRA adapter stays under the license chosen by its original authors. This includes the BFP16 weights that the VigenFlow release packages contain.
 
-Before you use a model, especially commercially, read its license on the upstream model card. The tables below were checked against Hugging Face on 2026-09-30, the Krea 2 Turbo row on 2026-10-12, the Qwen Image 2.1 Turbo license at upstream revision `fc13ba1986fcb905854dc8de2f52eee395f49b5b` on 2026-10-19, and the FLUX.3 image klein license at upstream revision `09561231f44e41381c461caf53d5452005a60ac9` on 2026-11-20. The `hammershoi`, `turbo4` and `dmd8` LoRA rows were checked on 2026-11-30.
+Before you use a model, especially commercially, read its license on the upstream model card. The tables below were checked against Hugging Face on 2026-09-30, the Krea 2 Turbo row on 2026-10-12, the Qwen Image 2.1 Turbo license at upstream revision `fc13ba1986fcb905854dc8de2f52eee395f49b5b` on 2026-10-19, and the FLUX.3 image klein license at upstream revision `09561231f44e41381c461caf53d5452005a60ac9` on 2026-11-20. The `hammershoi`, `turbo4` and `dmd8` LoRA rows were checked on 2026-11-30, and the Ming-Image 0.2 Design and Wan2.2 TI2V-5B rows on 2026-12-24 at upstream revisions `0d203f806e99f4979d26ea3d19f60a7bd4f2292b` and `921dbaf3f1674a56f47e83fb80a34bac8a8f203e`.
 
 ## Base models
 
@@ -18,6 +18,8 @@ These weights are available through the preparation catalog; Qwen and SeedVR2 ar
 | Krea 2 Turbo | [krea/Krea-2-Turbo](https://huggingface.co/krea/Krea-2-Turbo) | [Krea 2 Community License](https://www.krea.ai/krea-2-licensing) | Limited: only while total company revenue, including affiliates, is below USD 1 million over the past twelve months. Above that, a separate Krea enterprise license is required. |
 | SeedVR2-3B (image upscaling; opt-in weight preparation) | [ByteDance-Seed/SeedVR2-3B](https://huggingface.co/ByteDance-Seed/SeedVR2-3B) | Apache-2.0 | Allowed |
 | Kandinsky ImageSR 2.0 (image enhancement and upscaling; opt-in weight preparation) | [kandinskylab/Kandinsky-ImageSR-2.0](https://huggingface.co/kandinskylab/Kandinsky-ImageSR-2.0), with the FLUX.1-schnell VAE | MIT (VAE: Apache-2.0) | Allowed |
+| Ming-Image 0.2 Design (generation and editing; opt-in weight preparation) | [inclusionAI/Ming-Image-0.2-Design](https://huggingface.co/inclusionAI/Ming-Image-0.2-Design) | MIT | Allowed |
+| Wan2.2 TI2V-5B (text and image to video; opt-in weight preparation), with a 4-step LoRA merged in | [Wan-AI/Wan2.2-TI2V-5B](https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B), [Perflow-Shuai/Wan2.2-5B-NonAR-DMD-4Step-LoRA-r64-iter1600](https://huggingface.co/Perflow-Shuai/Wan2.2-5B-NonAR-DMD-4Step-LoRA-r64-iter1600) | Apache-2.0 (model and LoRA) | Allowed |
 | Qwen Image 2.1 Turbo (text-to-image and editing; opt-in weight preparation) | [Qwen/Qwen-Image-2.1-Turbo](https://huggingface.co/Qwen/Qwen-Image-2.1-Turbo) | [Qwen RESEARCH LICENSE AGREEMENT](model_licenses/qwen_image_2_1_turbo/LICENSE) | Research/evaluation only under this agreement; commercial use requires a separate upstream license. |
 | Ideogram 4.6 dev (generation and editing) | [ideogram-ai/Ideogram-4.6-dev](https://huggingface.co/ideogram-ai/Ideogram-4.6-dev) | [Ideogram Non-Commercial Model Agreement](model_licenses/ideogram_4_6_dev/LICENSE-IDEOGRAM-4-6-NON-COMMERCIAL) | Limited. See section 2 for the US$1 million annual revenue threshold, affiliates and restrictions on commercial model services. |
 
@@ -51,6 +53,8 @@ MOSS-Image-SFT weights are downloaded with the Beta 7 package's `prepare_base.ex
 SeedVR2-3B weights are downloaded with `prepare_base.exe --only seedvr2`, which saves the upstream `LICENSE` and a `Notice` with them. Keep those files with any copy you make.
 
 Kandinsky ImageSR 2.0 weights are downloaded with `prepare_base.exe --only kandinsky_image_sr`, which saves the upstream MIT `LICENSE`, the VAE's Apache-2.0 `LICENSE-VAE` and a `Notice` with them in `all_model_weights/kandinsky_image_sr/`. Keep those files with any copy you make.
+
+Ming-Image 0.2 Design and Wan2.2 TI2V-5B weights are downloaded with `prepare_base.exe --only ming_image_0_2` and `prepare_base.exe --only wan2_2_5B`. Both save the upstream license as `LICENSE`, with a conversion `Notice`, in the model folder. Keep those files with any copy you make.
 
 Krea 2 Turbo is also subject to the [Krea Acceptable Use Policy](https://www.krea.ai/krea-2-use-policy). `prepare_base.exe` asks you to accept both before it downloads these weights, and it saves `LICENSE.pdf` and `Notice` with them. Keep those two files with any copy you make. The full license agreement controls; the row above is only a summary.
 
