@@ -76,12 +76,15 @@ relative to the current directory as usual.
 | `moss_image_sft` | [Kelsey1217/MOSS-Image-SFT-NPU-BFP16](https://huggingface.co/Kelsey1217/MOSS-Image-SFT-NPU-BFP16) | 16 GB |
 | `seedvr2` (opt-in) | [Kelsey1217/SeedVR2-3B-NPU-BFP16](https://huggingface.co/Kelsey1217/SeedVR2-3B-NPU-BFP16) | 4.72 GB / 4.39 GiB |
 | `kandinsky_image_sr` (opt-in) | [Kelsey1217/Kandinsky-ImageSR-2.0-NPU-BFP16](https://huggingface.co/Kelsey1217/Kandinsky-ImageSR-2.0-NPU-BFP16) | 5.33 GB / 4.97 GiB |
+| `ming_image_0_2` (opt-in) | [Kelsey1217/Ming-Image-0.2-Design-NPU-BFP16](https://huggingface.co/Kelsey1217/Ming-Image-0.2-Design-NPU-BFP16) | 22.5 GB / 21.0 GiB |
+| `wan2_2_5B` (opt-in) | [Kelsey1217/Wan2.2-TI2V-5B-NPU-BFP16](https://huggingface.co/Kelsey1217/Wan2.2-TI2V-5B-NPU-BFP16) | 14.4 GB / 13.4 GiB |
 | `ltx_video_2B` (opt-in) | [Kelsey1217/LTX-Video-2B-0.9.8-distilled-T2V-I2V-NPU-BFP16](https://huggingface.co/Kelsey1217/LTX-Video-2B-0.9.8-distilled-T2V-I2V-NPU-BFP16) | 20.0 GB / 18.6 GiB |
 | `minimax_h3` (opt-in) | none: converted on your computer (see below) | about 69 GiB |
 
-All ten repositories are public. The first seven are enabled by default (Qwen since Beta 4, FLUX.3 and
-MOSS-Image-SFT since Beta 7). SeedVR2, Kandinsky ImageSR and LTX-Video are opt-in. FLUX.2 text-to-image and image editing share
-the `flux2_klein_4B` weights, and FLUX.3 text-to-image and image editing the `flux3_image_klein` weights.
+All twelve repositories are public. The first seven are enabled by default (Qwen since Beta 4, FLUX.3 and
+MOSS-Image-SFT since Beta 7). SeedVR2, Kandinsky ImageSR, Ming-Image, Wan2.2 and LTX-Video are opt-in.
+FLUX.2 text-to-image and image editing share the `flux2_klein_4B` weights, FLUX.3 text-to-image and image
+editing the `flux3_image_klein` weights, and Ming-Image's two modes the `ming_image_0_2` weights.
 
 MiniMax H3 (opt-in, `--only minimax_h3`) has no packed repository: the MiniMax H3 Community License does not
 let VigenFlow redistribute its weights. After you type `I agree`, `prepare_base.exe` downloads the official
@@ -189,6 +192,35 @@ the layout the Kandinsky ImageSR worker reads (`-w`, default `models/all_model_w
 The transformer is MIT and the VAE comes from FLUX.1-schnell under Apache 2.0, so there is no license prompt.
 `LICENSE`, `LICENSE-VAE` and `Notice` are unpacked beside the stages. The published repo is one 4.97 GiB
 shard with 256 files.
+
+### Ming-Image 0.2 Design (opt-in)
+
+The Ming-Image 0.2 Design weights are converted from
+[inclusionAI/Ming-Image-0.2-Design](https://huggingface.co/inclusionAI/Ming-Image-0.2-Design) at commit
+`0d203f806e99f4979d26ea3d19f60a7bd4f2292b`. A plain run does not download them; `--only ming_image_0_2` does:
+
+```bash
+./prepare_base.exe --only ming_image_0_2
+```
+
+It makes `all_model_weights/ming_image_0_2/`, which the server uses for both `ming-image-0.2` and its editing
+mode. The model is MIT, so there is no license prompt. `LICENSE` and `Notice` are unpacked into the folder. The
+published repo has five shards.
+
+### Wan2.2 TI2V-5B (opt-in)
+
+The Wan2.2 weights are converted from
+[Wan-AI/Wan2.2-TI2V-5B](https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B) at commit
+`921dbaf3f1674a56f47e83fb80a34bac8a8f203e`, with a 4-step LoRA merged in. A plain run does not download them;
+`--only wan2_2_5B` does:
+
+```bash
+./prepare_base.exe --only wan2_2_5B
+```
+
+It makes `all_model_weights/wan2_2_5B/`, used for both text to video and image to video. The model and the LoRA are
+Apache 2.0, so there is no license prompt. `LICENSE` and `Notice`, which names the LoRA, are unpacked into the
+folder. The published repo has three shards.
 
 ### LTX-Video 2B (opt-in)
 
