@@ -184,7 +184,10 @@ http::message_generator handle_get_models(unsigned version, bool keep_alive) {
                                                      std::to_string(config::kImageHeight)})},
                      {"is_default", config::default_model_id == model.id}};
         // All workers accept these output dimensions, including image editing.
-        item["supported_sizes"] = config::kSizePresets;
+        item["supported_sizes"] = json::array();
+        for (const std::string size : config::kSizePresets)
+            if (!model.max_pixels || std::stoi(size) * std::stoi(size.substr(size.find('x') + 1)) <= model.max_pixels)
+                item["supported_sizes"].push_back(size);
         if (model.native_references) item["reference_patch_size"] = model.reference_patch_size;
         if (model.upscales) {  // square outputs only
             item["supported_sizes"] = json::array({"512x512", "768x768", "1024x1024", "1536x1536", "2048x2048"});
@@ -223,6 +226,7 @@ http::message_generator handle_get_models(unsigned version, bool keep_alive) {
         item["size_limits"] = {{"min", model.min_side}, {"max", config::kMaxImageSide},
                                {"multiple", config::kImageSideMultiple}};
         if (model.max_aspect_ratio) item["size_limits"]["max_aspect"] = model.max_aspect_ratio;
+        if (model.max_pixels) item["size_limits"]["max_pixels"] = model.max_pixels;
         if (model.video) {
             const auto& v = config::video_spec(model);
             item["size_limits"] = {{"min", v.min_side}, {"max", v.max_side}, {"multiple", v.multiple}};
