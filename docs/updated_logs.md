@@ -9,6 +9,7 @@ The main changes in each VigenFlow release, newest first. Select a version to se
 - **New:** Wan2.2 5B, text or image to video, up to 5 s at 24 fps. A 768 × 448, 2 s video takes about 34 s, including model loading. Opt-in download: `prepare_base.exe --only wan2_2_5B` (14.4 GB).
 - **New:** Ming-Image 0.2 Design, for posters and other designs with text, with optional transparent backgrounds and one-image editing. It takes about 45 s to generate an image or 93 s to edit one, including model loading. Opt-in download: `prepare_base.exe --only ming_image_0_2` (22.5 GB).
 - **Keep denoising weights loaded** now works with LTX-Video, Wan2.2 and Ming-Image.
+- **Stop** now works for Wan2.2 and LTX-Video videos.
 
 ## [v0.2.3](https://github.com/jia1217/vigenflow/releases/tag/v0.2.3)
 

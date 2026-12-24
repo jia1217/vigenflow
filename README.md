@@ -13,6 +13,7 @@
 - **Wan2.2 5B.** A new model in the **Video** group. Make a video of up to 5 seconds at 24 fps from a prompt, or from a prompt and a first frame.
 - **Ming-Image 0.2 Design.** A new model in the **Generation** group for posters, UI drafts and other designs with text. It can make images with a **transparent background**. Add one image to edit it.
 - **Keep denoising weights loaded** now works with LTX-Video, Wan2.2 and Ming-Image, so the next video or image is usually a few seconds faster.
+- **Stop** now works for Wan2.2 and LTX-Video videos.
 
 See the [v0.2.4 release notes](https://github.com/jia1217/vigenflow/releases/tag/v0.2.4) for details, or the [update logs](docs/updated_logs.md) for changes in every version.
 
