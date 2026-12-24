@@ -4,6 +4,7 @@
 Usage: tests/test_balanced_only.py [vgf-serve] [--ui]   (--ui also drives the page in headless Chrome)
 """
 import base64
+from concurrent.futures import ThreadPoolExecutor
 import io
 import json
 import os
@@ -21,7 +22,8 @@ here = Path(__file__).resolve().parent
 args = [a for a in sys.argv[1:] if a != '--ui']
 binary = (Path(args[0]) if args else here.parent / 'vigenflow_ubuntu/vgf-serve').resolve()
 with tempfile.TemporaryDirectory(prefix='vgf-balanced-test-') as tmp:
-    root = Path(tmp)
+    root = Path(tmp) / 'package'  # weights are looked up beside it, in all_model_weights
+    root.mkdir()
     folders = ['z_image_turbo', 'flux1_schnell', 'flux2_klein_4B', 'krea2_turbo',
                'qwen_image_2_1_turbo', 'moss_image_sft', 'flux2_klein_4B_edit', 'qwen_image_2_1_turbo_edit']
     worker_start = '''#!/usr/bin/env python3
@@ -83,12 +85,38 @@ pathlib.Path(args[args.index('--output')+1]).write_bytes((root / 'sample.mp4').r
 assert '--steps' not in args
 pathlib.Path(args[args.index('--output')+1]).write_bytes((root / 'sample.mp4').read_bytes())
 ''')
+    # A video worker that can stay loaded; the LTX one above is a build without the option.
+    install_worker('wan2_2_5B', '''
+# Image-to-video
+if '--worker' in args:
+    assert '--keep_denoising' in args and not {'--image', '--seed', '--output', '--steps'} & set(args), args
+    import signal
+    signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGUSR1})
+    for line in sys.stdin:
+        req = json.loads(line)
+        assert set(req) <= {'id', 'prompt', 'seed', 'steps', 'output', 'input_image'} and req['steps'] == 4, req
+        with (root / 'requests.jsonl').open('a') as f:
+            f.write(line)
+        if req['prompt'] == 'Wait for Stop':
+            signal.sigwait({signal.SIGUSR1})
+            print(json.dumps({'id': req['id'], 'ok': False, 'cancelled': True, 'error': 'Stopped by request'}), flush=True)
+            continue
+        pathlib.Path(req['output']).write_bytes((root / 'sample.mp4').read_bytes())
+        print(json.dumps({'id': req['id'], 'ok': True, 'e2e_seconds': 1.5}), flush=True)
+    sys.exit(0)
+assert '--steps' not in args
+pathlib.Path(args[args.index('--output')+1]).write_bytes((root / 'sample.mp4').read_bytes())
+''')
     (root / 'flux1_schnell/loras.jsonc').write_text(json.dumps({'loras': [
         {'name': 'a', 'file': 'a.safetensors'}, {'name': 'b', 'file': 'b.safetensors'}]}))
     # MOSS: step-distilled LoRAs carry their own step count; turbo4 is on by default.
     (root / 'moss_image_sft/loras.jsonc').write_text(json.dumps({'loras': [
         {'name': 'turbo4', 'file': 't.safetensors', 'steps': 4, 'enabled': True},
         {'name': 'dmd8', 'file': 'd.safetensors', 'steps': 8}, {'name': 'style', 'file': 's.safetensors'}]}))
+    weights = Path(tmp) / 'all_model_weights'
+    for folder in folders + ['flux3_image_klein', 'ltx_video_2B', 'minimax_h3', 'wan2_2_5B']:
+        if not folder.endswith('_edit'):  # an edit model shares its partner's weights
+            (weights / folder).mkdir(parents=True)
     server_dir = root / 'server_test'
     server_dir.mkdir()
     exe = server_dir / 'vgf-serve'
@@ -157,7 +185,7 @@ pathlib.Path(args[args.index('--output')+1]).write_bytes((root / 'sample.mp4').r
                     time.sleep(0.05)
             else:
                 raise AssertionError('Server did not start')
-            assert len(models) == len(folders) + 3
+            assert len(models) == len(folders) + 4
             moss = next(m for m in models if m['id'] == 'moss-image-sft')
             assert moss['default_steps'] == 50 and moss['size_limits']['min'] == 256, moss
             assert [l.get('steps') for l in moss['loras']] == [4, 8, None], moss['loras']
@@ -168,6 +196,22 @@ pathlib.Path(args[args.index('--output')+1]).write_bytes((root / 'sample.mp4').r
             page = urlopen(base + '/', timeout=5).read().decode()
             assert 'mode-field' not in page and 'Memory mode' not in page and 'params.mode' not in page
             assert 'video-sound' in page and 'startsFromImage' in page
+
+            # Missing weights: name the install command, start no worker, and need no server restart.
+            for model, folder in [('z-image-turbo', 'z_image_turbo'), ('flux2-klein-4B-edit', 'flux2_klein_4B'),
+                                  ('wan2.2-5B', 'wan2_2_5B')]:
+                (weights / folder).rmdir()
+                if model == 'wan2.2-5B':
+                    status, _, body = post('/v1/videos/generations', json.dumps(
+                        {'model': model, 'prompt': 'a fox', 'size': '768x448', 'num_frames': 49}).encode())
+                    assert status == 500, (status, body)
+                    error = json.loads(body)['error']
+                else:
+                    error = generate(model=model, expected=500)['error']
+                assert f'{model} are not installed' in error and str(weights / folder) in error, error
+                assert f'prepare/prepare_base.exe --only {folder}`' in error, error
+                assert not launches() and not list(root.glob('images/*')), model
+                (weights / folder).mkdir()
 
             generate(); first = last_launch_is_one_shot()
             generate(seed=2); assert last_launch_is_one_shot()['pid'] != first['pid']
@@ -238,6 +282,56 @@ pathlib.Path(args[args.index('--output')+1]).write_bytes((root / 'sample.mp4').r
             assert status == 200, body
             image_arg = last_launch_is_one_shot('ltx_video_2B')['args']
             assert image_arg[image_arg.index('--image') + 1].endswith('.png')
+
+            wan = next(m for m in models if m['id'] == 'wan2.2-5B')
+            assert wan['image_to_video'] and 'center-cropped' in wan['video_limits']['image_fit']
+            for extra in ({}, {'image': data_url}):
+                status, _, body = post('/v1/videos/generations', json.dumps({
+                    'model': wan['id'], 'prompt': 'A fox', 'num_frames': 49, 'size': '768x448', 'response_format': 'url',
+                    'keep_denoising': False, **extra}).encode())
+                assert status == 200, body
+                assert ('--image' in last_launch_is_one_shot('wan2_2_5B')['args']) == bool(extra)
+            # The size limits the length: the default length shrinks to fit, a requested one is refused.
+            for size, length, frames in [('1152x800', {}, '117'), ('1120x800', {}, '121'), ('1152x800', {'seconds': 4.875}, '117'),
+                                         ('1152x800', {'seconds': 5.04}, None), ('1152x800', {'num_frames': 121}, None)]:
+                count = len(launches())
+                status, _, body = post('/v1/videos/generations', json.dumps({
+                    'model': wan['id'], 'prompt': 'A fox', 'size': size, 'response_format': 'url', 'keep_denoising': False, **length}).encode())
+                assert status == (200 if frames else 400), (size, length, body)
+                if frames:
+                    launch = last_launch_is_one_shot('wan2_2_5B')['args']
+                    assert launch[launch.index('--num_frames') + 1] == frames, launch
+                else:
+                    assert b'at most 117 frames (4.88 s) at 1152x800' in body and len(launches()) == count, body
+
+            # Kept between videos (the default): the prompt, seed and start image change per request; the size and length restart it.
+            assert wan['keep_denoising'] and not video.get('keep_denoising')
+            assert post_video(keep_denoising=True)[0] == 400
+            count = len(launches())
+            def wan_video(**extra):
+                status, _, body = post('/v1/videos/generations', json.dumps({
+                    'model': wan['id'], 'prompt': 'A fox', 'num_frames': 49, 'size': '768x448', 'response_format': 'url', **extra}).encode())
+                assert status == 200, body
+                return json.loads((root / 'requests.jsonl').read_text().splitlines()[-1])
+            assert 'input_image' not in wan_video(seed=5)
+            request = wan_video(seed=6, prompt='A wolf', image=data_url)
+            assert request['seed'] == 6 and request['prompt'] == 'A wolf' and request['input_image'][0].endswith('.png')
+            assert 'input_image' not in wan_video()
+            assert len(launches()) == count + 1 and '--worker' in launches()[-1]['args'], launches()[count:]
+            # Stop: the request ends as cancelled and the same worker makes the next video. Workers without it do not offer it.
+            assert wan['supports_cancel'] and not video.get('supports_cancel')
+            with ThreadPoolExecutor(1) as pool:
+                stopped = pool.submit(post, '/v1/videos/generations', json.dumps({
+                    'model': wan['id'], 'prompt': 'Wait for Stop', 'num_frames': 49, 'size': '768x448'}).encode())
+                for _ in range(100):
+                    if post('/v1/cancel', b'')[0] == 200: break
+                    time.sleep(0.05)
+                status, _, body = stopped.result()
+            assert status == 409 and json.loads(body)['cancelled'], (status, body)
+            wan_video(); assert len(launches()) == count + 1
+            wan_video(num_frames=53); assert len(launches()) == count + 2
+            wan_video(num_frames=53, size='768x480'); assert len(launches()) == count + 3
+            generate(); last_launch_is_one_shot()
 
             h3 = next(m for m in models if m['id'] == 'minimax-h3')
             assert h3['image_to_video'] and h3['video_limits']['audio_prompt'] and h3['video_limits']['round_up_frames']

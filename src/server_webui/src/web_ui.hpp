@@ -489,7 +489,7 @@ R"VGFHTML(                  <span id="sending-tooltip" role="tooltip">Edit sizes
 
                 <div id="keep-denoising-field" class="field" hidden>
                   <label class="ratio-toggle"><input id="keep-denoising" type="checkbox" checked aria-describedby="keep-denoising-help"> Keep denoising weights loaded</label>
-                  <small id="keep-denoising-help" class="help">Images after the first are faster, but memory stays in use (about 11 GB for FLUX.1, 8 GB for FLUX.2, 15 GB for Krea 2, 7 GB for Z-Image, 6 GB for FLUX.2 Edit, 8 GB for Qwen, 9 GB for Qwen Edit, 7 GB for MOSS, 7 GB for FLUX.3, 11 GB for Ideogram, 5 GB for SeedVR2, 10 GB for Kandinsky). It is freed by the next image made without this, with another model, or at another size or style.</small>
+                  <small id="keep-denoising-help" class="help">Images and videos after the first are faster, but memory stays in use (about 11 GB for FLUX.1, 8 GB for FLUX.2, 15 GB for Krea 2, 7 GB for Z-Image, 6 GB for FLUX.2 Edit, 8 GB for Qwen, 9 GB for Qwen Edit, 7 GB for MOSS, 7 GB for FLUX.3, 11 GB for Ideogram, 8 GB for Ming-Image, 5 GB for SeedVR2, 10 GB for Kandinsky, 3 GB for LTX-Video, 7 GB for Wan2.2). It is freed by the next image or video made without this, with another model, or at another size, length or style.</small>
                 </div>
 
                 <div id="live-preview-field" class="field" hidden>
@@ -763,7 +763,7 @@ R"VGFHTML(          <label for="compare-position">Slide to compare</label>
     return data;
   }
 
-  // Stop: ask the server to stop the running image (models with supports_cancel). The generation
+  // Stop: ask the server to stop the running image or video (models with supports_cancel). The generation
   // request then ends with "cancelled" and the submit handler shows it as stopped.
   async function stopGeneration() {
     $('stop').disabled = true;
@@ -847,7 +847,7 @@ R"VGFHTML(    const [w, h] = size.split('x').map(Number);
   const showsTokens = (model = selectedModel()) => Boolean(referenceBudget(model) || workerPreparation(model));
   const usesNativeReferences = (model = selectedModel()) => referenceModel(model)?.native_references === true;
   const isMultiReference = () => referenceLimit() > 1;
-  // Image to video (LTX-Video, MiniMax-H3): one optional first frame. 512 and 1024 cap the long edge.
+  // Image to video (LTX-Video, MiniMax-H3, Wan2.2): one optional first frame. 512 and 1024 cap the long edge.
   // The video-size choice and Auto send the frame at the output size.
   const startsFromImage = (model = selectedModel()) => Boolean(model?.video && model?.image_to_video);
   const takesImage = (model = selectedModel()) => Boolean(model?.edits_image || startsFromImage(model) || editPartner(model));
@@ -889,7 +889,9 @@ R"VGFHTML(    const [w, h] = size.split('x').map(Number);
     const first = Math.ceil(limits.min / limits.multiple) * limits.multiple;
     const last = Math.floor(limits.max / limits.multiple) * limits.multiple;
     const snap = side => Math.min(last, Math.max(first, Math.round(side * scale / limits.multiple) * limits.multiple));
-    return [snap(inputSize.width), snap(inputSize.height)];
+    const sides = () => [snap(inputSize.width), snap(inputSize.height)];
+    while (limits.max_pixels && sides()[0] * sides()[1] > limits.max_pixels) scale *= 0.99;
+    return sides();
   }
 
   function applyInputSize(edge) {
@@ -1019,7 +1021,8 @@ R"VGFHTML(    const [w, h] = size.split('x').map(Number);
     $('size').disabled = edit;
     $('size').closest('.field').hidden = $('generation-size').hidden = edit;
     if (ready) {
-      $('edit-size-help').textContent = `${limits.min}–${limits.max} px · step ${limits.multiple}`;
+      $('edit-size-help').textContent = `${limits.min}–${limits.max} px · step ${limits.multiple}` +
+        (limits.max_pixels ? ` · up to ${limits.max_pixels / 1e6} megapixels` : '');
       const preset = $('edit-preset');
       const video = startsFromImage();
       const current = `${$('width').value}x${$('height').value}`;
@@ -1096,6 +1099,8 @@ R"VGFHTML(    const custom = edit ? ready : $('size').value === 'custom';
     if (model.upscales && sides[0] !== sides[1]) throw new Error('Upscaling output is square: use the same width and height.');
     if (limits.max_aspect && !model.video && Math.max(...sides) > limits.max_aspect * Math.min(...sides))
       throw new Error('Output aspect ratio must be at most ' + limits.max_aspect + ':1.');
+    if (limits.max_pixels && sides[0] * sides[1] > limits.max_pixels)
+      throw new Error(`This model edits images of up to ${limits.max_pixels / 1e6} megapixels, such as 1024 × 1024.`);
     return `${sides[0]}x${sides[1]}`;
   }
 
@@ -1268,6 +1273,7 @@ R"VGFHTML(    const custom = edit ? ready : $('size').value === 'custom';
     $('frame-rate').replaceChildren(...rates.map(value => new Option(String(value), String(value), value === rate, value === rate)));
     $('frame-rate').disabled = rates.length < 2;
     delete $('video-seconds').dataset.freeSeconds;
+    delete $('video-seconds').dataset.wantedSeconds;
     $('video-seconds').value = String(Math.round((limits.default_seconds || 4) * 100) / 100);
     // One allowed length (MiniMax-H3: 124 frames): show it, not an input.
     $('video-seconds').disabled = (limits.min_frames || 0) > 0 && limits.min_frames === limits.max_frames;
@@ -1311,12 +1317,30 @@ R"VGFHTML(      const frames = wanted <= rule.offset ? rule.offset : Math.ceil((
       }
       return { seconds, fps, frames, max, withImage, sizeLimited };
     }
-    const frames = rule.step * Math.max((rule.min - rule.offset) / rule.step, Math.round((seconds * fps - rule.offset) / rule.step)) + rule.offset;
-    const max = rule.max;
-    if (frames > max) throw new Error(`At most ${(max / fps).toFixed(1)} s at ${fps} fps (${max} frames).`);
-    return { seconds, fps, frames };
+    const wanted = rule.step * Math.max((rule.min - rule.offset) / rule.step, Math.round((seconds * fps - rule.offset) / rule.step)) + rule.offset;
+    if (wanted > rule.max) throw new Error(`At most ${(rule.max / fps).toFixed(2)} s at ${fps} fps (${rule.max} frames).`);
+    // A large size allows fewer frames (Wan2.2): make the longest video that fits, and say so under the box.
+    const { max, size, sizeLimited } = sizeMaxFrames(model);
+    if (max < rule.min) throw new Error('This size is too large for a video. Choose a smaller size.');
+    const frames = Math.min(wanted, max);
+    return { seconds: frames < wanted ? frames / fps : seconds, fps, frames, max, size, sizeLimited, shortened: frames < wanted };
   }
-  function updateVideoLength() {
+  // Wan2.2: a size that allows only a shorter video puts its longest length in the box. The length that was
+  // there comes back with a size that allows it.
+  function fitVideoLength(model) {
+    const box = $('video-seconds');
+    if (box.dataset.wantedSeconds !== undefined) {
+      box.value = box.dataset.wantedSeconds;
+      delete box.dataset.wantedSeconds;
+    }
+    try {
+      const { frames, fps, shortened } = videoFrames(model);
+      if (!shortened) return;
+      box.dataset.wantedSeconds = box.value;
+      box.value = String(Math.round(frames / fps * 100) / 100);
+    } catch { /* updateVideoLength shows the message */ }
+  }
+  function updateVideoLength(typing) {
     const model = selectedModel();
     if (!model?.video) return;
     // A first frame with one allowed length (MiniMax-H3: 124 frames): show that length, locked; restore the
@@ -1333,22 +1357,27 @@ R"VGFHTML(      const frames = wanted <= rule.offset ? rule.offset : Math.ceil((
       delete secondsBox.dataset.freeSeconds;
       secondsBox.disabled = (limits.min_frames || 0) > 0 && limits.min_frames === limits.max_frames;
     }
+    if (typing !== true) fitVideoLength(model);
     try {
-      const { fps, frames, max, withImage, sizeLimited } = videoFrames(model);
+      const { fps, frames, max, size, withImage, sizeLimited, shortened } = videoFrames(model);
       const rule = frameRule(model);
       $('video-length-help').textContent = `${frames} frames = ${(frames / fps).toFixed(2)} s (frames are ${rule.step}k + ${rule.offset}` +
         `${model.video_limits?.round_up_frames ? ', rounded up' : ''}). ` +
         (model.video_limits?.round_up_frames ? (rule.min === max ? (withImage ? 'Fixed length with a first frame.' : 'Fixed length.')
                                                                  : `${(rule.min / fps).toFixed(2)}–${(max / fps).toFixed(2)} s` +
                                                 (sizeLimited ? ' at this size.' : withImage ? ' with a first frame.' : '.'))
-                                              : `At most ${(rule.max / fps).toFixed(2)} s.`);
+                                              : !sizeLimited ? `At most ${(max / fps).toFixed(2)} s.`
+                                              : `${shortened ? 'Shortened: this is the longest' : `At most ${(max / fps).toFixed(2)} s`}` +
+                                                ` at ${size.replace('x', ' × ')}.`);
       $('video-length-help').dataset.error = 'false';
     } catch (error) {
       $('video-length-help').textContent = error.message;
       $('video-length-help').dataset.error = 'true';
     }
   }
-  $('video-seconds').addEventListener('input', updateVideoLength);
+  // The box is not changed while someone types in it, only when they are done.
+  $('video-seconds').addEventListener('input', () => { delete $('video-seconds').dataset.wantedSeconds; updateVideoLength(true); });
+  $('video-seconds').addEventListener('change', () => updateVideoLength());
   $('frame-rate').addEventListener('change', updateVideoLength);
   // The longest video depends on the size (MiniMax-H3).
   for (const id of ['size', 'width', 'height', 'edit-preset', 'source-size']) {
@@ -2396,8 +2425,10 @@ R"VGFHTML(    for (;;) {
       }
     });
     if ($('source-size').checked && selectedModel()?.edits_image) {
-      $('width').value = first.targetWidth;
-      $('height').value = first.targetHeight;
+      const { size_limits: limits } = selectedModel();
+      const sides = [first.targetWidth, first.targetHeight];
+      [$('width').value, $('height').value] = limits?.max_pixels && sides[0] * sides[1] > limits.max_pixels
+        ? scaledInput(sides[0] / inputSize.width, limits) : sides;
     }
     const budgetInfo = $('reference-budget');
     budgetInfo.hidden = !counted;

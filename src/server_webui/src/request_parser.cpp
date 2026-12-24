@@ -186,6 +186,17 @@ void check_video_aspect(const config::VideoSpec& v, int width, int height, const
     }
 }
 
+// The longest video also depends on the size, for models with a video token limit.
+void check_frames_for_size(const config::ModelConfig& model, const GenParams& params) {
+    const int size_max = config::max_frames_for_size(config::video_spec(model), params.width, params.height);
+    if (params.num_frames <= size_max) return;
+    char text[240];
+    std::snprintf(text, sizeof text,
+                  "%s makes at most %d frames (%.2f s) at %dx%d on the NPU; choose a smaller size for a longer video",
+                  model.id, size_max, double(size_max) / params.frame_rate, params.width, params.height);
+    throw BadRequest(text);
+}
+
 // Video length: "seconds" (rounded to the nearest valid frame count at frame_rate) or "num_frames"
 // (LTX: 8k + 1; MiniMax-H3: 17k + 5 at 24 fps only).
 void parse_video_length(const json& j, const config::ModelConfig& model, GenParams& params) {
@@ -244,6 +255,7 @@ void parse_video_length(const json& j, const config::ModelConfig& model, GenPara
             throw BadRequest("num_frames must be " + rule + ", " + std::to_string(v.min_frames) + ".." +
                              std::to_string(max_frames));
         }
+        check_frames_for_size(model, params);
         return;
     }
     double seconds = v.default_seconds;
@@ -260,6 +272,12 @@ void parse_video_length(const json& j, const config::ModelConfig& model, GenPara
         std::snprintf(limit, sizeof limit, "%.1f s at %d fps", double(max_frames) / params.frame_rate, params.frame_rate);
         throw BadRequest("at most " + std::to_string(max_frames) + " frames (" + limit + ")");
     }
+    // No length in the request: a large size gets the longest video that fits. A length that was asked for is refused.
+    if (!j.contains("seconds")) {
+        const int size_max = config::max_frames_for_size(v, params.width, params.height);
+        if (size_max >= v.min_frames) params.num_frames = std::min(params.num_frames, size_max);
+    }
+    check_frames_for_size(model, params);
 }
 
 // "stream": true answers with server-sent events. Preview frames come with it, from
@@ -363,7 +381,7 @@ GenerationRequest parse_fields(const json& j, bool edit, bool video = false) {
     if (j.contains("keep_denoising")) {
         const bool keep = parse_bool_field(j["keep_denoising"], "keep_denoising");
         if (keep && !model.keep_denoising) {
-            throw BadRequest(std::string(model.id) + " cannot keep its denoising weights loaded between images");
+            throw BadRequest(std::string(model.id) + " cannot keep its denoising weights loaded between requests");
         }
         request.params.keep_denoising = keep;
     }
@@ -396,6 +414,10 @@ GenerationRequest parse_fields(const json& j, bool edit, bool video = false) {
         std::max(request.params.width, request.params.height) >
             model.max_aspect_ratio * std::min(request.params.width, request.params.height)) {
         throw BadRequest("output aspect ratio must be at most " + std::to_string(model.max_aspect_ratio) + ":1");
+    }
+    if (model.max_pixels && request.params.width * request.params.height > model.max_pixels) {
+        throw BadRequest(std::string(model.id) + " makes images of up to " + std::to_string(model.max_pixels) +
+                         " pixels (width x height), such as 1024x1024 or 1344x768");
     }
     if (!model.upscale_factors.empty()) {
         // "scale" (input x factor) or the older square "size"; with neither, the default factor.
@@ -553,8 +575,8 @@ void attach_images(GenerationRequest& request, std::vector<std::string> images) 
     }
     if (static_cast<int>(images.size()) > limit) {
         if (request.params.model->native_references) {
-            throw BadRequest(std::string(request.params.model->id) + " accepts 1 to " +
-                             std::to_string(limit) + " reference images");
+            throw BadRequest(std::string(request.params.model->id) + " accepts " +
+                             (limit == 1 ? "one reference image" : "1 to " + std::to_string(limit) + " reference images"));
         }
         if (config::kVerboseConsole) std::cout << "[INFO] Received " << images.size() << " input images; editing the first\n";
         images.resize(1);
@@ -707,8 +729,8 @@ GenerationRequest parse_edit_request(const std::string& content_type, const std:
         if (image_value.is_array()) {
             if (image_value.empty()) throw BadRequest("image edits need an input image");
             if (static_cast<int>(image_value.size()) > limit && request.params.model->native_references) {
-                throw BadRequest(std::string(request.params.model->id) + " accepts 1 to " +
-                                 std::to_string(limit) + " reference images");
+                throw BadRequest(std::string(request.params.model->id) + " accepts " +
+                                 (limit == 1 ? "one reference image" : "1 to " + std::to_string(limit) + " reference images"));
             }
             if (!request.params.model->native_references && image_value.size() > 1 && config::kVerboseConsole) {
                 std::cout << "[INFO] Received " << image_value.size() << " input images; editing the first\n";

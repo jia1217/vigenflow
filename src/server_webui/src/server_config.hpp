@@ -101,6 +101,13 @@ inline const VideoSpec kMinimaxH3VideoSpec = {1024, 576, 256, 1024, 32, 124, 345
                                               "about 7 minutes", 768, 768LL * 1344, 4.0,
                                               "It is stretched to the video size, which follows the image's shape.", true,
                                               67536, 32, 5, 2, 0, true, true};
+// Wan2.2 TI2V-5B, text or first frame to video: trained at 24 fps and 121 frames (5 s), 4k + 1 frames, sides in multiples of 32.
+// Below 448 pixels the model itself breaks down (the PyTorch pipeline does too).
+inline const VideoSpec kWan22VideoSpec = {1280, 704, 448, 1280, 32, 5, 121, 4, 1, 24, {24, 0, 0}, true, 121.0 / 24.0,
+                                          {"1280x704", "704x1280", "1024x576", "576x1024", "768x448", "448x768"},
+                                          "about 4 minutes", 0, 0, 0.0, "It is center-cropped to the video size.", false,
+                                          // the largest tested video: 1280 x 704, 121 frames
+                                          40 * 22 * 31, 32, 1, 1};
 // The size a first frame of width x height gets when the request names none.
 std::pair<int, int> video_canvas(const VideoSpec& v, int width, int height);
 
@@ -152,11 +159,12 @@ struct ModelConfig {
     // Text to video (LTX-Video): POST /v1/videos/generations only; the worker writes an MP4 and
     // takes --num_frames/--frame_rate instead of --steps (its step schedule is fixed).
     bool video = false;
-    // The video worker also takes a first frame (run.exe --image, LTX-Video image to video).
+    // The video worker also takes a first frame (run.exe --image: LTX-Video, MiniMax-H3, Wan2.2).
     // Set at startup when the installed worker has the option.
     bool image_to_video = false;
     int reference_patch_size = 16;
     int max_aspect_ratio = 0; // 0 means no additional limit for images
+    int max_pixels = 0;  // largest width x height of the output; 0 means no additional limit
     // The worker writes preview frames while denoising (run.exe --preview, or "preview" in a kept
     // worker's request). Set at startup when the installed worker has the option.
     bool supports_preview = false;
@@ -182,8 +190,8 @@ const ModelConfig* edit_partner(const ModelConfig& generation);
 const ModelConfig* generation_partner(const ModelConfig& edit);
 
 // Configured at startup, then read-only while serving requests.
-extern std::array<ModelConfig, 16> models;
-// The video rules of a video model (MiniMax-H3 or LTX-Video).
+extern std::array<ModelConfig, 19> models;
+// The video rules of a video model (LTX-Video, MiniMax-H3 or Wan2.2).
 const VideoSpec& video_spec(const ModelConfig& model);
 extern std::string default_model_id;
 extern std::string output_dir;

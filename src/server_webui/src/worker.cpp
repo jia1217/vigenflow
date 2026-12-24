@@ -399,7 +399,7 @@ GenerationTimingInfo run_in_kept_worker(const config::ModelConfig& model, const 
         worker.drain_log();
         if (!reply.value("ok", false) && reply.value("cancelled", false)) throw GenerationStopped();
         if (!reply.value("ok", false)) {
-            throw std::runtime_error(reply.value("error", std::string("the worker could not make this image")));
+            throw std::runtime_error(reply.value("error", std::string("the worker could not make this ") + (model.video ? "video" : "image")));
         }
         auto seconds = [&](const char* key) -> std::optional<double> {
             if (reply.contains(key) && reply[key].is_number()) return reply[key].get<double>();
@@ -424,7 +424,7 @@ GenerationTimingInfo run_in_kept_worker(const config::ModelConfig& model, const 
     }
     stop_kept_worker();
     const auto reason = worker_error_reason(log);
-    throw std::runtime_error(reason.empty() ? "the kept " + std::string(model.id) + " worker stopped without an image"
+    throw std::runtime_error(reason.empty() ? "the kept " + std::string(model.id) + (model.video ? " worker stopped without a video" : " worker stopped without an image")
                                             : reason);
 }
 
@@ -435,6 +435,19 @@ WorkerResult run_worker(const GenParams& params) {
     static std::mutex worker_mutex;
     std::lock_guard worker_lock(worker_mutex);
     const auto& model = *params.model;
+    // Name the install command instead of the first file the worker cannot open.
+    // Ideogram's worker finds its weights itself, so it has no folder here.
+    std::error_code weights_error;  // an unreadable folder counts as missing
+    if (*model.weights_directory && !fs::is_directory(model.weights_path, weights_error)) {
+#ifdef _WIN32
+        const std::string installer = "prepare\\prepare_base.exe";
+#else
+        const std::string installer = "prepare/prepare_base.exe";
+#endif
+        throw std::runtime_error("The weights of " + std::string(model.id) + " are not installed (no folder " +
+                                 model.weights_path + "). Run `" + installer + " --only " + model.weights_directory +
+                                 "` in the VigenFlow folder, then try again.");
+    }
     ensure_output_dir();
 
     static std::atomic<std::uint64_t> job_counter{0};
@@ -452,19 +465,7 @@ WorkerResult run_worker(const GenParams& params) {
     if (reference_paths.empty() && !params.input_image.empty()) reference_paths.push_back(params.input_image);
 
     // One --input_image followed by every path. Repeating the flag is a different option.
-    // Two or more Qwen references use the sibling edit_2ref bundle unless a different root was chosen.
-    std::string npu_files = model.npu_files_path;
-    if (model.native_references && reference_paths.size() > 1 && !npu_files.empty()) {
-        const fs::path configured(npu_files);
-        if (configured.filename() == "edit") {
-            const fs::path sibling = configured.parent_path() / "edit_2ref";
-            std::error_code ec;
-            if (fs::is_directory(sibling, ec)) {
-                npu_files = sibling.lexically_normal().string();
-                if (config::kVerboseConsole) std::cout << "[INFO] Using multi-reference NPU bundle: " << npu_files << "\n";
-            }
-        }
-    }
+    const std::string& npu_files = model.npu_files_path;
 
     std::vector<std::string> exec_args;
     if (!model.weights_path.empty()) {
@@ -565,8 +566,9 @@ WorkerResult run_worker(const GenParams& params) {
     const bool use_kept_worker = params.keep_denoising && model.keep_denoising;
     if (use_kept_worker) {
         // Startup arguments: everything but the per-image prompt, seed, steps, output and (edit models,
-        // the upscaler) input images; those go in each request. The upscaler takes one image.
-        const bool request_references = model.edits_image;
+        // the upscaler, video models) input images; those go in each request. The upscaler takes one image,
+        // a video model its start image or none.
+        const bool request_references = model.edits_image || model.video;
         const std::vector<std::string> request_images =
             model.upscales && !reference_paths.empty() ? std::vector<std::string>{reference_paths.front()}
                                                       : reference_paths;
@@ -576,6 +578,7 @@ WorkerResult run_worker(const GenParams& params) {
             if (arg.rfind("--prompt=", 0) == 0) continue;
             if (arg == "--seed" || arg == "--steps" || arg == "--output") { ++i; continue; }
             if (request_references && arg == "--input_image") { i += request_images.size(); continue; }
+            if (model.video && arg == "--image") { ++i; continue; }
             if (!model.upscale_factors.empty() &&
                 (arg == "--scale" || arg == "--upscaling_size" || arg == "--creativity")) { ++i; continue; }
             kept_args.push_back(arg);
@@ -587,7 +590,8 @@ WorkerResult run_worker(const GenParams& params) {
             cleanup_generated_image(fullpath, false);
             throw;
         }
-        if (!fs::exists(fullpath)) throw std::runtime_error("the kept worker answered but output image was not created");
+        if (!fs::exists(fullpath)) throw std::runtime_error(std::string("the kept worker answered but the output ") +
+                                                                 (model.video ? "video" : "image") + " was not created");
     } else {
         // Any kept worker ends first: it holds memory and would share the NPU with this run.
         stop_kept_worker();
@@ -678,7 +682,8 @@ WorkerResult run_worker(const GenParams& params) {
         std::cout << "[INFO] Model inference time: " << *timing.e2e_runtime_seconds << " s\n";
     }
     std::cout << "[INFO] Worker wall time: " << timing.worker_wall_seconds
-              << (use_kept_worker ? " s (kept worker: this image's loading and inference)\n"
+              << (use_kept_worker ? (model.video ? " s (kept worker: this video's loading and inference)\n"
+                                               : " s (kept worker: this image's loading and inference)\n")
                                   : " s (includes startup, loading, inference and shutdown)\n");
 
     if (model.video) {
