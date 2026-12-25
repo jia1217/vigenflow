@@ -118,7 +118,7 @@
       "enabled": true,
       "keep_sources": false
     },
-    // Opt-in download for the standalone SeedVR2-3B worker.
+    // SeedVR2-3B upscaler. Apache License 2.0. LICENSE and Notice are unpacked into the model folder.
     {
       "id": "seedvr2",
       "packed_repo": "Kelsey1217/SeedVR2-3B-NPU-BFP16",

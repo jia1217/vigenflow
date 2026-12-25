@@ -331,9 +331,9 @@ def main():
             assert "missing or empty Notice" in log, log
             print("PASS: FLUX.3 license prompt and acceptance, all stages, notices required", flush=True)
 
-            # SeedVR2: opt-in, Apache 2.0 (no prompt). v0.2.1 ships its LICENSE and Notice but does not check them.
+            # SeedVR2: enabled by default, Apache 2.0 (no prompt). v0.2.1 ships its LICENSE and Notice but does not check them.
             seedvr2 = dict(id="seedvr2", recipe="seedvr2", source="ByteDance-Seed/SeedVR2-3B",
-                           packed_repo="fixture/seedvr2", packed_revision="main", packed_path="", enabled=False)
+                           packed_repo="fixture/seedvr2", packed_revision="main", packed_path="", enabled=True)
             write_config([seedvr2])
             sv_source_root = root / "seedvr2 source"
             sv_source = sv_source_root / seedvr2["id"]
@@ -352,10 +352,7 @@ def main():
                 "--pack_dir", sv_packed, "--shard_gb", "0.000001")
             repos["fixture/seedvr2"] = {p.name: p.read_bytes() for p in (sv_packed / "seedvr2").iterdir() if p.is_file()}
             sv_root = root / "seedvr2 installed"
-            sv_args = ("--weights_root", sv_root, "--only", "seedvr2")
-            before = len(requests)
-            run("--weights_root", sv_root)
-            assert len(requests) == before, "disabled SeedVR2 must not resolve or download"
+            sv_args = ("--weights_root", sv_root)
             log = run(*sv_args)
             assert "type I agree" not in log and "own license" not in log, log
             sv_installed = sv_root / "seedvr2"
@@ -363,7 +360,7 @@ def main():
                 if original.is_file() and original.name != "prepare_manifest.json":
                     assert original.read_bytes() == (sv_installed / original.relative_to(sv_source)).read_bytes(), original
             assert "up to date" in run(*sv_args)
-            print("PASS: SeedVR2 disabled default, --only without a prompt, all stages", flush=True)
+            print("PASS: SeedVR2 plain run without a prompt, all stages", flush=True)
 
             # Use the shipped catalog for LTX so this also checks the worker id, repo and packed path.
             ltx_id = "ltx_video_2B"

@@ -28,7 +28,7 @@ vcpkg install nlohmann-json:x64-windows
 `build_windows.bat` uses MSVC (it finds Visual Studio with `vswhere`) and `nlohmann/json.hpp` from vcpkg
 (`VCPKG_ROOT`, default `C:\dev\vcpkg`). It initializes the x64 toolchain even when started from an x86
 Developer Command Prompt and refreshes `vigenflow_win\prepare_models.jsonc` from the current catalog,
-including the opt-in SeedVR2 and LTX-Video entries. `--test` needs Python 3.9 or newer; omit it to build without Python.
+including the opt-in entries. `--test` needs Python 3.9 or newer; omit it to build without Python.
 The exe has the C runtime linked in, so in the package it needs only
 `prepare_models.jsonc` beside it (`prepare\`). It starts Windows' own `curl.exe` (Windows 10 1803 and later)
 directly, not through `cmd.exe`, so paths with spaces, `&` or `%` work. Its UTF-8 process manifest also
@@ -51,7 +51,7 @@ python tests\test_prepare_base.py vigenflow_win\prepare_base.exe   # Windows
 The check runs the real tool against a local fake Hugging Face server (no network, models or login):
 packing, a resumed multi-shard download with parallel byte ranges, a byte-exact unpack, cleanup,
 Unicode paths and packed filenames, config found from the exe's folder, Krea, Qwen, FLUX.3 and Ideogram license
-prompts, Qwen's five-stage package and notices, FLUX.3's and Ideogram's notices, SeedVR2's opt-in download without a prompt,
+prompts, Qwen's five-stage package and notices, FLUX.3's and Ideogram's notices, SeedVR2's download without a prompt,
 disabled-model selection, the LTX-Video license prompt and Beta 8 upgrade, rejection of missing notices,
 and the one-run-per-weights-root lock. The MiniMax H3 conversion is not covered (it needs the real checkpoints);
 it was checked by converting the official files and comparing all 2635 output files byte for byte with the
@@ -75,15 +75,16 @@ relative to the current directory as usual.
 | `flux3_image_klein` | [Kelsey1217/FLUX.3-image-klein-NPU-BFP16](https://huggingface.co/Kelsey1217/FLUX.3-image-klein-NPU-BFP16) | 11.4 GB |
 | `moss_image_sft` | [Kelsey1217/MOSS-Image-SFT-NPU-BFP16](https://huggingface.co/Kelsey1217/MOSS-Image-SFT-NPU-BFP16) | 16 GB |
 | `ideogram_4_6_dev` | [Kelsey1217/Ideogram-4.6-dev-NPU-BFP16](https://huggingface.co/Kelsey1217/Ideogram-4.6-dev-NPU-BFP16) | 20.4 GB / 19.0 GiB |
-| `seedvr2` (opt-in) | [Kelsey1217/SeedVR2-3B-NPU-BFP16](https://huggingface.co/Kelsey1217/SeedVR2-3B-NPU-BFP16) | 4.72 GB / 4.39 GiB |
+| `seedvr2` | [Kelsey1217/SeedVR2-3B-NPU-BFP16](https://huggingface.co/Kelsey1217/SeedVR2-3B-NPU-BFP16) | 4.72 GB / 4.39 GiB |
 | `kandinsky_image_sr` (opt-in) | [Kelsey1217/Kandinsky-ImageSR-2.0-NPU-BFP16](https://huggingface.co/Kelsey1217/Kandinsky-ImageSR-2.0-NPU-BFP16) | 5.33 GB / 4.97 GiB |
 | `ming_image_0_2` (opt-in) | [Kelsey1217/Ming-Image-0.2-Design-NPU-BFP16](https://huggingface.co/Kelsey1217/Ming-Image-0.2-Design-NPU-BFP16) | 22.5 GB / 21.0 GiB |
 | `wan2_2_5B` (opt-in) | [Kelsey1217/Wan2.2-TI2V-5B-NPU-BFP16](https://huggingface.co/Kelsey1217/Wan2.2-TI2V-5B-NPU-BFP16) | 14.4 GB / 13.4 GiB |
 | `ltx_video_2B` (opt-in) | [Kelsey1217/LTX-Video-2B-0.9.8-distilled-T2V-I2V-NPU-BFP16](https://huggingface.co/Kelsey1217/LTX-Video-2B-0.9.8-distilled-T2V-I2V-NPU-BFP16) | 20.0 GB / 18.6 GiB |
 | `minimax_h3` (opt-in) | none: converted on your computer (see below) | about 69 GiB |
 
-All thirteen repositories are public. The first eight are enabled by default (Qwen since Beta 4, FLUX.3 and
-MOSS-Image-SFT since Beta 7, Ideogram since v0.2.2). SeedVR2, Kandinsky ImageSR, Ming-Image, Wan2.2 and LTX-Video are opt-in.
+All thirteen repositories are public. The first nine are enabled by default (Qwen since Beta 4, FLUX.3 and
+MOSS-Image-SFT since Beta 7, SeedVR2 since v0.2.1, Ideogram since v0.2.2). Kandinsky ImageSR, Ming-Image, Wan2.2 and
+LTX-Video are opt-in.
 FLUX.2 text-to-image and image editing share the `flux2_klein_4B` weights, FLUX.3 text-to-image and image
 editing the `flux3_image_klein` weights, Ideogram's two modes the `ideogram_4_6_dev` weights, and Ming-Image's
 two modes the `ming_image_0_2` weights.
@@ -183,12 +184,12 @@ never as a commercial model service (section 2). Before downloading, the tool sh
 `LICENSE-FLUX.2-VAE` and `Notice` must be inside the shards and are unpacked into the folder; a package or download
 without them fails. The published repo has four shards with 1,210 files.
 
-### SeedVR2-3B (opt-in)
+### SeedVR2-3B
 
 The SeedVR2-3B upscaler weights are converted from
 [ByteDance-Seed/SeedVR2-3B](https://huggingface.co/ByteDance-Seed/SeedVR2-3B) at commit
-`37255ff8cccfb01071b87f635a5948ca8d53117c`. The catalog entry is `"enabled": false`, so a plain run does not
-download them; `--only seedvr2` does:
+`37255ff8cccfb01071b87f635a5948ca8d53117c`. A plain run downloads them with
+the other enabled models. To download only this model:
 
 ```powershell
 .\prepare_base.exe --only seedvr2 --weights_root C:\VigenFlow\all_model_weights
@@ -196,10 +197,9 @@ download them; `--only seedvr2` does:
 
 It makes `all_model_weights/seedvr2/` with `dit/`, `vae_encoder/`, `vae_decoder/` and `pos_emb_bf16.bin`, the
 layout that the standalone SeedVR2 `run.exe` reads (`-w`, default `../all_model_weights/seedvr2`). The weights
-are Apache 2.0, so there is no license prompt. `LICENSE` and `Notice` must be inside the shards and are
-unpacked beside the stages, as for Qwen; a package or download without them fails. The Beta 5 release's
-`vgf-serve` serves it as `seedvr2-3B`; the server source in this repo does not have it yet. The published repo (one 4.39 GiB shard, 857 files) downloads and unpacks in about a minute, and a
-second run reports `up to date`.
+are Apache 2.0, so there is no license prompt. `LICENSE` and `Notice` are unpacked beside the
+stages. The server (`src/server_webui`) serves it as `seedvr2-3B`. The published repo (one 4.39 GiB shard, 857 files)
+downloads and unpacks in about a minute, and a second run reports `up to date`.
 
 ### Kandinsky ImageSR 2.0 (opt-in)
 
