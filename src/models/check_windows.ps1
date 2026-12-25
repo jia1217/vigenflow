@@ -1,7 +1,8 @@
 # Checks the Windows launchers ..\exe_models_win\<model>\run.exe and the host DLLs in ..\lib, without
 # the NPU: each launcher imports only KERNEL32 and its host_<model>.dll, each host DLL exports
 # <model>_host_main, and every DLL they need (recursively) is in ..\lib or is part of Windows, so a
-# package with server_running\lib runs on a PC without the VC++ redistributable. On a CPU with AVX-512
+# package with server_running\lib runs on a PC without the VC++ redistributable. Each host DLL except
+# Kandinsky ImageSR must handle the server's Stop event. On a CPU with AVX-512
 # (the host DLLs are built with /arch:AVX512) it also runs each launcher with --help.
 #   powershell -ExecutionPolicy Bypass -File check_windows.ps1
 [CmdletBinding()]
@@ -64,6 +65,11 @@ foreach ($model in $Models) {
         $failures.Add("host_$model.dll does not export $entry")
     }
     Test-Dependencies $dll
+    # The Stop button of src\server_webui works only with workers that open this event; Kandinsky ImageSR has no Stop.
+    if ($model -ne 'kandinsky_image_sr' -and
+        -not [System.Text.Encoding]::ASCII.GetString([System.IO.File]::ReadAllBytes($dll)).Contains('Local\vgf-stop-')) {
+        $failures.Add("host_$model.dll does not handle the Stop event Local\vgf-stop-<process id>")
+    }
 
     if ($avx512) {
         $help = & $exe --help 2>&1 | Out-String

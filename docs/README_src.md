@@ -181,10 +181,10 @@ python3 src/models/check_ubuntu.py
 ### NPU folders
 
 The Ubuntu workers are those of the v0.2.4 package. FLUX.2, FLUX.3 and Qwen read one folder each under
-`src/npu_files` (`flux2_klein_4B/`, `flux3_image_klein/`, `qwen_image_21/`), for generating and editing. The
-`base/` and `edit/` folders inside them hold the same programs in the older layout, for the Windows host DLLs in
-`src/lib` and for `src/server_unified`. Ming-Image and Wan2.2 write PNG and MP4 files; Wan2.2 needs `ffmpeg` on
-`PATH`, like the other video workers.
+`src/npu_files` (`flux2_klein_4B/`, `flux3_image_klein/`, `qwen_image_21/`), for generating and editing, and the
+Windows host DLLs in `src/lib` read the same folders. The `base/` and `edit/` folders inside them hold the same
+programs in the older layout, for `src/server_unified`. Ming-Image and Wan2.2 write PNG and MP4 files; Wan2.2
+needs `ffmpeg` on `PATH`, like the other video workers.
 
 ## Refresh the Qwen Host Libraries
 
@@ -256,6 +256,12 @@ a compatible FFmpeg build and its source next to the worker. The Wan2.2 launcher
 `src/exe_models_win/wan2_2_5B/run.exe` finds FFmpeg the same way and can use the same build. It and the
 Ming-Image launcher `src/exe_models_win/ming_image_0_2/run.exe` match the v0.2.4 Windows package workers.
 
+All host DLLs are built from the sources of the v0.2.4 Windows package workers. Except for Kandinsky ImageSR, they
+stop during a generation when the server sets the event `Local\vgf-stop-<process id>` (the Stop button in
+`src/server_webui`). FLUX.2 Klein edit, FLUX.3 Klein (generate) and both Qwen DLLs have one fix that the package
+workers lack: after Stop with `--keep_denoising`, the next image frees its other stages again. Without it, the next
+Qwen edit failed with "Failed to create context".
+
 The MiniMax-H3 launcher `src/exe_models_win/minimax_h3/run.exe` (Windows only
 for now; there is no `libhost_minimax_h3.so` in `src/lib`) finds FFmpeg the
 same way. Its MP4 has a soundtrack, so its FFmpeg needs the `aac` encoder,
@@ -266,10 +272,11 @@ weights are not downloaded: `prepare_base.exe --only minimax_h3` from the
 v0.2.1 package converts the official MiniMax-H3 checkpoints on the user's PC.
 
 `check_windows.ps1` checks the result without the NPU: each launcher imports
-only `KERNEL32` and its host DLL, each host DLL exports its entry point, and
-`src/lib` has every DLL they need that is not part of Windows (so a package
-runs without the VC++ redistributable). On a CPU with AVX-512, which the host
-DLLs are built for, it also runs each launcher with `--help`. The
+only `KERNEL32` and its host DLL, each host DLL exports its entry point and
+(except Kandinsky ImageSR) handles the Stop event, and `src/lib` has every DLL
+they need that is not part of Windows (so a package runs without the VC++
+redistributable). On a CPU with AVX-512, which the host DLLs are built for, it
+also runs each launcher with `--help`. The
 `windows-build.yml` workflow runs both scripts on GitHub's Windows runners.
 
 ```bat
