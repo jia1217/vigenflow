@@ -1,6 +1,7 @@
 // The models prepare_base.exe downloads for this package: the pre-packed FLUX.1-schnell (27 GB),
 // FLUX.2-klein-4B (8.6 GB), Krea-2-Turbo (20.3 GB), Qwen-Image-2.1-Turbo (19.6 GB),
-// Z-Image-Turbo (12 GB) and FLUX.3-image-klein (11.4 GB) NPU weights from Hugging Face, unpacked
+// Z-Image-Turbo (12 GB), FLUX.3-image-klein (11.4 GB) and Ideogram-4.6-dev (20.4 GB) NPU weights from
+// Hugging Face, unpacked
 // as is (no conversion). The repos
 // are public: no Hugging Face login needed. --only z_image_turbo downloads one of them.
 //
@@ -99,6 +100,21 @@
       "recipe": "moss_image_sft",
       "source": "OpenMOSS-Team/MOSS-Image-SFT",
       "revision": "f972bd4b4b9e3852133cc5da954d87bc32cd8fb9",
+      "enabled": true,
+      "keep_sources": false
+    },
+    // Ideogram Non-Commercial Model Agreement: non-commercial use, plus commercial use only while your
+    // annual revenue is under US$1,000,000 and never as a model service (see its section 2). By downloading
+    // you agree to it. LICENSE (the agreement) and Notice are unpacked into the model folder; keep them
+    // with any copy. Ideogram 4.6 dev text-to-image and image editing share these weights, which include
+    // the FLUX.2 Klein VAE encoder and decoder (Apache-2.0, LICENSE-FLUX.2-VAE).
+    {
+      "id": "ideogram_4_6_dev",
+      "packed_repo": "Kelsey1217/Ideogram-4.6-dev-NPU-BFP16",
+      "packed_path": "",
+      "recipe": "ideogram_4_6_dev",
+      "source": "ideogram-ai/Ideogram-4.6-dev",
+      "revision": "3293483fef40536b15b2edbb9696ecb870432493",
       "enabled": true,
       "keep_sources": false
     },

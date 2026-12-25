@@ -50,8 +50,8 @@ python tests\test_prepare_base.py vigenflow_win\prepare_base.exe   # Windows
 
 The check runs the real tool against a local fake Hugging Face server (no network, models or login):
 packing, a resumed multi-shard download with parallel byte ranges, a byte-exact unpack, cleanup,
-Unicode paths and packed filenames, config found from the exe's folder, Krea, Qwen and FLUX.3 license
-prompts, Qwen's five-stage package and notices, FLUX.3's notices, SeedVR2's opt-in download without a prompt,
+Unicode paths and packed filenames, config found from the exe's folder, Krea, Qwen, FLUX.3 and Ideogram license
+prompts, Qwen's five-stage package and notices, FLUX.3's and Ideogram's notices, SeedVR2's opt-in download without a prompt,
 disabled-model selection, the LTX-Video license prompt and Beta 8 upgrade, rejection of missing notices,
 and the one-run-per-weights-root lock. The MiniMax H3 conversion is not covered (it needs the real checkpoints);
 it was checked by converting the official files and comparing all 2635 output files byte for byte with the
@@ -74,6 +74,7 @@ relative to the current directory as usual.
 | `qwen_image_2_1_turbo` | [Kelsey1217/Qwen-Image-2.1-Turbo-NPU-BFP16](https://huggingface.co/Kelsey1217/Qwen-Image-2.1-Turbo-NPU-BFP16) | 19.59 GB / 18.24 GiB |
 | `flux3_image_klein` | [Kelsey1217/FLUX.3-image-klein-NPU-BFP16](https://huggingface.co/Kelsey1217/FLUX.3-image-klein-NPU-BFP16) | 11.4 GB |
 | `moss_image_sft` | [Kelsey1217/MOSS-Image-SFT-NPU-BFP16](https://huggingface.co/Kelsey1217/MOSS-Image-SFT-NPU-BFP16) | 16 GB |
+| `ideogram_4_6_dev` | [Kelsey1217/Ideogram-4.6-dev-NPU-BFP16](https://huggingface.co/Kelsey1217/Ideogram-4.6-dev-NPU-BFP16) | 20.4 GB / 19.0 GiB |
 | `seedvr2` (opt-in) | [Kelsey1217/SeedVR2-3B-NPU-BFP16](https://huggingface.co/Kelsey1217/SeedVR2-3B-NPU-BFP16) | 4.72 GB / 4.39 GiB |
 | `kandinsky_image_sr` (opt-in) | [Kelsey1217/Kandinsky-ImageSR-2.0-NPU-BFP16](https://huggingface.co/Kelsey1217/Kandinsky-ImageSR-2.0-NPU-BFP16) | 5.33 GB / 4.97 GiB |
 | `ming_image_0_2` (opt-in) | [Kelsey1217/Ming-Image-0.2-Design-NPU-BFP16](https://huggingface.co/Kelsey1217/Ming-Image-0.2-Design-NPU-BFP16) | 22.5 GB / 21.0 GiB |
@@ -81,10 +82,11 @@ relative to the current directory as usual.
 | `ltx_video_2B` (opt-in) | [Kelsey1217/LTX-Video-2B-0.9.8-distilled-T2V-I2V-NPU-BFP16](https://huggingface.co/Kelsey1217/LTX-Video-2B-0.9.8-distilled-T2V-I2V-NPU-BFP16) | 20.0 GB / 18.6 GiB |
 | `minimax_h3` (opt-in) | none: converted on your computer (see below) | about 69 GiB |
 
-All twelve repositories are public. The first seven are enabled by default (Qwen since Beta 4, FLUX.3 and
-MOSS-Image-SFT since Beta 7). SeedVR2, Kandinsky ImageSR, Ming-Image, Wan2.2 and LTX-Video are opt-in.
+All thirteen repositories are public. The first eight are enabled by default (Qwen since Beta 4, FLUX.3 and
+MOSS-Image-SFT since Beta 7, Ideogram since v0.2.2). SeedVR2, Kandinsky ImageSR, Ming-Image, Wan2.2 and LTX-Video are opt-in.
 FLUX.2 text-to-image and image editing share the `flux2_klein_4B` weights, FLUX.3 text-to-image and image
-editing the `flux3_image_klein` weights, and Ming-Image's two modes the `ming_image_0_2` weights.
+editing the `flux3_image_klein` weights, Ideogram's two modes the `ideogram_4_6_dev` weights, and Ming-Image's
+two modes the `ming_image_0_2` weights.
 
 MiniMax H3 (opt-in, `--only minimax_h3`) has no packed repository: the MiniMax H3 Community License does not
 let VigenFlow redistribute its weights. After you type `I agree`, `prepare_base.exe` downloads the official
@@ -104,6 +106,7 @@ download also requests the repo's root `config.json` once, which is how Hugging 
 
 FLUX.3 image klein's weights are under the FLUX Kommunity License: `prepare_base.exe` prints its link and
 waits for `I agree` (or `--accept_license`), and keeps `LICENSE` and `Notice` in the model folder.
+Ideogram 4.6 dev is under the Ideogram Non-Commercial Model Agreement, with the same prompt (see below).
 MOSS-Image-SFT is Apache 2.0, with no prompt; its LoRAs are not in the package and download on first use.
 
 The Krea 2 Turbo weights are under the Krea 2 Community License (not Apache 2.0), so before downloading
@@ -158,6 +161,27 @@ The published release was downloaded and unpacked with `prepare_base.exe` withou
 All four shard hashes matched the local package; all 1,398 restored payload/metadata files passed SHA256
 checks, and the remaining preparation manifest retained its provenance with the download origin added.
 License/notice bytes, download-cache cleanup and a second-run `up to date` check passed on Linux.
+
+### Ideogram 4.6 dev
+
+The Ideogram weights are converted from
+[ideogram-ai/Ideogram-4.6-dev](https://huggingface.co/ideogram-ai/Ideogram-4.6-dev) at commit
+`3293483fef40536b15b2edbb9696ecb870432493`. To download only this model:
+
+```bash
+./prepare_base.exe --only ideogram_4_6_dev
+```
+
+It makes `all_model_weights/ideogram_4_6_dev/`, used for both text to image and image editing. The folder includes
+the FLUX.2 Klein VAE encoder and decoder, so `flux2_klein_4B` is not needed.
+
+The model is under the
+[Ideogram Non-Commercial Model Agreement](../../model_licenses/ideogram_4_6_dev/LICENSE-IDEOGRAM-4-6-NON-COMMERCIAL):
+non-commercial use, and commercial use only while you and your affiliates have annual revenue below US$1 million,
+never as a commercial model service (section 2). Before downloading, the tool shows these terms and asks for
+`I agree`; `--accept_license` accepts them for unattended runs. The VAE is Apache 2.0. `LICENSE`,
+`LICENSE-FLUX.2-VAE` and `Notice` must be inside the shards and are unpacked into the folder; a package or download
+without them fails. The published repo has four shards with 1,210 files.
 
 ### SeedVR2-3B (opt-in)
 
@@ -244,8 +268,8 @@ reviewing the terms. Keep `LICENSE`, `LICENSE-T5` and `Notice` with the weights.
   downloaded. `id` is the output folder under the weights root (the `--weights_path` of that model's
   `run.exe`).
 - `recipe`, `source` and `revision` describe the checkpoint the packed weights were converted from. They
-  identify a model folder that is already up to date. Krea recipes/sources and the Qwen Image 2.1 Turbo
-  id, recipe or exact upstream source turn on their respective license prompts. Other Qwen checkpoints
+  identify a model folder that is already up to date. Krea recipes/sources and the Qwen Image 2.1 Turbo,
+  FLUX.3 image klein or Ideogram 4.6 dev id, recipe or exact upstream source turn on their respective license prompts. Other Qwen checkpoints
   are not assumed to have this license.
 - Check where the folders go before the first run: if your weights are somewhere else, change
   `"weights_root"` or pass `--weights_root`; otherwise the models are downloaded again into the new place.
