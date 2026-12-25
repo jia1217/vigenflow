@@ -89,6 +89,11 @@ bool is_flux3_image_klein(const ModelEntry& m) {
            m.source == "black-forest-labs/flux-3-image-klein";
 }
 
+bool is_ideogram(const ModelEntry& m) {
+    return m.id == "ideogram_4_6_dev" || m.recipe == "ideogram_4_6_dev" ||
+           m.source == "ideogram-ai/Ideogram-4.6-dev";
+}
+
 // Models whose license requires the LICENSE and attribution Notice to travel with the weights.
 bool needs_notices(const ModelEntry& m) { return is_qwen_image_turbo(m) || is_flux3_image_klein(m); }
 
@@ -98,6 +103,7 @@ bool is_ltx_video(const ModelEntry& m) {
 
 std::vector<std::string> required_notice_files(const ModelEntry& m) {
     if (is_ltx_video(m)) return {"LICENSE", "LICENSE-T5", "Notice"};
+    if (is_ideogram(m)) return {"LICENSE", "LICENSE-FLUX.2-VAE", "Notice"};  // includes the FLUX.2 Klein VAE
     if (needs_notices(m)) return {"LICENSE", "Notice"};
     return {};
 }
@@ -146,6 +152,11 @@ std::string own_license(const ModelEntry& m) {
         return "FLUX Kommunity License v.1.0 (" + packed_url + "LICENSE) from Black Forest Labs Inc.: "
                "non-commercial use; commercial use of Outputs only for Qualifying Users (under US$5M annual "
                "revenue), see https://bfl.ai/licensing. Retain LICENSE and Notice with redistributed weights.";
+    if (is_ideogram(m))
+        return "Ideogram Non-Commercial Model Agreement (" + packed_url + "LICENSE) from Ideogram, Inc.: "
+               "non-commercial use; commercial use only while you and your affiliates have annual revenue below "
+               "US$1 million, and never as a commercial model service (section 2). Retain LICENSE and Notice with "
+               "any copy of the weights.";
     if (is_minimax_h3(m)) return minimax_h3_license_terms();
     if (m.recipe == "krea2_turbo" || m.source.starts_with("krea/"))
         return "Krea 2 Community License Agreement (" + packed_url +

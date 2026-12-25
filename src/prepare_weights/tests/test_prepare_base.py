@@ -415,6 +415,69 @@ def main():
             assert "missing or empty LICENSE-T5" in run(*pack_ltx, expected=1)
             print("PASS: LTX-Video catalog, license, Beta 8 upgrade and T5 notice validation", flush=True)
 
+            # Ideogram: the shipped catalog entry with the repo's own license files. It holds the FLUX.2 Klein VAE,
+            # so LICENSE-FLUX.2-VAE is required too.
+            ideo_id = "ideogram_4_6_dev"
+            ideo_repo = "Kelsey1217/Ideogram-4.6-dev-NPU-BFP16"
+            ideo_options = ("--config", Path(__file__).resolve().parents[1] / "prepare_models.jsonc", "--only", ideo_id)
+            ideo_source = root / "ideogram source" / ideo_id
+            ideo_packed = root / "ideogram packed"
+            ideo_installed = root / "ideogram installed" / ideo_id
+            pack_ideo = (*ideo_options, "--pack", "--weights_root", ideo_source.parent, "--shard_gb", "0.00001")
+            install_ideo = (*ideo_options, "--weights_root", ideo_installed.parent)
+            for stage_name in ("text_packed_weights", "denoising_packed_weights", "vae_encoder_packed_weights",
+                               "vae_decoder_packed_weights"):
+                (ideo_source / stage_name).mkdir(parents=True)
+                (ideo_source / stage_name / "w_BFP.bin").write_bytes(bytes(range(256)) * 2 + stage_name.encode())
+            ideo_licenses = Path(__file__).resolve().parents[3] / "model_licenses" / ideo_id
+            for name, original in (("LICENSE", "LICENSE-IDEOGRAM-4-6-NON-COMMERCIAL"),
+                                   ("LICENSE-FLUX.2-VAE", "LICENSE-FLUX.2-VAE"), ("Notice", "Notice")):
+                shutil.copyfile(ideo_licenses / original, ideo_source / name)
+            (ideo_source / "prepare_manifest.json").write_text(json.dumps({
+                "id": ideo_id, "recipe": ideo_id, "recipe_version": 2,
+                "source": "ideogram-ai/Ideogram-4.6-dev", "commit": "3293483fef40536b15b2edbb9696ecb870432493",
+            }), encoding="utf-8")
+            run(*pack_ideo, "--pack_dir", ideo_packed)
+            repos[ideo_repo] = {p.name: p.read_bytes() for p in (ideo_packed / ideo_id).iterdir()}
+            for answer in (None, "no\n"):
+                before = len(requests)
+                log = run(*install_ideo, expected=1, stdin_text=answer)
+                assert "Ideogram Non-Commercial Model Agreement" in log and "US$1 million" in log, log
+                assert f"https://huggingface.co/{ideo_repo}/blob/main/LICENSE)" in log and "not accepted" in log, log
+                assert not any(path.endswith(".safetensors") for path, _ in requests[before:]), requests[before:]
+                assert not ideo_installed.exists(), log
+            run(*install_ideo, stdin_text="I agree\n")
+            for original in ideo_source.rglob("*"):
+                if original.is_file() and original.name != "prepare_manifest.json":
+                    assert original.read_bytes() == (ideo_installed / original.relative_to(ideo_source)).read_bytes(), original
+            log = run(*install_ideo)
+            assert "up to date" in log and "type I agree" not in log, log
+
+            # Installs made before the VAE was added have the same source commit but recipe version 1.
+            manifest = json.loads((ideo_installed / "prepare_manifest.json").read_text())
+            manifest["recipe_version"] = 1
+            manifest["packed"]["blobs"] = {}
+            (ideo_installed / "prepare_manifest.json").write_text(json.dumps(manifest))
+            shutil.rmtree(ideo_installed / "vae_decoder_packed_weights")
+            log = run(*install_ideo, "--accept_license")
+            assert "accepted with --accept_license" in log, log
+            assert (ideo_installed / "vae_decoder_packed_weights/w_BFP.bin").is_file(), log
+
+            good_index = repos[ideo_repo]["model.safetensors.index.json"]
+            for name in ("LICENSE", "LICENSE-FLUX.2-VAE", "Notice"):
+                index = json.loads(good_index)
+                del index["weight_map"][name]
+                repos[ideo_repo]["model.safetensors.index.json"] = json.dumps(index).encode()
+                log = run(*install_ideo, "--force", "--accept_license", expected=1)
+                assert "packed index must include " + name + " " in log, log
+                assert (ideo_installed / name).read_bytes() == (ideo_source / name).read_bytes()
+                data = (ideo_source / name).read_bytes()
+                (ideo_source / name).unlink()
+                log = run(*pack_ideo, "--pack_dir", root / "invalid pack", expected=1)
+                assert "missing or empty " + name in log, log
+                (ideo_source / name).write_bytes(data)
+            print("PASS: Ideogram catalog, license prompt, VAE upgrade, all three notices required", flush=True)
+
             # One run per weights root; the lock goes away with the process that held it.
             write_config([dict(tiny, packed_repo="fixture/blocked")])
             lock_root = root / "lock weights"
