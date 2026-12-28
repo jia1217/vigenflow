@@ -33,13 +33,11 @@ See the [v0.2.4 release notes](https://github.com/jia1217/vigenflow/releases/tag
   <sub><b>v0.2.3 web UI</b> · Kandinsky ImageSR 2.0, 1024 × 704 → 2048 × 1408 (×2, strength 2) in 27.6 s · <b>Before / after</b> slider</sub>
 </p>
 
-<p align="center"><sub><a href="docs/examples/ideogram-4.6-dev.md">Ideogram 4.6 dev example and settings</a> · <a href="docs/examples/minimax-h3.md">MiniMax-H3 examples</a> · <a href="docs/examples/ltx-video-2B.md">LTX-Video 2B examples</a></sub></p>
-
 ---
 
 ## 🧠 Supported Models
 
-Choose a **model ID** in Studio or use it in the API. In Studio, select the base model and add a reference to edit. To download a model, see [Getting Started](#-getting-started). Click a model name to see its examples.
+Click a model name for its examples. The [Models page](https://jia1217.github.io/vigenflow/models) has the download names, sizes, defaults and notes for each model. **Some models limit commercial use or where you can use them;** see [Model licenses](#model-licenses).
 
 ### Text-to-Image
 
@@ -55,10 +53,6 @@ Choose a **model ID** in Studio or use it in the API. In Studio, select the base
 | **[Qwen Image 2.1 Turbo](docs/examples/qwen-image-2.1-turbo.md)** | `qwen-image-2.1-turbo` | 19.6 GB | 8 | 30.1 s | ✅ | ✅ |
 | **[Z-Image-Turbo](docs/examples/z-image-turbo.md)** | `z-image-turbo` | 12 GB | 4 or 8 | 16.8 s (4 steps) | ✅ | ✅ |
 
-**Weights (BFP16)** is the download size of the model weights, which come already converted, mostly to BFP16, the block format the NPU uses. MiniMax-H3 is the exception: its official weights are read from Hugging Face (about 93 GB) and converted on your PC, keeping about 74 GB.
-
-The MOSS row uses its default `turbo4` LoRA. The `dmd8` LoRA uses 8 steps and takes about 23.6 s (one run). Use one or the other, not both. Each is a 1.2 GB download the first time you use it. Without either LoRA, MOSS uses 50 steps and takes about 4.5 minutes.
-
 ### Editing and Upscaling
 
 | Model | Model ID | Input images | Steps | Time | Windows | Ubuntu |
@@ -71,9 +65,7 @@ The MOSS row uses its default `turbo4` LoRA. The `dmd8` LoRA uses 8 steps and ta
 | **[SeedVR2-3B](docs/examples/seedvr2-3B.md)** (upscaling) | `seedvr2-3B` | 1 | 1 | 5.3 s | ✅ | ✅ |
 | **[Kandinsky ImageSR 2.0](docs/examples/kandinsky-imagesr-2.0.md)** (upscaling ×1, ×2, ×4) | `kandinsky-imagesr-2.0` | 1 | 1 | 5 s | ✅ (v0.2.3) | ✅ (v0.2.3) |
 
-Each editing model uses the same download as its text-to-image model. Existing API requests can keep using the `-edit` IDs.
-
-Ideogram defaults to 12 steps. Its 19 GiB download includes the FLUX.2 Klein VAE.
+Each editing model uses the same download as its text-to-image model. In Studio, select the base model and add a reference image.
 
 ### Video
 
@@ -83,31 +75,11 @@ Ideogram defaults to 12 steps. Its 19 GiB download includes the FLUX.2 Klein VAE
 | **[MiniMax-H3](docs/examples/minimax-h3.md)** (LightX2V 4-step LoRA) | `minimax-h3` | Text or image to video, with sound | about 74 GB, converted on your PC (reads about 93 GB) | 4 | about 5.5 min | ✅ (v0.2.1) | ✅ (v0.2.1) |
 | **[Wan2.2 5B](docs/examples/wan2.2-5B.md)** (4-step LoRA merged in) | `wan2.2-5B` | Text to video, image to video | 14.4 GB | 4 | about 3 min 40 s | ✅ (v0.2.4) | ✅ (v0.2.4) |
 
-The LTX-Video times are for its default video, text to video / image to video: 1216 × 704, 4 s at 30 fps (121 frames). A 768 × 512, 2 s video takes about 19 s. For image to video, the first frame is center-cropped to the video size. Sizes are 256 to 1280 pixels per side, in multiples of 32. On Ubuntu, LTX-Video needs `ffmpeg` to save the MP4; `start.sh` offers to install it.
+**Weights (BFP16)** is the download size. BFP16 is the block format the NPU uses.
 
-The MiniMax-H3 time is for a 5.17 s video (124 frames at 24 fps) at 576 × 768 from a first frame, on Windows. Its default is 1024 × 576. Videos are 124 to 345 frames (5.17 to 14.38 s), 256 to 1024 pixels per side in multiples of 32. On Ubuntu, a 1024 × 576, 5.17 s text-to-video takes about 7 minutes. The Windows package includes the FFmpeg it needs for the sound; on Ubuntu, MiniMax-H3 needs `ffmpeg` like LTX-Video.
+**Image times** are for one 1024 × 1024 image on a Ryzen AI 9 HX 370 with Ubuntu, without model loading. **Video times** are for LTX-Video (text / image to video) and Wan2.2 at their default size and length, and for a 5.17 s MiniMax-H3 video at 576 × 768 on Windows. See [how we measure](https://jia1217.github.io/vigenflow/performance).
 
-The Wan2.2 time is for its default video: 1280 × 704, 5 s at 24 fps (121 frames). At 768 × 448, a 2 s video takes about 33 s and a 5 s video about 75 s. A first frame adds only a few seconds at most, and is center-cropped to the video size. Sizes are 448 to 1280 pixels per side, in multiples of 32; sizes with more pixels than 1280 × 704 allow slightly shorter videos. The videos have no sound. On Ubuntu, Wan2.2 also needs `ffmpeg`.
-
-**Image sizes** range from 16 to 2048 pixels per side, in multiples of 16. FLUX.3 starts at 64 pixels. Ideogram and MOSS start at 256 pixels. Ideogram supports aspect ratios up to 6:1. Ming-Image edits images of up to 1.1 megapixels. SeedVR2-3B makes square images only. Kandinsky ImageSR 2.0 keeps the input's shape and goes up to 4096 pixels per side.
-
-**Image timings** cover one 1024 × 1024 image on a Ryzen AI 9 HX 370 with Ubuntu. The [Ideogram times](docs/benchmark.md) are from one v0.2.2 run per task at 12 steps. The Ming-Image times are the middle result of three v0.2.4 runs. The other image times are from Beta 7, usually the middle result of three runs. Image times exclude model loading. Edits use one reference image. Windows times may differ. See [performance details](docs/performance.md) for how we measure them.
-
-**Licenses:** some models limit commercial use. See [License](#-license) before you choose one.
-
-### Compared with AMD Ryzen AI Software 1.8
-
-AMD's [Ryzen AI Software 1.8](https://ryzenai.docs.amd.com/en/latest/sd_demo.html) runs FLUX.1-schnell and FLUX.2-klein-4B on the NPU as preview demos. On the same Ryzen AI 9 HX 370, VigenFlow is faster with prompts twice as long, and it also runs three models that Ryzen AI 1.8 does not:
-
-| Model | VigenFlow Beta 7 | Ryzen AI Software 1.8 |
-| --- | --- | --- |
-| FLUX.1-schnell | 18.2 s, 512 text tokens | ~23 s, 256 text tokens |
-| FLUX.2-klein-4B | 7.7 s, 512 text tokens | ~10 s, 256 text tokens |
-| FLUX.2-klein-4B Edit | 17.2 s | Not supported |
-| Krea 2 Turbo | 42.4 s | Not supported |
-| Z-Image-Turbo | 16.8 s | Not supported |
-
-All times are for one 1024 × 1024 image, and both FLUX comparisons use 4 steps. In our tests, Ryzen AI 1.8's FLUX demos accept prompts of up to 256 text tokens. VigenFlow uses 512 text tokens so that longer prompts fit.
+**Compared with AMD Ryzen AI Software 1.8** on the same PC: FLUX.2-klein-4B takes 7.7 s instead of about 10 s, and FLUX.1-schnell 18.2 s instead of about 23 s, with prompts up to twice as long. See the [full comparison](https://jia1217.github.io/vigenflow/performance#compared-with-amd-ryzen-ai-software-18).
 
 ---
 
@@ -156,14 +128,7 @@ prepare/prepare_base.exe --only flux2_klein_4B
 
 Open **http://127.0.0.1:11285/**.
 
-> **Use `--only` to choose a model.** Without it, the command downloads all enabled models in your package. Kandinsky ImageSR 2.0, LTX-Video, MiniMax-H3, Ming-Image and Wan2.2 are only downloaded when you name them.
-
-To download a different model, use one of these names with `--only`:
-
-- **Text-to-image:** `flux1_schnell`, `krea2_turbo`, `moss_image_sft`, `z_image_turbo`
-- **Text-to-image and editing:** `flux2_klein_4B`, `flux3_image_klein`, `ideogram_4_6_dev`, `ming_image_0_2` (22.5 GB), `qwen_image_2_1_turbo`
-- **Upscaling:** `seedvr2` (4.7 GB), `kandinsky_image_sr` (5 GB)
-- **Video:** `ltx_video_2B` (20.0 GB), `wan2_2_5B` (14.4 GB), `minimax_h3` (about 74 GB of BFP16 weights, converted on your PC after you accept its license; see [Model licenses](#model-licenses))
+To download another model, change the name after `--only`; the [model tables](https://jia1217.github.io/vigenflow/models) list them. Without `--only`, the command downloads every model that is enabled in your package.
 
 ### 3. Make an image
 
@@ -173,35 +138,13 @@ To download a different model, use one of these names with `--only`:
 
 Press **Ctrl+C** in the terminal to stop VigenFlow.
 
-### Upgrading to v0.2.4
-
-1. Stop the v0.2.3 server.
-2. Extract v0.2.4 into its own folder, beside your `all_model_weights` folder, to reuse your existing downloads. Don't copy its files into an older VigenFlow folder.
-3. To add a new model, run the downloader from the v0.2.4 folder. For Ming-Image, use `ming_image_0_2` instead of `wan2_2_5B`:
-   - Windows: `.\prepare\prepare_base.exe --only wan2_2_5B`
-   - Ubuntu: `prepare/prepare_base.exe --only wan2_2_5B`
-4. If you added your own LoRAs, copy those entries into the same model's `loras.jsonc` file in v0.2.4.
-
-Coming from v0.2.2 or older? To add Kandinsky ImageSR 2.0, also run `--only kandinsky_image_sr`.
-
-Coming from v0.2.1 or older? To add Ideogram 4.6 dev, also run `--only ideogram_4_6_dev`, then review the [license](#model-licenses) and type `I agree` if you accept it.
-
-### Upgrading from Beta 8
-
-1. Stop the Beta 8 server.
-2. Extract Beta 9 beside your `all_model_weights` folder. The image models keep using the weights you already have.
-3. If you use LTX-Video, run the Beta 9 downloader once from the Beta 9 folder. It replaces the Beta 8 LTX-Video weights with the new ones (20.0 GB) that image-to-video needs:
-   - Windows: `.\prepare\prepare_base.exe --only ltx_video_2B`
-   - Ubuntu: `prepare/prepare_base.exe --only ltx_video_2B`
-4. If you added your own LoRAs, copy those entries into the same model's `loras.jsonc` file in Beta 9.
-
-Coming from Beta 7 or older? Also see the [Beta 8 release notes](https://github.com/jia1217/vigenflow/releases/tag/v0.2.0-beta.8) for the text-encoder files of FLUX.2, Krea 2 and Z-Image.
+**Upgrading?** Extract the new version beside your `all_model_weights` folder to keep your downloads. See [Upgrade](https://jia1217.github.io/vigenflow/upgrading).
 
 ### 🐳 Docker or Podman (Ubuntu)
 
-The Dockerfile uses the v0.2.4 Ubuntu package, XRT and `ffmpeg`. In the installer, choose **13** for Ming-Image 0.2 Design or **14** for Wan2.2 5B. On the host you need only the NPU driver ([above](#-install-the-npu-driver-one-time)). Docker Desktop and WSL2 can't see the NPU, so use Docker Engine or Podman on Linux.
+You need only the NPU driver ([above](#-install-the-npu-driver-one-time)). Use Docker Engine or Podman on Linux; Docker Desktop and WSL2 can't see the NPU.
 
-**One command:** it checks the driver, installs Docker if you have neither Docker nor Podman, asks which models to download, and starts VigenFlow:
+This command checks the driver, installs Docker if you have neither Docker nor Podman, asks which models to download, and starts VigenFlow:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/jia1217/vigenflow/main/docker/install.sh | bash
@@ -209,22 +152,11 @@ curl -fsSL https://raw.githubusercontent.com/jia1217/vigenflow/main/docker/insta
 
 Open **http://localhost:11283/**. Run the same command again to update VigenFlow or add models; your weights are kept.
 
-**By hand:** download the weights into a volume once, then start the server:
-
-```bash
-docker run --rm -it -v vigenflow-weights:/opt/vigenflow/all_model_weights \
-  ghcr.io/jia1217/vigenflow:latest prepare --only flux2_klein_4B
-
-docker run -d --name vigenflow --device /dev/accel --ulimit memlock=-1:-1 \
-  -p 127.0.0.1:11283:11283 -v vigenflow-weights:/opt/vigenflow/all_model_weights \
-  --restart unless-stopped ghcr.io/jia1217/vigenflow:latest --model flux2-klein-4B
-```
-
-`--device /dev/accel` gives the container the NPU, and `--ulimit memlock=-1:-1` is needed for the NPU buffers. Use the same `--only` names as above, for example `--only ltx_video_2B` for video. See `docker logs -f vigenflow` for the log, and `docker stop vigenflow` to stop it. The [Docker and Podman guide](docs/docker.md) covers Podman, Docker Compose, LoRA tokens, the API and troubleshooting.
+The [Docker and Podman guide](https://jia1217.github.io/vigenflow/docker) covers the manual steps, Podman, Docker Compose, LoRA tokens and the API.
 
 ### Other ways to install
 
-- **[Quick Install](docs/quick-install.md):** one command installs VigenFlow and the models you choose. On Windows, it installs the latest release. On Ubuntu, it uses the Docker image above.
+- **[Quick Install](https://jia1217.github.io/vigenflow/quick-install):** one command for Windows (PowerShell) or Ubuntu (Docker).
 - **[ComfyUI nodes](https://github.com/jia1217/ComfyUI-vigenflow):** use VigenFlow in ComfyUI. Existing workflows can keep using their `-edit` model IDs.
 - **[OpenWebUI](docs/openwebui.md) (optional):** connect it to VigenFlow's OpenAI-compatible API. Tested with Open WebUI v0.11.4.
 - **[Beta 3 manual setup](docs/installation.md):** instructions for the older release packages.
@@ -233,22 +165,18 @@ docker run -d --name vigenflow --device /dev/accel --ulimit memlock=-1:-1 \
 
 ## 💡 Using VigenFlow
 
-- **Live preview** is on by default for supported models. Turn it off in **Advanced settings** without changing the final image. With **Keep denoising weights loaded** enabled, you can reuse the weights after clicking **Stop**.
-- **Edit images:** choose a model under **Generation**, click **Add reference** and describe the change. Type **@** in the prompt to mention an image. Use the before/after slider to compare the result.
-- **Make a transparent image:** choose `ming-image-0.2` and start the prompt with `RGBA, 4-channel, transparent background`.
-- **Upscale an image:** choose `seedvr2-3B` or `kandinsky-imagesr-2.0` under **Upscaling**, add an image and click **Upscale image**. You don't need a prompt. SeedVR2 makes a square size you pick. Kandinsky keeps the image's shape: choose **×1 Enhance**, **×2** or **×4**, and set **Strength** under **Advanced settings**.
-- **Make a video:** choose `ltx-video-2B`, `wan2.2-5B` or `minimax-h3` in the **Video** group, describe the video and generate. The result is an MP4 (with sound for MiniMax-H3). To start from an image, add it under **First frame (optional)**; MiniMax-H3 also takes an optional **Last frame**.
-- **Keep the model loaded:** this is on by default, so the next image with the same model, size and LoRAs starts faster. It also works for LTX-Video and Wan2.2 videos of the same size and length. It uses memory between requests (for example about 8 GB for FLUX.2-klein-4B, 7 GB for Wan2.2 and 3 GB for LTX-Video). To free the memory after every request, untick **Keep denoising weights loaded**.
-- **Use LoRA styles:** select them in the browser. Ideogram, Ming-Image, SeedVR2-3B and Kandinsky ImageSR 2.0 use base weights only. To add or remove styles, edit `server_running/exe_models/<model>/loras.jsonc`, then refresh the page. Most Civitai downloads need your API key in that file's `"civitai_token"` field. Remove the key before you share the file.
-- **Reuse prompts:** save a prompt with **Save as preset**, then type **/** in the prompt box to use it again.
-- **Save every image:** add `-k true` to the start command. Images are saved in `server_running/images`.
-- **Change the port:** add `--port 11286` on Windows, or run `VGF_PORT=11290 ./start.sh` on Ubuntu.
+- **Edit an image:** choose a model under **Generation**, click **Add reference** and describe the change.
+- **Upscale an image:** choose a model under **Upscaling** and add an image. You don't need a prompt.
+- **Make a video:** choose a model in the **Video** group and describe the video. You can also start from a first frame.
+- **Free the memory after each request:** untick **Keep denoising weights loaded**. It is on by default so that the next image starts faster.
+
+[Use Studio](https://jia1217.github.io/vigenflow/studio) also covers transparent images, LoRA styles, saved prompts and changing the port.
 
 ---
 
 ## 🎨 Gallery
 
-These images were made on the NPU at **1024 × 1024**. Click one to see more examples and prompts, or open the **[full gallery](docs/gallery.md)**.
+These images were made on the NPU at **1024 × 1024**. Click one to see more examples and prompts, or open the **[full gallery](https://jia1217.github.io/vigenflow/gallery)**.
 
 <!-- One image per text-to-image model here, up to five per row; the editing table below shows an input image and its edits. Each model's full set and prompts go in docs/gallery.md. -->
 <table>
@@ -272,77 +200,15 @@ These images were made on the NPU at **1024 × 1024**. Click one to see more exa
   </tr>
 </table>
 
-**Multi-reference editing** (Beta 7): three reference images combined into one edit.
-
-<table>
-  <tr>
-    <td width="50%" align="center" valign="top"><a href="assets/examples/beta7/flux2-edit-multi-reference.png"><img src="assets/examples/beta7/flux2-edit-multi-reference.png" width="100%" alt="VigenFlow Studio with FLUX.2-klein-4B Edit and three reference images: a cartoon rabbit, a duck in a brown jacket, and a duck wearing sunglasses. The before/after view shows the rabbit wearing the brown jacket and black sunglasses"></a><br><sub><b>FLUX.2-klein-4B Edit · 3 reference images</b><br>1024 × 1024 · 65 s</sub></td>
-    <td width="50%" align="center" valign="top"><a href="assets/examples/beta7/qwen-edit-multi-reference.png"><img src="assets/examples/beta7/qwen-edit-multi-reference.png" width="100%" alt="VigenFlow Studio with Qwen Image 2.1 Turbo Edit and the same three reference images. The before/after view shows the rabbit wearing the brown jacket and black sunglasses"></a><br><sub><b>Qwen Image 2.1 Turbo Edit · 3 reference images</b><br>1024 × 1024 · 84 s (Beta 6: 93 s)</sub></td>
-  </tr>
-</table>
-
-<details>
-<summary><b>More examples from Beta 4: LoRA styles and image editing</b></summary>
-
-#### Generated images
-
-<table>
-  <tr>
-    <td width="33%" align="center" valign="top"><a href="assets/examples/beta4/flux1-figure.png"><img src="assets/examples/beta4/flux1-figure.png" width="100%" alt="A figure-style character with silver hair, a red coat and a rose-trimmed hat in a snowy setting"></a><br><sub><b>FLUX.1-schnell</b><br>Figure-style portrait</sub></td>
-    <td width="33%" align="center" valign="top"><a href="assets/examples/beta4/qwen-moonlit-portrait.png"><img src="assets/examples/beta4/qwen-moonlit-portrait.png" width="100%" alt="An anime character in a black dress standing among flowers under a full moon"></a><br><sub><b>Qwen Image 2.1 Turbo</b><br>Moonlit anime portrait</sub></td>
-    <td width="33%" align="center" valign="top"><a href="assets/examples/beta4/qwen-gym-portrait.png"><img src="assets/examples/beta4/qwen-gym-portrait.png" width="100%" alt="An anime character with blue hair and a navy hoodie sitting in a sunlit gym"></a><br><sub><b>Qwen Image 2.1 Turbo</b><br>Input for the hair-color edit below</sub></td>
-  </tr>
-</table>
-
-#### LoRA styles
-
-<table>
-  <tr>
-    <td width="50%" align="center" valign="top"><a href="assets/examples/beta4/flux1-asian-mix.png"><img src="assets/examples/beta4/flux1-asian-mix.png" width="100%" alt="VigenFlow UI with FLUX.1-schnell and Asian Mix LoRA selected, showing a portrait outside a temple"></a><br><sub><b>FLUX.1-schnell · Asian Mix LoRA / LoKr</b><br>832 × 1216</sub></td>
-    <td width="50%" align="center" valign="top"><a href="assets/examples/beta4/z-image-anime.png"><img src="assets/examples/beta4/z-image-anime.png" width="100%" alt="VigenFlow UI with Z-Image-Turbo and Anime Style LoRA selected, showing a character leaning on a retro television"></a><br><sub><b>Z-Image-Turbo · Anime Style LoRA</b><br>768 × 1344 · 8 steps</sub></td>
-  </tr>
-  <tr>
-    <td width="50%" align="center" valign="top"><a href="assets/examples/beta4/krea2-melancholy.png"><img src="assets/examples/beta4/krea2-melancholy.png" width="100%" alt="VigenFlow UI with Krea 2 Turbo and Melancholy LoRA selected, showing a ballet dancer in a mirrored costume holding two lights"></a><br><sub><b>Krea 2 Turbo · Melancholy</b><br>1328 × 1936 custom size</sub></td>
-    <td width="50%" align="center" valign="top"><a href="assets/examples/beta4/krea2-engraved-portraits.png"><img src="assets/examples/beta4/krea2-engraved-portraits.png" width="100%" alt="VigenFlow UI with Krea 2 Turbo and Wall Street Journal Style selected, showing three black-and-white engraved portraits"></a><br><sub><b>Krea 2 Turbo · Wall Street Journal Style</b><br>1152 × 896</sub></td>
-  </tr>
-</table>
-
-#### Image editing
-
-<table>
-  <tr>
-    <td width="50%" align="center" valign="top"><a href="assets/examples/beta4/qwen-edit-hair-color.png"><img src="assets/examples/beta4/qwen-edit-hair-color.png" width="100%" alt="VigenFlow Qwen editing UI comparing an anime character's original blue hair with the edited red hair"></a><br><sub><b>Hair-color change · Consistency LoRA</b><br>1216 × 832<br>Change the girl's hair color to red.</sub></td>
-    <td width="50%" align="center" valign="top"><a href="assets/examples/beta4/qwen-edit-realistic-style.png"><img src="assets/examples/beta4/qwen-edit-realistic-style.png" width="100%" alt="VigenFlow Qwen editing UI comparing an anime-style winged character holding a kitten with a more realistic version"></a><br><sub><b>Anime-to-realistic style conversion</b><br>832 × 1216<br>Convert the anime style in the image into a realistic style.</sub></td>
-  </tr>
-</table>
-
-</details>
-
 **Videos:** [v0.2 speed demo](https://www.youtube.com/watch?v=2mQH2Q0H6Nc&list=PLcZNuhm1Td94) · [Setup walkthrough with OpenWebUI Desktop](https://youtu.be/kZaqCE0LnRA?si=5h6zOFKBfm6EKJv9)
 
 ---
 
 ## 🔧 Troubleshooting
 
-### Ubuntu: `run.exe failed with exit code 134` for every model
+**Ubuntu: every model stops with `run.exe failed with exit code 134`?** The NPU driver built into some Linux kernels doesn't work with XRT 2.25. [Install the driver from the Lemonade PPA](#-install-the-npu-driver-one-time) and reboot.
 
-The AMD XDNA driver built into some Linux kernels rejects the messages that XRT 2.25 sends to the NPU. This was reported on kernel `7.0.0-38`. Every model worker then stops, `vgf-serve` prints `run.exe failed with exit code 134`, and `sudo dmesg` shows lines like these:
-
-```text
-Message callback ret -22
-Channel in bad state
-```
-
-To fix it, install the driver from the Lemonade PPA and reboot. The `amdxdna-dkms` package builds the driver for your kernel, and it is loaded instead of the built-in one:
-
-```bash
-sudo add-apt-repository ppa:lemonade-team/stable
-sudo apt update
-sudo apt install amdxdna-dkms
-sudo reboot
-```
-
-After the reboot, `modinfo -n amdxdna` should print a path that contains `updates/dkms`, and `xrt-smi examine` should list the NPU.
+See [Troubleshooting](https://jia1217.github.io/vigenflow/troubleshooting) for this and other problems.
 
 ---
 
