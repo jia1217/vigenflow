@@ -22,6 +22,6 @@ The installer checks the NPU driver, downloads the latest release, asks for an i
 curl -fsSL https://raw.githubusercontent.com/jia1217/vigenflow/main/docker/install.sh | bash
 ```
 
-The installer checks for the NPU driver and offers to install it, installs Docker if you have neither Docker nor Podman, asks which models to download, and starts VigenFlow. When it finishes, open the address it prints, **http://localhost:11283/**: the built-in UI has the image size and LoRA styles. The Docker install no longer includes OpenWebUI. If you installed Beta 3 this way, run the same command to update; your weights are kept. The [Docker and Podman guide](docker.md) shows the same steps by hand, with Podman and Docker Compose.
+The installer checks for the NPU driver and offers to install it, installs Docker if you have neither Docker nor Podman, asks which models to download, and starts VigenFlow. When it finishes, open the address it prints, **<http://localhost:11283/>**: the built-in UI has the image size and LoRA styles. The Docker install no longer includes OpenWebUI. If you installed Beta 3 this way, run the same command to update; your weights are kept. The [Docker and Podman guide](docker.md) shows the same steps by hand, with Podman and Docker Compose.
 
 To use the release packages instead, follow the [manual installation guide](installation.md).

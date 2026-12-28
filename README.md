@@ -39,7 +39,7 @@ Choose a **model ID** in Studio or use it in the API. In Studio, select the base
 | **[FLUX.3 image klein](docs/examples/flux3-image-klein.md)** | `flux3-image-klein` | 11.4 GB | 16 | 29.4 s | ✅ | ✅ |
 | **[Ideogram 4.6 dev](docs/examples/ideogram-4.6-dev.md)** | `ideogram-4.6-dev` | 19 GiB | 1, 4, 8 or 12 | 56 s (12 steps) | ✅ | ✅ |
 | **[Krea 2 Turbo](docs/examples/krea2-turbo.md)** | `krea2-turbo` | 20.3 GB | 8 | 42.4 s | ✅ | ✅ |
-| **[Ming-Image 0.2 Design](docs/examples/ming-image-0.2.md)** | `ming-image-0.2` | 22.5 GB | 12 | 45 s, with loading | ✅ (v0.2.4) | ✅ (v0.2.4) |
+| **[Ming-Image 0.2 Design](docs/examples/ming-image-0.2.md)** | `ming-image-0.2` | 22.5 GB | 12 | 43.6 s | ✅ (v0.2.4) | ✅ (v0.2.4) |
 | **[MOSS-Image-SFT](docs/examples/moss-image-sft.md)** | `moss-image-sft` | 16 GB + LoRA | 4 | 12.6 s | ✅ | ✅ |
 | **[Qwen Image 2.1 Turbo](docs/examples/qwen-image-2.1-turbo.md)** | `qwen-image-2.1-turbo` | 19.6 GB | 8 | 30.1 s | ✅ | ✅ |
 | **[Z-Image-Turbo](docs/examples/z-image-turbo.md)** | `z-image-turbo` | 12 GB | 4 or 8 | 16.8 s (4 steps) | ✅ | ✅ |
@@ -55,7 +55,7 @@ The MOSS row uses its default `turbo4` LoRA. The `dmd8` LoRA uses 8 steps and ta
 | **[FLUX.2-klein-4B Edit](docs/examples/flux2-klein-4B-edit.md)** | `flux2-klein-4B-edit` | 1–4 | 4 | 17.2 s | ✅ | ✅ |
 | **[FLUX.3 image klein Edit](docs/examples/flux3-image-klein-edit.md)** | `flux3-image-klein-edit` | 1–10 | 16 | 65.8 s | ✅ | ✅ |
 | **[Ideogram 4.6 dev Edit](docs/examples/ideogram-4.6-dev.md)** | `ideogram-4.6-dev-edit` | 1–10 | 1, 4, 8 or 12 | 70 s (12 steps) | ✅ | ✅ |
-| **[Ming-Image 0.2 Design Edit](docs/examples/ming-image-0.2.md#edit-the-poster)** | `ming-image-0.2-edit` | 1 | 12 | 93 s, with loading | ✅ (v0.2.4) | ✅ (v0.2.4) |
+| **[Ming-Image 0.2 Design Edit](docs/examples/ming-image-0.2.md#edit-the-poster)** | `ming-image-0.2-edit` | 1 | 12 | 93.8 s | ✅ (v0.2.4) | ✅ (v0.2.4) |
 | **[Qwen Image 2.1 Turbo Edit](docs/examples/qwen-image-2.1-turbo-edit.md)** | `qwen-image-2.1-turbo-edit` | 1–10 | 8 | 41.6 s | ✅ | ✅ |
 | **[SeedVR2-3B](docs/examples/seedvr2-3B.md)** (upscaling) | `seedvr2-3B` | 1 | 1 | 5.3 s | ✅ | ✅ |
 | **[Kandinsky ImageSR 2.0](docs/examples/kandinsky-imagesr-2.0.md)** (upscaling ×1, ×2, ×4) | `kandinsky-imagesr-2.0` | 1 | 1 | 5 s | ✅ (v0.2.3) | ✅ (v0.2.3) |
@@ -70,17 +70,17 @@ Ideogram defaults to 12 steps. Its 19 GiB download includes the FLUX.2 Klein VAE
 | --- | --- | --- | ---: | ---: | ---: | :---: | :---: |
 | **[LTX-Video 2B](docs/examples/ltx-video-2B.md)** (0.9.8 distilled) | `ltx-video-2B` | Text to video, image to video | 20.0 GB | 10 | about 72 s / 74 s | ✅ | ✅ |
 | **[MiniMax-H3](docs/examples/minimax-h3.md)** (LightX2V 4-step LoRA) | `minimax-h3` | Text or image to video, with sound | about 74 GB, converted on your PC (reads about 93 GB) | 4 | about 5.5 min | ✅ (v0.2.1) | ✅ (v0.2.1) |
-| **[Wan2.2 5B](docs/examples/wan2.2-5B.md)** (4-step LoRA merged in) | `wan2.2-5B` | Text to video, image to video | 14.4 GB | 4 | about 3 min 45 s, with loading | ✅ (v0.2.4) | ✅ (v0.2.4) |
+| **[Wan2.2 5B](docs/examples/wan2.2-5B.md)** (4-step LoRA merged in) | `wan2.2-5B` | Text to video, image to video | 14.4 GB | 4 | about 3 min 40 s | ✅ (v0.2.4) | ✅ (v0.2.4) |
 
 The LTX-Video times are for its default video, text to video / image to video: 1216 × 704, 4 s at 30 fps (121 frames). A 768 × 512, 2 s video takes about 19 s. For image to video, the first frame is center-cropped to the video size. Sizes are 256 to 1280 pixels per side, in multiples of 32. On Ubuntu, LTX-Video needs `ffmpeg` to save the MP4; `start.sh` offers to install it.
 
 The MiniMax-H3 time is for a 5.17 s video (124 frames at 24 fps) at 576 × 768 from a first frame, on Windows. Its default is 1024 × 576. Videos are 124 to 345 frames (5.17 to 14.38 s), 256 to 1024 pixels per side in multiples of 32. On Ubuntu, a 1024 × 576, 5.17 s text-to-video takes about 7 minutes. The Windows package includes the FFmpeg it needs for the sound; on Ubuntu, MiniMax-H3 needs `ffmpeg` like LTX-Video.
 
-The Wan2.2 time is for its default video: 1280 × 704, 5 s at 24 fps (121 frames). At 768 × 448, a 2 s video takes about 34 s and a 5 s video about 81 s. A first frame adds only a few seconds at most, and is center-cropped to the video size. Sizes are 448 to 1280 pixels per side, in multiples of 32; sizes with more pixels than 1280 × 704 allow slightly shorter videos. The videos have no sound. On Ubuntu, Wan2.2 also needs `ffmpeg`.
+The Wan2.2 time is for its default video: 1280 × 704, 5 s at 24 fps (121 frames). At 768 × 448, a 2 s video takes about 33 s and a 5 s video about 75 s. A first frame adds only a few seconds at most, and is center-cropped to the video size. Sizes are 448 to 1280 pixels per side, in multiples of 32; sizes with more pixels than 1280 × 704 allow slightly shorter videos. The videos have no sound. On Ubuntu, Wan2.2 also needs `ffmpeg`.
 
 **Image sizes** range from 16 to 2048 pixels per side, in multiples of 16. FLUX.3 starts at 64 pixels. Ideogram and MOSS start at 256 pixels. Ideogram supports aspect ratios up to 6:1. Ming-Image edits images of up to 1.1 megapixels. SeedVR2-3B makes square images only. Kandinsky ImageSR 2.0 keeps the input's shape and goes up to 4096 pixels per side.
 
-**Image timings** cover one 1024 × 1024 image on a Ryzen AI 9 HX 370 with Ubuntu. The [Ideogram times](docs/benchmark.md) are from one v0.2.2 run per task at 12 steps. The Ming-Image times are from single v0.2.4 runs and include model loading. The other image times are from Beta 7, usually the middle result of three runs. Except for Ming-Image, image times exclude model loading. Edits use one reference image. Windows times may differ. See [performance details](docs/performance.md) for how we measure them.
+**Image timings** cover one 1024 × 1024 image on a Ryzen AI 9 HX 370 with Ubuntu. The [Ideogram times](docs/benchmark.md) are from one v0.2.2 run per task at 12 steps. The Ming-Image times are the middle result of three v0.2.4 runs. The other image times are from Beta 7, usually the middle result of three runs. Image times exclude model loading. Edits use one reference image. Windows times may differ. See [performance details](docs/performance.md) for how we measure them.
 
 **Licenses:** some models limit commercial use. See [License](#-license) before you choose one.
 

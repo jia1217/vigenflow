@@ -1,0 +1,27 @@
+{
+  "image": [
+    {"name": "FLUX.1-schnell", "id": "flux1-schnell", "page": "flux1-schnell", "only": "flux1_schnell", "weights": "27 GB", "steps": "4", "time": "18.2 s"},
+    {"name": "FLUX.2-klein-4B", "id": "flux2-klein-4B", "page": "flux2-klein-4B", "only": "flux2_klein_4B", "weights": "8.6 GB", "steps": "4", "time": "7.7 s"},
+    {"name": "FLUX.3 image klein", "id": "flux3-image-klein", "page": "flux3-image-klein", "only": "flux3_image_klein", "weights": "11.4 GB", "steps": "16", "time": "29.4 s"},
+    {"name": "Ideogram 4.6 dev", "id": "ideogram-4.6-dev", "page": "ideogram-4.6-dev", "only": "ideogram_4_6_dev", "weights": "19 GiB", "steps": "1, 4, 8 or 12", "time": "56 s (12 steps)"},
+    {"name": "Krea 2 Turbo", "id": "krea2-turbo", "page": "krea2-turbo", "only": "krea2_turbo", "weights": "20.3 GB", "steps": "8", "time": "42.4 s"},
+    {"name": "Ming-Image 0.2 Design", "id": "ming-image-0.2", "page": "ming-image-0.2", "only": "ming_image_0_2", "weights": "22.5 GB", "steps": "12", "time": "43.6 s", "since": "v0.2.4"},
+    {"name": "MOSS-Image-SFT", "id": "moss-image-sft", "page": "moss-image-sft", "only": "moss_image_sft", "weights": "16 GB + LoRA", "steps": "4", "time": "12.6 s"},
+    {"name": "Qwen Image 2.1 Turbo", "id": "qwen-image-2.1-turbo", "page": "qwen-image-2.1-turbo", "only": "qwen_image_2_1_turbo", "weights": "19.6 GB", "steps": "8", "time": "30.1 s"},
+    {"name": "Z-Image-Turbo", "id": "z-image-turbo", "page": "z-image-turbo", "only": "z_image_turbo", "weights": "12 GB", "steps": "4 or 8", "time": "16.8 s (4 steps)"}
+  ],
+  "edit": [
+    {"name": "FLUX.2-klein-4B Edit", "id": "flux2-klein-4B-edit", "page": "flux2-klein-4B-edit", "only": "flux2_klein_4B", "inputs": "1–4", "steps": "4", "time": "17.2 s"},
+    {"name": "FLUX.3 image klein Edit", "id": "flux3-image-klein-edit", "page": "flux3-image-klein-edit", "only": "flux3_image_klein", "inputs": "1–10", "steps": "16", "time": "65.8 s"},
+    {"name": "Ideogram 4.6 dev Edit", "id": "ideogram-4.6-dev-edit", "page": "ideogram-4.6-dev", "only": "ideogram_4_6_dev", "inputs": "1–10", "steps": "1, 4, 8 or 12", "time": "70 s (12 steps)"},
+    {"name": "Ming-Image 0.2 Design Edit", "id": "ming-image-0.2-edit", "page": "ming-image-0.2", "anchor": "edit-the-poster", "only": "ming_image_0_2", "inputs": "1", "steps": "12", "time": "93.8 s", "since": "v0.2.4"},
+    {"name": "Qwen Image 2.1 Turbo Edit", "id": "qwen-image-2.1-turbo-edit", "page": "qwen-image-2.1-turbo-edit", "only": "qwen_image_2_1_turbo", "inputs": "1–10", "steps": "8", "time": "41.6 s"},
+    {"name": "SeedVR2-3B", "id": "seedvr2-3B", "page": "seedvr2-3B", "note": "(upscaling)", "only": "seedvr2", "inputs": "1", "steps": "1", "time": "5.3 s"},
+    {"name": "Kandinsky ImageSR 2.0", "id": "kandinsky-imagesr-2.0", "page": "kandinsky-imagesr-2.0", "note": "(upscaling ×1, ×2, ×4)", "only": "kandinsky_image_sr", "inputs": "1", "steps": "1", "time": "5 s", "since": "v0.2.3"}
+  ],
+  "video": [
+    {"name": "LTX-Video 2B", "id": "ltx-video-2B", "page": "ltx-video-2B", "note": "(0.9.8 distilled)", "only": "ltx_video_2B", "tasks": "Text to video, image to video", "weights": "20.0 GB", "steps": "10", "time": "about 72 s / 74 s"},
+    {"name": "MiniMax-H3", "id": "minimax-h3", "page": "minimax-h3", "note": "(LightX2V 4-step LoRA)", "only": "minimax_h3", "tasks": "Text or image to video, with sound", "weights": "about 74 GB, converted on your PC (reads about 93 GB)", "steps": "4", "time": "about 5.5 min", "since": "v0.2.1"},
+    {"name": "Wan2.2 5B", "id": "wan2.2-5B", "page": "wan2.2-5B", "note": "(4-step LoRA merged in)", "only": "wan2_2_5B", "tasks": "Text to video, image to video", "weights": "14.4 GB", "steps": "4", "time": "about 3 min 40 s", "since": "v0.2.4"}
+  ]
+}
