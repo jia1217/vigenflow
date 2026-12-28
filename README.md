@@ -1,4 +1,4 @@
-# VigenFlow [![Join Discord](https://img.shields.io/badge/Join-Discord-5865F2?logo=discord&logoColor=white)](https://discord.gg/87DnMjsccu)
+# VigenFlow [![Join Discord](https://img.shields.io/badge/Join-Discord-5865F2?logo=discord&logoColor=white)](https://discord.gg/87DnMjsccu) [![Read the docs](https://img.shields.io/badge/Read-Docs-8257D4)](https://jia1217.github.io/vigenflow/)
 
 **Create, edit and upscale images, and make short videos, on your own PC with an AMD Ryzen AI NPU.**
 
