@@ -34,7 +34,7 @@ Ideogram defaults to 12 steps. Its download includes the FLUX.2 Klein VAE.
 
 ## Editing and upscaling
 
-In Studio, select the base model under **Generation** and add a reference image to edit. Each editing model uses the same download as its text-to-image model.
+In Studio, select the base model under **Generation** and add a reference image to edit. Each editing model uses the same download as its text-to-image model. SeedVR2-3B is a 4.7 GB download, and Kandinsky ImageSR 2.0 is 5 GB. Existing API requests can keep using the `-edit` IDs.
 
 <!-- models:edit -->
 
@@ -62,10 +62,10 @@ In Studio, select the base model under **Generation** and add a reference image 
 
 <!-- /models:video -->
 
-On Ubuntu, all three video models need `ffmpeg` to save the MP4. `start.sh` offers to install it.
+On Ubuntu, all three video models need `ffmpeg` to save the MP4. `start.sh` offers to install it. The Windows package includes the FFmpeg that MiniMax-H3 needs for sound.
 
 - **LTX-Video:** times are for text to video / image to video at the default 1216 × 704, 4 s at 30 fps (121 frames). A 768 × 512, 2 s video takes about 19 s.
-- **MiniMax-H3:** the time is for a 5.17 s video (124 frames at 24 fps) at 576 × 768 from a first frame, on Windows. On Ubuntu, a 1024 × 576, 5.17 s text-to-video takes about 7 minutes.
+- **MiniMax-H3:** the time is for a 5.17 s video (124 frames at 24 fps) at 576 × 768 from a first frame, on Windows. On Ubuntu, a 1024 × 576, 5.17 s text-to-video takes about 7 minutes. The default size is 1024 × 576.
 - **Wan2.2:** the time is for the default 1280 × 704, 5 s at 24 fps (121 frames). At 768 × 448, a 2 s video takes about 33 s and a 5 s video about 75 s. The videos have no sound.
 
 ## Sizes
