@@ -1,0 +1,14 @@
+{
+  "name": "vigenflow-docs",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "tables": "python3 scripts/model_tables.py",
+    "dev": "vitepress dev . --host 127.0.0.1 --port 8791",
+    "build": "python3 scripts/model_tables.py --check && vitepress build . && python3 scripts/check_site.py .vitepress/dist",
+    "preview": "vite preview . --config .vitepress/preview.config.mts"
+  },
+  "devDependencies": {
+    "vitepress": "1.6.4"
+  }
+}

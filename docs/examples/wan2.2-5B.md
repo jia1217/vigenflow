@@ -34,9 +34,11 @@ Describe the motion you want; the image already sets the scene. Movement from a 
 
 | Size | Length | Time | Peak memory |
 | --- | --- | ---: | ---: |
-| 768 × 448 | 2 s (49 frames) | about 34 s | 13 GB |
-| 768 × 448 | 5 s (121 frames) | about 81 s | 13 GB |
-| 1280 × 704 | 5 s (121 frames) | about 3 min 45 s | 16–18 GB |
+| 768 × 448 | 2 s (49 frames) | about 33 s | 13 GB |
+| 768 × 448 | 5 s (121 frames) | about 75 s | 13 GB |
+| 1280 × 704 | 5 s (121 frames) | about 3 min 40 s | 16–18 GB |
+
+These times leave out loading the model, which adds about 3 s.
 
 - Sides are 448 to 1280 pixels, in multiples of 32. Sizes with more pixels than 1280 × 704 allow slightly shorter videos.
 - **Stop** works while a video is being made. With **Keep denoising weights loaded** on, the next video with the same size and length starts sooner. A default-size video then uses up to about 22 GB.
