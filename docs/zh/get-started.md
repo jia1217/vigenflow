@@ -35,8 +35,7 @@ sudo reboot
 
 下载适合你系统的 v0.2.4 软件包并解压：
 
-- [Windows（ZIP）](https://github.com/jia1217/vigenflow/releases/download/v0.2.4/vgf_0.2.4_windows_amd64.zip)
-- [Ubuntu（ZIP）](https://github.com/jia1217/vigenflow/releases/download/v0.2.4/vgf_0.2.4_ubuntu_amd64.zip)
+**[下载 Windows 版（v0.2.4）](https://github.com/jia1217/vigenflow/releases/download/v0.2.4/vgf_0.2.4_windows_amd64.zip)** · **[下载 Ubuntu 版（v0.2.4）](https://github.com/jia1217/vigenflow/releases/download/v0.2.4/vgf_0.2.4_ubuntu_amd64.zip)**
 
 已经装有旧版本？请看[升级](upgrading.md)。
 

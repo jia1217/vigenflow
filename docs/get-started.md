@@ -35,8 +35,7 @@ After the reboot, `xrt-smi examine` should list the NPU.
 
 Download the v0.2.4 package for your system and extract it:
 
-- [Windows (ZIP)](https://github.com/jia1217/vigenflow/releases/download/v0.2.4/vgf_0.2.4_windows_amd64.zip)
-- [Ubuntu (ZIP)](https://github.com/jia1217/vigenflow/releases/download/v0.2.4/vgf_0.2.4_ubuntu_amd64.zip)
+**[Download for Windows (v0.2.4)](https://github.com/jia1217/vigenflow/releases/download/v0.2.4/vgf_0.2.4_windows_amd64.zip)** · **[Download for Ubuntu (v0.2.4)](https://github.com/jia1217/vigenflow/releases/download/v0.2.4/vgf_0.2.4_ubuntu_amd64.zip)**
 
 Already have an older version? See [Upgrade](upgrading.md).
 

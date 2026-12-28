@@ -16,6 +16,11 @@ hero:
     - theme: alt
       text: 解决问题
       link: /zh/troubleshooting
+downloads:
+  - text: 下载 Windows 版（v0.2.4）
+    link: https://github.com/jia1217/vigenflow/releases/download/v0.2.4/vgf_0.2.4_windows_amd64.zip
+  - text: 下载 Ubuntu 版（v0.2.4）
+    link: https://github.com/jia1217/vigenflow/releases/download/v0.2.4/vgf_0.2.4_ubuntu_amd64.zip
 features:
   - title: 生成图像
     details: 九个文生图模型。FLUX.2-klein-4B 生成一张 1024 × 1024 图像只需 7.7 秒。

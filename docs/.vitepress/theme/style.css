@@ -45,6 +45,11 @@
 /* Text and picture share one middle line. */
 @media (min-width: 1200px) { .VPHero .container { align-items: center; min-height: 470px; } }
 
+.downloads { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 22px; font-size: 15px; font-weight: 600; line-height: 1.7; }
+.downloads a { color: var(--vp-c-brand-1); }
+.downloads a:hover { text-decoration: underline; text-underline-offset: 4px; }
+@media (max-width: 959px) { .downloads { justify-content: center; } }
+
 .VPHero .image-bg { display: none; }
 .hero-box { width: 212px; line-height: 0; }
 .hero-box svg { width: 100%; height: auto; overflow: visible; }
@@ -70,3 +75,6 @@
   :lang(zh) .VPHero .heading .text { font-size: 25px; }
   .VPHero .tagline br { display: none; }
 }
+
+/* Download links in the text are bold, as in the README. */
+.vp-doc p > strong > a { font-weight: 600; }
