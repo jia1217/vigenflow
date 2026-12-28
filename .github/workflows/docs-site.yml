@@ -1,6 +1,6 @@
 name: Docs site
 
-# Builds the website from docs/ and publishes it to GitHub Pages.
+# Builds the website from docs/ and publishes it to GitHub Pages and as a Docker image.
 # Pull requests only build it, which also checks links and the model tables.
 on:
   push:
@@ -49,3 +49,28 @@ jobs:
     steps:
       - uses: actions/deploy-pages@v5
         id: deploy
+
+  # The same site as an image, ghcr.io/<owner>/vigenflow-docs. Pull requests build and test it only.
+  package:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/${{ github.repository_owner }}/vigenflow-docs:latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -f docs/Dockerfile -t "$IMAGE" .
+      - name: Check that the image serves the site
+        run: |
+          docker run -d --name docs -p 8080:8080 "$IMAGE"
+          for page in "" zh/ get-started zh/models.html logo.svg; do
+            curl -fsS --retry 10 --retry-delay 1 --retry-all-errors -o /dev/null -w "%{http_code} /$page\n" "http://localhost:8080/$page"
+          done
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/no-such-page)" = 404
+      - name: Publish the image
+        if: github.ref == 'refs/heads/main'
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker push "$IMAGE"
