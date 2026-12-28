@@ -18,6 +18,13 @@ const readme: Record<string, string> = {
   '-install-the-npu-driver-one-time': 'get-started.md#install-the-npu-driver',
   '2-download-a-model-and-start-vigenflow': 'get-started.md#download-a-model-and-start-vigenflow',
 }
+const readmeZh: Record<string, string> = {
+  '': 'zh/index.md',
+  '-supported-models': 'zh/models.md',
+  '-getting-started': 'zh/get-started.md',
+  '-install-the-npu-driver-one-time': 'zh/get-started.md#安装-npu-驱动',
+  '2-download-a-model-and-start-vigenflow': 'zh/get-started.md#下载模型并启动-vigenflow',
+}
 
 // Full-size images and videos that a page links to. They are served from /media/.
 const media = new Set<string>()
@@ -32,9 +39,11 @@ function mapHref(href: string, page: string, base: string, html: boolean): strin
   const from = path.posix.dirname(page)
   let target = path.posix.normalize(path.posix.join(from, file))
   let anchor = hash
+  const zh = page.startsWith('zh/')
   if (target === '../README.md') {
-    if (!(hash in readme)) throw new Error(`${page}: README section #${hash} has no page on the site`)
-    ;[target, anchor = ''] = readme[hash].split('#')
+    const sections = zh ? readmeZh : readme
+    if (!(hash in sections)) throw new Error(`${page}: README section #${hash} has no page on the site`)
+    ;[target, anchor = ''] = sections[hash].split('#')
   } else if (target.startsWith('../assets/')) {
     const name = target.slice('../assets/'.length)
     media.add(name)
@@ -43,6 +52,8 @@ function mapHref(href: string, page: string, base: string, html: boolean): strin
     return GITHUB + target.slice(3) + (hash && `#${hash}`)
   } else if (githubOnly.includes(target)) {
     return `${GITHUB}docs/${target}` + (hash && `#${hash}`)
+  } else if (zh && target.startsWith('examples/')) {
+    target = `zh/${target}` // the Chinese site has every example page, see zh/examples/
   }
   let rel = path.posix.relative(from, target)
   if (html) rel = rel.replace(/(^|\/)index\.md$/, '$1').replace(/\.md$/, '.html')

@@ -4,7 +4,7 @@
   --vp-c-brand-2: #6a40b8;
   --vp-c-brand-3: #8257d4;
   --vp-c-brand-soft: #f4edfe;
-  --vp-font-family-base: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Noto Sans CJK SC', sans-serif;
+  --vp-font-family-base: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif;
   --vp-font-family-mono: ui-monospace, 'Cascadia Code', Consolas, 'DejaVu Sans Mono', monospace;
   --vp-home-hero-name-color: var(--vp-c-brand-1);
   --vp-c-bg: #faf8fd;       /* page */
@@ -62,3 +62,11 @@
 /* Example galleries are HTML tables of pictures. */
 .vp-doc td > a > img { border-radius: 8px; }
 .vp-doc td sub { display: block; margin-top: 6px; font-size: 13px; line-height: 1.5; vertical-align: baseline; }
+
+/* Chinese can break a line at any character, so the short texts keep their own line breaks. */
+:lang(zh) .VPHero .heading .text br { display: inline; }
+:lang(zh) .vp-doc th { white-space: nowrap; }
+@media (max-width: 639px) {
+  :lang(zh) .VPHero .heading .text { font-size: 25px; }
+  .VPHero .tagline br { display: none; }
+}
