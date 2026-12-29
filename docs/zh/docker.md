@@ -1,6 +1,6 @@
 # 用 Docker 或 Podman 运行 VigenFlow
 
-Dockerfile 打包了 [VigenFlow v0.2.4](https://github.com/jia1217/vigenflow/releases/tag/v0.2.4)，包括 Studio、API 服务器、模型下载程序、XRT 和 `ffmpeg`。镜像中有九个图像生成模型、五种编辑模式、SeedVR2 和 Kandinsky ImageSR 2.0 放大模型以及三个视频模型的 NPU 文件。主机需要 NPU 驱动和容器引擎。模型权重和 LoRA 保存在单独的卷中。
+Dockerfile 打包了 [VigenFlow v0.2.5](https://github.com/jia1217/vigenflow/releases/tag/v0.2.5)，包括 Studio、API 服务器、模型下载程序、XRT 和 `ffmpeg`。镜像中有十个图像生成模型、六种编辑模式、SeedVR2 和 Kandinsky ImageSR 2.0 放大模型以及三个视频模型的 NPU 文件。主机需要 NPU 驱动和容器引擎。模型权重和 LoRA 保存在单独的卷中。
 
 ## 快速开始
 
@@ -33,14 +33,15 @@ curl -fsSL https://raw.githubusercontent.com/jia1217/vigenflow/main/docker/insta
 | 12 | Kandinsky ImageSR 2.0 | `kandinsky_image_sr` |
 | 13 | Ming-Image 0.2 Design | `ming_image_0_2` |
 | 14 | Wan2.2 5B | `wan2_2_5B` |
+| 15 | [MiniMax-H3-Image](../examples/minimax-h3-image.md) | `minimax_h3_image` |
 
-在 **Generation** 下选择 FLUX.2、FLUX.3、Qwen、Ideogram 或 Ming-Image，再添加参考图，就可以编辑图像。移除所有参考图，则根据文字生成。**Live preview** 在支持的模型上默认开启。点击 **Stop** 可以中断运行。Ideogram 的两种任务共用一份 19 GiB 的下载，其中包含 FLUX.2 Klein VAE。
+在 **Generation** 下选择 FLUX.2、FLUX.3、Qwen、Ideogram、Ming-Image 或 MiniMax-H3-Image，再添加参考图，就可以编辑图像。移除所有参考图，则根据文字生成。**Live preview** 在支持的模型上默认开启。点击 **Stop** 可以中断运行。Ideogram 的两种任务共用一份 19 GiB 的下载，其中包含 FLUX.2 Klein VAE。
 
 在 **Upscaling** 下，选择 SeedVR2 可以输出正方形图像；选择 Kandinsky ImageSR 2.0 可以增强（×1）或放大（×2、×4）图像，并保持宽高比。在 **Video** 下，Wan2.2、LTX-Video 和 MiniMax H3 接受提示词和可选的首帧。MiniMax H3 还接受尾帧，以及声音和音乐的描述。
 
 再次运行同一条命令，可以更新 VigenFlow 或添加模型。安装脚本的所有设置见 [`docker/install.sh`](../../docker/install.sh)。
 
-把 `VIGENFLOW_MODELS` 设为表中下载名称的列表，用逗号分隔。`VIGENFLOW_MODELS=all` 表示全部十四套权重，包括三个视频模型。
+把 `VIGENFLOW_MODELS` 设为表中下载名称的列表，用逗号分隔。`VIGENFLOW_MODELS=all` 表示全部十五套权重，包括三个视频模型。
 
 如果要无人值守下载，请先阅读[模型许可证](../../MODEL_LICENSES.md)，并只为你接受的条款设置变量。每个变量对应一个模型。没有设置时，下载程序会在终端中询问；如果没有终端，则跳过需要接受条款的新下载。
 
@@ -51,9 +52,18 @@ curl -fsSL https://raw.githubusercontent.com/jia1217/vigenflow/main/docker/insta
 | FLUX.3 image klein | `VIGENFLOW_ACCEPT_FLUX3_LICENSE=yes` |
 | LTX-Video 2B | `VIGENFLOW_ACCEPT_LTX_LICENSE=yes` |
 | MiniMax H3 | `VIGENFLOW_ACCEPT_MINIMAX_H3_LICENSE=yes` |
+| MiniMax-H3-Image | `VIGENFLOW_ACCEPT_MINIMAX_H3_IMAGE_LICENSE=yes` |
 | Ideogram 4.6 dev | `VIGENFLOW_ACCEPT_IDEOGRAM_LICENSE=yes` |
 
 VigenFlow 不重新分发 MiniMax H3 权重：`minimax_h3` 会从 Hugging Face 下载官方文件，在容器中转换，并存入权重卷。MiniMax H3 Community License 在美国、欧盟、英国和韩国不授予任何权利；如果你在这些地区，请先向 MiniMax 申请许可证：<https://platform.minimax.io/h3-license> 。
+
+MiniMax-H3-Image 的方式相同，但有自己的许可证。除非 MiniMax 向你授予[许可证](https://platform.minimax.io/console/license)，否则它在上述地区同样不授予任何权利。它会读取约 93 GB，占用 64 GiB 磁盘空间。如果卷中已有 MiniMax H3，则读取约 41 GB，占用 24 GiB，所以两个都要用时，请先下载 MiniMax H3。
+
+### 从 v0.2.4 更新
+
+v0.2.5 镜像发布后，再次运行安装脚本。它会替换容器，并继续使用 `vigenflow-weights` 卷。选择一个已安装的模型可以保持现有设置，或选择 **15** 添加 MiniMax-H3-Image。要明确指定它，请在[启动服务器](#启动服务器)时使用 `--model minimax-h3-image`。
+
+如果你自己运行 `prepare`，请写明模型：从 v0.2.5 开始，不加 `--only` 就不会下载任何内容。
 
 ### 从 v0.2.3 更新
 
@@ -111,7 +121,7 @@ v0.2.2 镜像发布后，再次运行安装脚本。它会替换容器，并继�
 
   主机不需要 XRT，镜像中已经包含。用 `ls -l /dev/accel/accel0` 检查 NPU 是否存在。
 - Docker Engine 或 Podman。Docker Desktop 不能用：它在虚拟机中运行容器，虚拟机访问不到 NPU。
-- 全部十四套权重约需 274 GB 磁盘空间（转换 MiniMax H3 时约需 80 GB 可用空间），每个 MOSS LoRA 1.2 GB，下载过程中最多还需要 10 GB。单独使用 Qwen 约需 19.6 GB，可用于两种任务。
+- 全部十五套权重约需 300 GB 磁盘空间（转换 MiniMax H3 时约需 80 GB 可用空间），每个 MOSS LoRA 1.2 GB，下载过程中最多还需要 10 GB。单独使用 Qwen 约需 19.6 GB，可用于两种任务。
 
 ## 获取镜像
 
@@ -121,7 +131,7 @@ v0.2.2 镜像发布后，再次运行安装脚本。它会替换容器，并继�
 docker pull ghcr.io/jia1217/vigenflow:latest
 ```
 
-v0.2.4 发布后，如果要固定使用这个版本，请把命令中的 `ghcr.io/jia1217/vigenflow:latest` 都换成 `ghcr.io/jia1217/vigenflow:0.2.4`。
+v0.2.5 发布后，如果要固定使用这个版本，请把命令中的 `ghcr.io/jia1217/vigenflow:latest` 都换成 `ghcr.io/jia1217/vigenflow:0.2.5`。
 
 也可以在本仓库的检出目录中自己构建：
 
@@ -129,7 +139,7 @@ v0.2.4 发布后，如果要固定使用这个版本，请把命令中的 `ghcr.
 docker build -f docker/Dockerfile -t ghcr.io/jia1217/vigenflow:latest .
 ```
 
-构建时会下载 v0.2.4 的 Ubuntu 发布 ZIP，检查 SHA-256 和版本，并按 ZIP 中的结构放置文件。然后检查软件包的文件哈希和每个程序的运行库。如果构建机器支持 AVX-512，还会用 `--help` 启动每个工作进程。构建不需要 NPU。
+构建时会下载 v0.2.5 的 Ubuntu 发布 ZIP，检查 SHA-256 和版本，并按 ZIP 中的结构放置文件。然后检查软件包的文件哈希和每个程序的运行库。如果构建机器支持 AVX-512，还会用 `--help` 启动每个工作进程。构建不需要 NPU。
 
 ## 下载模型权重（一次）
 
@@ -138,10 +148,10 @@ docker build -f docker/Dockerfile -t ghcr.io/jia1217/vigenflow:latest .
 ```bash
 docker run --rm -it \
   -v vigenflow-weights:/opt/vigenflow/all_model_weights \
-  ghcr.io/jia1217/vigenflow:latest prepare
+  ghcr.io/jia1217/vigenflow:latest prepare --only flux2_klein_4B
 ```
 
-只写 `prepare` 会选择全部九套图像和放大模型的权重（约 140 GB）。要下载指定的模型，请在 `--only` 后使用[下载名称](#快速开始)。例如，`prepare --only ideogram_4_6_dev` 会下载用于生成和编辑的 Ideogram。Kandinsky ImageSR 2.0、Ming-Image 0.2 Design 和视频模型只有在指定名称时才会下载：`--only kandinsky_image_sr`、`ming_image_0_2`、`wan2_2_5B`、`ltx_video_2B` 或 `minimax_h3`。
+在 `--only` 后写上要下载的模型的[下载名称](#快速开始)，用逗号分隔。例如，`prepare --only ideogram_4_6_dev,z_image_turbo` 会下载用于生成和编辑的 Ideogram，以及 Z-Image-Turbo。从 v0.2.5 开始，不加 `--only` 时 `prepare` 不会下载任何内容。`prepare --list` 会列出所有名称。
 
 请保留 `-it`，这样下载程序才能显示需要接受的许可证，并让你输入 `I agree`。`--accept_license` 选项表示接受本次命令所选全部模型的条款。
 
@@ -158,7 +168,7 @@ docker run -d --name vigenflow \
   -p 127.0.0.1:11283:11283 \
   -v vigenflow-weights:/opt/vigenflow/all_model_weights \
   --restart unless-stopped \
-  ghcr.io/jia1217/vigenflow:latest
+  ghcr.io/jia1217/vigenflow:latest --model flux2-klein-4B
 ```
 
 然后打开 **http://localhost:11283/** 。
@@ -167,10 +177,10 @@ docker run -d --name vigenflow \
 - `--ulimit memlock=-1:-1` 让 XRT 可以锁定 NPU 缓冲区的内存。Docker 的默认上限通常是 8 MB，太低了。
 - `-p 127.0.0.1:11283:11283` 让服务器只能从本机访问。`vgf-serve` 没有身份验证，所以只应在你信任的网络中开放其他地址。
 
-服务器选项写在镜像名称之后，与 `vgf-serve` 相同。例如，如果没有下载默认模型 Z-Image-Turbo，可以选择另一个默认模型：
+服务器选项写在镜像名称之后，与 `vgf-serve` 相同。`--model` 设置默认模型；不写时默认为 Z-Image-Turbo。如果你下载的是其他模型，请写它的名称：
 
 ```bash
-docker run ... ghcr.io/jia1217/vigenflow:latest --model flux2-klein-4B
+docker run ... ghcr.io/jia1217/vigenflow:latest --model krea2-turbo
 ```
 
 运行 `docker run --rm ghcr.io/jia1217/vigenflow:latest --help` 可以查看所有选项。
@@ -239,7 +249,7 @@ podman run -d --name vigenflow \
   --group-add keep-groups \
   -p 127.0.0.1:11283:11283 \
   -v vigenflow-weights:/opt/vigenflow/all_model_weights \
-  ghcr.io/jia1217/vigenflow:latest
+  ghcr.io/jia1217/vigenflow:latest --model flux2-klein-4B
 ```
 
 直接运行发布的软件包时，`vgf-serve` 使用的也是你自己的上限。如果 `ulimit -l` 输出的数字很小，例如 8192，请在 `/etc/security/limits.d/` 中提高上限，然后重新登录。在 Fedora 和其他使用 SELinux 的系统上，挂载主机文件夹时请加上 `:Z`（`-v /path/to/all_model_weights:/opt/vigenflow/all_model_weights:Z`）。
@@ -249,7 +259,7 @@ podman run -d --name vigenflow \
 [`docker/compose.yaml`](../../docker/compose.yaml) 用上面的选项启动服务器。请在仓库根目录运行：
 
 ```bash
-docker compose -f docker/compose.yaml run --rm vigenflow prepare    # once
+docker compose -f docker/compose.yaml run --rm vigenflow prepare --only z_image_turbo    # once
 docker compose -f docker/compose.yaml up -d
 ```
 

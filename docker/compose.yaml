@@ -1,7 +1,7 @@
 # VigenFlow with Docker Compose (docs/docker.md). From the repository root:
 #
-#   docker compose -f docker/compose.yaml run --rm vigenflow prepare   # download the weights once
-#   docker compose -f docker/compose.yaml up -d                        # browser UI at http://127.0.0.1:11283/
+#   docker compose -f docker/compose.yaml run --rm vigenflow prepare --only z_image_turbo   # download the weights once
+#   docker compose -f docker/compose.yaml up -d   # browser UI at http://127.0.0.1:11283/
 
 services:
   vigenflow:

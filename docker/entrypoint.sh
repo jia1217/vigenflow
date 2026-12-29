@@ -1,7 +1,7 @@
 #!/bin/sh
 # Entry point of the VigenFlow image (docs/docker.md):
 #   serve [vgf-serve options]        start the server on port 11283 (the default)
-#   prepare [prepare_base options]   download the model weights into the weights volume
+#   prepare --only MODEL[,MODEL]     download model weights into the weights volume (prepare --list: the names)
 #   any other command                run it, for example bash
 set -e
 

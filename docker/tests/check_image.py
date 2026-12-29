@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Check a built Docker/Podman image without an NPU or model weights.
 
-python3 docker/tests/check_image.py vigenflow:0.2.4 [--engine 'sudo docker']
+python3 docker/tests/check_image.py vigenflow:0.2.5 [--engine 'sudo docker']
 Starts a temporary container, checks server discovery and packaged checksums, then removes it.
 This does not run image generation or editing. The workers need AVX-512, so their --help check is
 skipped on a machine without it.
@@ -17,7 +17,7 @@ from urllib.request import urlopen
 MODELS = {'flux1-schnell', 'flux2-klein-4B', 'flux2-klein-4B-edit', 'krea2-turbo',
           'z-image-turbo', 'qwen-image-2.1-turbo', 'qwen-image-2.1-turbo-edit', 'flux3-image-klein',
           'flux3-image-klein-edit', 'moss-image-sft', 'ideogram-4.6-dev', 'ideogram-4.6-dev-edit',
-          'ming-image-0.2', 'ming-image-0.2-edit',
+          'ming-image-0.2', 'ming-image-0.2-edit', 'minimax-h3-image', 'minimax-h3-image-edit',
           'seedvr2-3B', 'kandinsky-imagesr-2.0', 'ltx-video-2B', 'minimax-h3', 'wan2.2-5B'}
 VIDEO_MODELS = {'ltx-video-2B', 'minimax-h3', 'wan2.2-5B'}
 IMAGE_MODELS = MODELS - VIDEO_MODELS - {'seedvr2-3B', 'kandinsky-imagesr-2.0'}
@@ -66,6 +66,8 @@ def main():
         assert served['ideogram-4.6-dev-edit']['reference_limit'] == 10
         assert served['kandinsky-imagesr-2.0']['upscale_factors'] == [1, 2, 4]
         assert served['ming-image-0.2']['default_steps'] == 12
+        assert served['minimax-h3-image']['default_steps'] == 6
+        assert served['minimax-h3-image-edit']['reference_limit'] == 2
         for model in ('ltx-video-2B', 'wan2.2-5B'):
             assert served[model]['supports_cancel'] and served[model]['keep_denoising'], model
         run('exec', '-w', APP, container, 'sha256sum', '--check', '--quiet', 'SHA256SUMS')

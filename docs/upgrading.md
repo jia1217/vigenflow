@@ -1,6 +1,6 @@
 # Upgrade
 
-These steps are for the ZIP packages. With Docker or Quick install, run the same install command again; see [Docker: updating](docker.md#updating-from-v023).
+These steps are for the ZIP packages. With Docker or Quick install, run the same install command again; see [Docker: updating](docker.md#updating-from-v024).
 
 ## To v0.2.5
 

@@ -1,8 +1,8 @@
 # Run VigenFlow with Docker or Podman
 
-The Dockerfile packages [VigenFlow v0.2.4](https://github.com/jia1217/vigenflow/releases/tag/v0.2.4)
+The Dockerfile packages [VigenFlow v0.2.5](https://github.com/jia1217/vigenflow/releases/tag/v0.2.5)
 with Studio, the API server, the model downloader, XRT and `ffmpeg`. The image includes the NPU
-files for nine image generators, five editing modes, SeedVR2 and Kandinsky ImageSR 2.0 upscaling and three video models.
+files for ten image generators, six editing modes, SeedVR2 and Kandinsky ImageSR 2.0 upscaling and three video models.
 The host needs the NPU driver and a container engine. Model weights and LoRAs stay in a separate volume.
 
 ## Quick start
@@ -37,8 +37,9 @@ The installer runs these steps.
 | 12 | Kandinsky ImageSR 2.0 | `kandinsky_image_sr` |
 | 13 | Ming-Image 0.2 Design | `ming_image_0_2` |
 | 14 | Wan2.2 5B | `wan2_2_5B` |
+| 15 | [MiniMax-H3-Image](examples/minimax-h3-image.md) | `minimax_h3_image` |
 
-Under **Generation**, select FLUX.2, FLUX.3, Qwen, Ideogram or Ming-Image and add a reference to edit.
+Under **Generation**, select FLUX.2, FLUX.3, Qwen, Ideogram, Ming-Image or MiniMax-H3-Image and add a reference to edit.
 Remove all references to generate from text. **Live preview** is on by default for supported models.
 Click **Stop** to interrupt a run. Ideogram uses one 19 GiB download for both tasks, including the FLUX.2 Klein VAE.
 
@@ -48,7 +49,7 @@ accept a prompt and an optional first frame. MiniMax H3 also accepts a last fram
 Run the same command again to update VigenFlow or add models. See [`docker/install.sh`](../docker/install.sh) for all installer settings.
 
 Set `VIGENFLOW_MODELS` to a comma-separated list of download names from the table.
-Use `VIGENFLOW_MODELS=all` for all fourteen weight sets, including the three video models.
+Use `VIGENFLOW_MODELS=all` for all fifteen weight sets, including the three video models.
 
 For unattended downloads, review the [model licenses](../MODEL_LICENSES.md) first. Set only the
 variables for terms you accept. Each applies to one model. Otherwise the downloader prompts in a
@@ -61,6 +62,7 @@ terminal and skips a new download requiring acceptance when there is no terminal
 | FLUX.3 image klein | `VIGENFLOW_ACCEPT_FLUX3_LICENSE=yes` |
 | LTX-Video 2B | `VIGENFLOW_ACCEPT_LTX_LICENSE=yes` |
 | MiniMax H3 | `VIGENFLOW_ACCEPT_MINIMAX_H3_LICENSE=yes` |
+| MiniMax-H3-Image | `VIGENFLOW_ACCEPT_MINIMAX_H3_IMAGE_LICENSE=yes` |
 | Ideogram 4.6 dev | `VIGENFLOW_ACCEPT_IDEOGRAM_LICENSE=yes` |
 
 VigenFlow does not redistribute the MiniMax H3 weights: `minimax_h3` downloads the official files from
@@ -68,6 +70,19 @@ Hugging Face and converts them in the container, into the weights volume. The Mi
 grants no rights in the United States, the EU, the UK or South Korea; if you are there, apply to MiniMax
 for a license first: <https://platform.minimax.io/h3-license>.
 
+MiniMax-H3-Image works the same way, with its own license. It grants no rights in the same places unless
+MiniMax gives you a [license](https://platform.minimax.io/console/license). It reads about 93 GB and takes
+64 GiB of disk space. If MiniMax H3 is already in the volume, it reads about 41 GB and takes 24 GiB, so if
+you want both, download MiniMax H3 first.
+
+### Updating from v0.2.4
+
+Run the installer again after the v0.2.5 image is published. It replaces the container and
+reuses the `vigenflow-weights` volume. Choose an already installed model to keep your setup, or choose
+**15** to add MiniMax-H3-Image. To select it explicitly, use `--model minimax-h3-image` when
+[starting the server](#start-the-server).
+
+If you run `prepare` yourself, name the models: since v0.2.5, it downloads nothing without `--only`.
 
 ### Updating from v0.2.3
 
@@ -167,7 +182,7 @@ The rest of this page does the same steps by hand.
   `ls -l /dev/accel/accel0`.
 - Docker Engine, or Podman. Docker Desktop does not work: it runs containers in a virtual machine
   that cannot see the NPU.
-- About 274 GB of disk space for all fourteen weight sets (MiniMax H3 needs about 80 GB free while it is converted), 1.2 GB for each MOSS LoRA, plus up to 10 GB while they download. Qwen
+- About 300 GB of disk space for all fifteen weight sets (MiniMax H3 needs about 80 GB free while it is converted), 1.2 GB for each MOSS LoRA, plus up to 10 GB while they download. Qwen
   alone needs about 19.6 GB and serves both tasks.
 
 ## Get the image
@@ -178,7 +193,7 @@ Pull the published image:
 docker pull ghcr.io/jia1217/vigenflow:latest
 ```
 
-To pin the v0.2.4 release after publication, use `ghcr.io/jia1217/vigenflow:0.2.4` wherever the commands use `ghcr.io/jia1217/vigenflow:latest`.
+To pin the v0.2.5 release after publication, use `ghcr.io/jia1217/vigenflow:0.2.5` wherever the commands use `ghcr.io/jia1217/vigenflow:latest`.
 
 Or build it yourself from a checkout of this repository:
 
@@ -186,7 +201,7 @@ Or build it yourself from a checkout of this repository:
 docker build -f docker/Dockerfile -t ghcr.io/jia1217/vigenflow:latest .
 ```
 
-The build downloads the v0.2.4 Ubuntu release ZIP, checks its SHA-256 and version, and lays out the package
+The build downloads the v0.2.5 Ubuntu release ZIP, checks its SHA-256 and version, and lays out the package
 as it is in the zip. It then checks the package's file hashes and the runtime libraries of every
 program. When the build machine has AVX-512, it also starts every worker with `--help`. It needs no
 NPU.
@@ -198,14 +213,13 @@ The weights go into a named volume, `vigenflow-weights`:
 ```bash
 docker run --rm -it \
   -v vigenflow-weights:/opt/vigenflow/all_model_weights \
-  ghcr.io/jia1217/vigenflow:latest prepare
+  ghcr.io/jia1217/vigenflow:latest prepare --only flux2_klein_4B
 ```
 
-Bare `prepare` selects all nine image and upscaler weight sets (about 140 GB).
-To download specific models, use the [download names](#quick-start) with `--only`.
-For example, `prepare --only ideogram_4_6_dev` downloads Ideogram for generation and editing.
-Kandinsky ImageSR 2.0, Ming-Image 0.2 Design and the video models are downloaded only by name:
-`--only kandinsky_image_sr`, `ming_image_0_2`, `wan2_2_5B`, `ltx_video_2B` or `minimax_h3`.
+Put the [download names](#quick-start) of the models you want after `--only`, separated by commas.
+For example, `prepare --only ideogram_4_6_dev,z_image_turbo` downloads Ideogram, for generation and
+editing, and Z-Image-Turbo. Since v0.2.5, `prepare` downloads nothing without `--only`.
+`prepare --list` shows every name.
 
 Keep `-it` so the downloader can show any required license and prompt for `I agree`.
 The `--accept_license` flag accepts the terms for all selected models in that invocation.
@@ -226,7 +240,7 @@ docker run -d --name vigenflow \
   -p 127.0.0.1:11283:11283 \
   -v vigenflow-weights:/opt/vigenflow/all_model_weights \
   --restart unless-stopped \
-  ghcr.io/jia1217/vigenflow:latest
+  ghcr.io/jia1217/vigenflow:latest --model flux2-klein-4B
 ```
 
 Then open **http://localhost:11283/**.
@@ -237,11 +251,11 @@ Then open **http://localhost:11283/**.
 - `-p 127.0.0.1:11283:11283` makes the server reachable from this machine only. `vgf-serve` has no
   authentication, so publish it on other addresses only on a network you trust.
 
-Server options go after the image name, as for `vgf-serve`. For example, if you did not download
-Z-Image-Turbo, the default model, choose another default:
+Server options go after the image name, as for `vgf-serve`. `--model` sets the default model;
+without it, the default is Z-Image-Turbo. If you downloaded another model, name that one:
 
 ```bash
-docker run ... ghcr.io/jia1217/vigenflow:latest --model flux2-klein-4B
+docker run ... ghcr.io/jia1217/vigenflow:latest --model krea2-turbo
 ```
 
 Run `docker run --rm ghcr.io/jia1217/vigenflow:latest --help` to see all the options.
@@ -322,7 +336,7 @@ podman run -d --name vigenflow \
   --group-add keep-groups \
   -p 127.0.0.1:11283:11283 \
   -v vigenflow-weights:/opt/vigenflow/all_model_weights \
-  ghcr.io/jia1217/vigenflow:latest
+  ghcr.io/jia1217/vigenflow:latest --model flux2-klein-4B
 ```
 
 Your own limit is what `vgf-serve` gets when you run the release package directly. If `ulimit -l`
@@ -336,7 +350,7 @@ Fedora and other systems with SELinux, add `:Z` to a host-folder mount
 from the repository root:
 
 ```bash
-docker compose -f docker/compose.yaml run --rm vigenflow prepare    # once
+docker compose -f docker/compose.yaml run --rm vigenflow prepare --only z_image_turbo    # once
 docker compose -f docker/compose.yaml up -d
 ```
 
