@@ -9,7 +9,8 @@ Find the message or problem you see. If nothing here helps, [report it](#report-
 | `Illegal instruction` or exit code 132 | [Exit code 132](#illegal-instruction-or-exit-code-132) |
 | `Cannot allocate memory` or a buffer object error | [Locked memory](#cannot-allocate-memory-on-ubuntu) |
 | Studio doesn't open | [Address and port](#studio-doesnt-open) |
-| The downloader fetches too many models | [Choose one model](#the-downloader-fetches-too-many-models) |
+| `no model selected`, or the downloader fetches too many models | [Name the models](#the-downloader-fetches-nothing-or-too-many-models) |
+| `The weights of ... are not installed` | [Weights folder](#the-weights-are-not-installed) |
 | A LoRA style doesn't download | [LoRA downloads](#a-lora-style-doesnt-download) |
 | Videos aren't saved on Ubuntu | [ffmpeg](#videos-arent-saved-on-ubuntu) |
 | Memory stays in use after an image | [Free memory](#memory-stays-in-use-after-an-image) |
@@ -75,9 +76,16 @@ Check that VigenFlow is still running in its terminal, and that you use the righ
 
 To use another port, see [Prompts, saved images and port](studio.md#prompts-saved-images-and-port).
 
-## The downloader fetches too many models
+## The downloader fetches nothing, or too many models
 
-Without `--only`, it downloads every model that is enabled in your package. Name the one you want, for example `--only flux2_klein_4B`. The [model tables](models.md) list the names.
+Name the models you want, for example `--only flux2_klein_4B`. Without `--only`, v0.2.5 stops with `no model selected`, and v0.2.4 and older download every enabled model. In v0.2.5, you can also set `"enabled": true` for your models in `prepare/prepare_models.jsonc`; then the command without `--only` downloads those. The [model tables](models.md) list the names.
+
+## The weights are not installed
+
+The message names the folder that VigenFlow looked in.
+
+- **The model isn't there yet:** run the command in the message.
+- **You keep the weights in another folder:** set `weights_root` in `prepare/prepare_models.jsonc`. See [Keep the weights in another folder](get-started.md#keep-the-weights-in-another-folder). In v0.2.4 and older, only the downloader reads this setting, so upgrade first.
 
 ## A LoRA style doesn't download
 

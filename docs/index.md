@@ -17,13 +17,13 @@ hero:
       text: Fix a problem
       link: /troubleshooting
 downloads:
-  - text: Download for Windows (v0.2.4)
-    link: https://github.com/jia1217/vigenflow/releases/download/v0.2.4/vgf_0.2.4_windows_amd64.zip
-  - text: Download for Ubuntu (v0.2.4)
-    link: https://github.com/jia1217/vigenflow/releases/download/v0.2.4/vgf_0.2.4_ubuntu_amd64.zip
+  - text: Download for Windows (v0.2.5)
+    link: https://github.com/jia1217/vigenflow/releases/download/v0.2.5/vgf_0.2.5_windows_amd64.zip
+  - text: Download for Ubuntu (v0.2.5)
+    link: https://github.com/jia1217/vigenflow/releases/download/v0.2.5/vgf_0.2.5_ubuntu_amd64.zip
 features:
   - title: Create images
-    details: Nine text-to-image models. FLUX.2-klein-4B makes a 1024 × 1024 image in 7.7 s.
+    details: Ten text-to-image models. FLUX.2-klein-4B makes a 1024 × 1024 image in 7.7 s.
     link: /models#text-to-image
     linkText: Text-to-image models
   - title: Edit and upscale

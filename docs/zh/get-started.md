@@ -33,9 +33,9 @@ sudo reboot
 
 ## 下载 VigenFlow
 
-下载适合你系统的 v0.2.4 软件包并解压：
+下载适合你系统的 v0.2.5 软件包并解压：
 
-**[下载 Windows 版（v0.2.4）](https://github.com/jia1217/vigenflow/releases/download/v0.2.4/vgf_0.2.4_windows_amd64.zip)** · **[下载 Ubuntu 版（v0.2.4）](https://github.com/jia1217/vigenflow/releases/download/v0.2.4/vgf_0.2.4_ubuntu_amd64.zip)**
+**[下载 Windows 版（v0.2.5）](https://github.com/jia1217/vigenflow/releases/download/v0.2.5/vgf_0.2.5_windows_amd64.zip)** · **[下载 Ubuntu 版（v0.2.5）](https://github.com/jia1217/vigenflow/releases/download/v0.2.5/vgf_0.2.5_ubuntu_amd64.zip)**
 
 已经装有旧版本？请看[升级](upgrading.md)。
 
@@ -65,7 +65,7 @@ prepare/prepare_base.exe --only flux2_klein_4B
 | Ubuntu | **http://127.0.0.1:11285/** |
 
 ::: tip 用 `--only` 选择模型
-不加这个选项时，命令会下载软件包中启用的所有模型。Kandinsky ImageSR 2.0、LTX-Video、MiniMax-H3、Ming-Image 和 Wan2.2 只有在你指定名称时才会下载。每个模型的名称见[模型表格](models.md)。
+从 v0.2.5 开始，不加这个选项时不会下载任何模型。要下载多个模型，请用逗号分隔名称：`--only flux2_klein_4B,z_image_turbo`。每个模型的名称见[模型表格](models.md)。
 :::
 
 ## 生成图像
@@ -75,6 +75,32 @@ prepare/prepare_base.exe --only flux2_klein_4B
 3. 点击 **Generate image**。
 
 在终端中按 **Ctrl+C** 可以停止 VigenFlow。
+
+## 把权重放在其他文件夹
+
+默认情况下，权重保存在解压后的 VigenFlow 文件夹旁边的 `all_model_weights` 文件夹中。从 v0.2.5 开始，你可以把权重放在任何位置，例如容量更大的硬盘。打开 `prepare/prepare_models.jsonc`，修改 `weights_root`：
+
+```json
+"weights_root": "/data/vigenflow_weights",
+```
+
+在 Windows 上，路径请使用 `/`，例如 `"D:/vigenflow_weights"`。下载程序和 VigenFlow 的所有模型都会使用这个文件夹。已有的权重不会自动移动，请自行把模型文件夹移过去。
+
+如果只想在某一次运行时使用其他文件夹，请把它同时传给两个程序。下载程序的选项用下划线，服务器的选项用连字符：
+
+::: code-group
+
+```powershell [Windows (PowerShell)]
+.\prepare\prepare_base.exe --only flux2_klein_4B --weights_root D:\vigenflow_weights
+.\start_windows.bat --model flux2-klein-4B --weights-root D:\vigenflow_weights
+```
+
+```bash [Ubuntu]
+prepare/prepare_base.exe --only flux2_klein_4B --weights_root /data/vigenflow_weights
+./start.sh --model flux2-klein-4B --weights-root /data/vigenflow_weights
+```
+
+:::
 
 ## 接下来
 

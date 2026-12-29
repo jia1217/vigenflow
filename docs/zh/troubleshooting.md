@@ -9,7 +9,8 @@
 | `Illegal instruction` 或退出代码 132 | [退出代码 132](#illegal-instruction或退出代码-132) |
 | `Cannot allocate memory` 或 buffer object 错误 | [锁定内存](#ubuntu-上出现-cannot-allocate-memory) |
 | Studio 打不开 | [地址和端口](#studio-打不开) |
-| 下载程序下载了太多模型 | [只选一个模型](#下载程序下载了太多模型) |
+| 出现 `no model selected`，或下载程序下载了太多模型 | [指定模型](#下载程序不下载或下载了太多模型) |
+| `The weights of ... are not installed` | [权重文件夹](#提示权重未安装) |
 | LoRA 风格无法下载 | [LoRA 下载](#lora-风格无法下载) |
 | Ubuntu 上没有保存视频 | [ffmpeg](#ubuntu-上没有保存视频) |
 | 生成图像后内存仍被占用 | [释放内存](#生成图像后内存仍被占用) |
@@ -75,9 +76,16 @@ sudo reboot
 
 要使用其他端口，请看[提示词、保存图像和端口](studio.md#提示词保存图像和端口)。
 
-## 下载程序下载了太多模型
+## 下载程序不下载或下载了太多模型
 
-不加 `--only` 时，它会下载软件包中启用的所有模型。请指定你想要的模型，例如 `--only flux2_klein_4B`。名称见[模型表格](models.md)。
+请指定你想要的模型，例如 `--only flux2_klein_4B`。不加 `--only` 时，v0.2.5 会停止并显示 `no model selected`，v0.2.4 及更早版本会下载所有已启用的模型。在 v0.2.5 中，你也可以在 `prepare/prepare_models.jsonc` 中把需要的模型设为 `"enabled": true`，之后不加 `--only` 就会下载这些模型。名称见[模型表格](models.md)。
+
+## 提示权重未安装
+
+提示中会写明 VigenFlow 查找的文件夹。
+
+- **还没有下载这个模型**：运行提示中的命令。
+- **权重放在其他文件夹**：在 `prepare/prepare_models.jsonc` 中设置 `weights_root`，请看[把权重放在其他文件夹](get-started.md#把权重放在其他文件夹)。在 v0.2.4 及更早版本中，只有下载程序会读取这个设置，请先升级。
 
 ## LoRA 风格无法下载
 

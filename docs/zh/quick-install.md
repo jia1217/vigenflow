@@ -2,7 +2,7 @@
 
 [← 返回 VigenFlow](../../README.md)
 
-**[下载 Windows 版（v0.2.4）](https://github.com/jia1217/vigenflow/releases/download/v0.2.4/vgf_0.2.4_windows_amd64.zip)** · **[下载 Ubuntu 版（v0.2.4）](https://github.com/jia1217/vigenflow/releases/download/v0.2.4/vgf_0.2.4_ubuntu_amd64.zip)** · **[Docker（Ubuntu）](docker.md)**
+**[下载 Windows 版（v0.2.5）](https://github.com/jia1217/vigenflow/releases/download/v0.2.5/vgf_0.2.5_windows_amd64.zip)** · **[下载 Ubuntu 版（v0.2.5）](https://github.com/jia1217/vigenflow/releases/download/v0.2.5/vgf_0.2.5_ubuntu_amd64.zip)** · **[Docker（Ubuntu）](docker.md)**
 
 使用 ZIP 时，先解压，再按[快速上手](get-started.md#下载模型并启动-vigenflow)操作。也可以使用下面的一键安装。
 

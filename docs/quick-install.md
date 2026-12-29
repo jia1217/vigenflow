@@ -2,7 +2,7 @@
 
 [← Back to VigenFlow](../README.md)
 
-**[Download for Windows (v0.2.4)](https://github.com/jia1217/vigenflow/releases/download/v0.2.4/vgf_0.2.4_windows_amd64.zip)** · **[Download for Ubuntu (v0.2.4)](https://github.com/jia1217/vigenflow/releases/download/v0.2.4/vgf_0.2.4_ubuntu_amd64.zip)** · **[Docker (Ubuntu)](docker.md)**
+**[Download for Windows (v0.2.5)](https://github.com/jia1217/vigenflow/releases/download/v0.2.5/vgf_0.2.5_windows_amd64.zip)** · **[Download for Ubuntu (v0.2.5)](https://github.com/jia1217/vigenflow/releases/download/v0.2.5/vgf_0.2.5_ubuntu_amd64.zip)** · **[Docker (Ubuntu)](docker.md)**
 
 To use a ZIP, extract it and follow [Get started](get-started.md#download-a-model-and-start-vigenflow). Or use the one-command installer below.
 

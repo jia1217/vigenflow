@@ -2,6 +2,30 @@
 
 以下步骤适用于 ZIP 软件包。如果你使用 Docker 或一键安装，再次运行同一条安装命令即可，请看 [Docker：更新](docker.md#从-v023-更新)。
 
+## 升级到 v0.2.5
+
+1. 停止旧版本的服务器。
+2. 把 v0.2.5 解压到单独的文件夹，并与 `all_model_weights` 文件夹放在一起，这样可以继续使用已下载的权重。不要把新文件复制到旧的 VigenFlow 文件夹中。如果权重放在其他位置，请在新文件夹中[设置 `weights_root`](get-started.md#把权重放在其他文件夹)。
+3. 如果你添加过自己的 LoRA，把这些条目复制到 v0.2.5 中同一模型的 `loras.jsonc` 文件。
+
+**下载程序现在需要指定模型名称。** 不加 `--only` 时不会下载任何模型。要更新已有的权重，请写出它们的名称：
+
+::: code-group
+
+```powershell [Windows (PowerShell)]
+.\prepare\prepare_base.exe --only flux2_klein_4B,z_image_turbo
+```
+
+```bash [Ubuntu]
+prepare/prepare_base.exe --only flux2_klein_4B,z_image_turbo
+```
+
+:::
+
+**生成的图像可能会改变。** FLUX.2-klein-4B 现在使用官方提示词模板，因此相同的提示词和种子会生成与 v0.2.4 不同的图像。FLUX.3 的图像可能有细微差别。
+
+**要添加 MiniMax-H3-Image**，请先阅读[它的页面（英文）](../examples/minimax-h3-image.md#download)：它的许可证不适用于部分国家和地区，并且模型需要在你的电脑上转换。
+
 ## 升级到 v0.2.4
 
 1. 停止 v0.2.3 服务器。

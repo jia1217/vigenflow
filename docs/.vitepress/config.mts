@@ -23,7 +23,7 @@ function menus(prefix: string, t: typeof en) {
       { text: t.getStarted, link: `${prefix}/get-started`, activeMatch: `^${prefix}/(get-started|quick-install|docker|studio|upgrading)` },
       { text: t.models, link: `${prefix}/models`, activeMatch: `^${prefix}/(models|gallery|benchmark|performance|examples/)` },
       { text: t.troubleshooting, link: `${prefix}/troubleshooting` },
-      { text: 'v0.2.4', link: 'https://github.com/jia1217/vigenflow/releases/tag/v0.2.4' },
+      { text: 'v0.2.5', link: 'https://github.com/jia1217/vigenflow/releases/tag/v0.2.5' },
     ],
     sidebar: [
       {
