@@ -48,6 +48,29 @@ together with the LICENSE and a NOTICE file. Keep both with the folder. The same
 | LICENSE, tokenizer | [MiniMaxAI/MiniMax-H3](https://huggingface.co/MiniMaxAI/MiniMax-H3/tree/12253298adb81e36757eabebb81d2ba1c0cc70cc) | MiniMax H3 Community License |
 | 4-step distillation LoRA `minimax_h3_fl2v_turbo_4step_v1.0_768p_comfyui_bf16`, by LightX2V | [lightx2v/Minimax-h3-Turbo](https://huggingface.co/lightx2v/Minimax-h3-Turbo/tree/ff0edf44b7a96e1b1b4a0c84287dfe9f6a7d133e) | MiniMax H3 Community License (the repo's LICENSE is identical to MiniMax's) |
 
+**MiniMax-H3-Image (image generation and editing).** The model is under the
+[MiniMax-H3-Image Community License Agreement](model_licenses/minimax_h3_image/LICENSE)
+([upstream](https://huggingface.co/MiniMaxAI/MiniMax-H3-Image/blob/8ced60068623def5b74b4d10558117cb61d6482d/LICENSE), checked on 2026-12-28).
+It is not the MiniMax H3 license. Its text and vision encoders come from the MiniMax H3 checkpoint, so the
+[MiniMax H3 license](model_licenses/minimax_h3/LICENSE) above applies to them too. Both grant rights only outside the
+European Union, the United Kingdom, the Republic of Korea and the United States of America, and the image license also
+excludes using the images there. **If you are in one of them, get a license from MiniMax before you use this model:
+<https://platform.minimax.io/console/license>.** You also need MiniMax's prior written authorization from the same page
+if you and your affiliates have more than US$1 million in yearly revenue, or if you offer the model to others as a
+hosted service. Commercial products must show "MiniMax-H3-Image" in their interface. The model and its images may not be
+used to improve other AI models. Use must follow the Acceptable Use Policy (Exhibit A).
+
+VigenFlow does not distribute these weights. `prepare_base.exe --only minimax_h3_image` shows the terms, asks you to
+type I agree, then converts the official files on your computer into `all_model_weights/minimax_h3_image/`, together
+with `LICENSE`, `LICENSE-MiniMax-H3` and `NOTICE`. Keep the three files with the folder. The license and the
+[NOTICE](model_licenses/minimax_h3_image/NOTICE) are also in `model_licenses/minimax_h3_image/`. The sources are:
+
+| Part | Source | License |
+| --- | --- | --- |
+| Transformer (pruned, bf16), image encoder and decoder | [Comfy-Org/MiniMax-H3-Image](https://huggingface.co/Comfy-Org/MiniMax-H3-Image/tree/bacff39403ac8e4a4cb6e34d5a130455b3da3bf2) | MiniMax-H3-Image Community License |
+| LICENSE, tokenizer, VAE configuration | [MiniMaxAI/MiniMax-H3-Image](https://huggingface.co/MiniMaxAI/MiniMax-H3-Image/tree/8ced60068623def5b74b4d10558117cb61d6482d) | MiniMax-H3-Image Community License |
+| Qwen3-VL-32B text and vision encoders | [Comfy-Org/MiniMax-H3](https://huggingface.co/Comfy-Org/MiniMax-H3/tree/4b53a35191437de05370da548e59aeabe2a5a09a) | MiniMax H3 Community License (builds on Qwen3-VL-32B, Apache-2.0) |
+
 MOSS-Image-SFT weights are downloaded with the Beta 7 package's `prepare_base.exe --only moss_image_sft`. It unpacks `LICENSE`, `LICENSE-Qwen3.5-9B` (text encoder) and `Notice` into `all_model_weights/moss_image_sft/`. Keep those files with any copy you make.
 
 SeedVR2-3B weights are downloaded with `prepare_base.exe --only seedvr2`, which saves the upstream `LICENSE` and a `Notice` with them. Keep those files with any copy you make.

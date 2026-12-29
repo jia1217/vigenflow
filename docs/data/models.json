@@ -6,6 +6,7 @@
     {"name": "Ideogram 4.6 dev", "id": "ideogram-4.6-dev", "page": "ideogram-4.6-dev", "only": "ideogram_4_6_dev", "weights": "19 GiB", "steps": "1, 4, 8 or 12", "time": "56 s (12 steps)"},
     {"name": "Krea 2 Turbo", "id": "krea2-turbo", "page": "krea2-turbo", "only": "krea2_turbo", "weights": "20.3 GB", "steps": "8", "time": "42.4 s"},
     {"name": "Ming-Image 0.2 Design", "id": "ming-image-0.2", "page": "ming-image-0.2", "only": "ming_image_0_2", "weights": "22.5 GB", "steps": "12", "time": "43.6 s", "since": "v0.2.4"},
+    {"name": "MiniMax-H3-Image", "id": "minimax-h3-image", "page": "minimax-h3-image", "only": "minimax_h3_image", "weights": "64 GiB, converted on your PC (reads about 93 GB)", "steps": "6", "time": "about 60 s (2048 × 2048)", "since": "v0.2.5"},
     {"name": "MOSS-Image-SFT", "id": "moss-image-sft", "page": "moss-image-sft", "only": "moss_image_sft", "weights": "16 GB + LoRA", "steps": "4", "time": "12.6 s"},
     {"name": "Qwen Image 2.1 Turbo", "id": "qwen-image-2.1-turbo", "page": "qwen-image-2.1-turbo", "only": "qwen_image_2_1_turbo", "weights": "19.6 GB", "steps": "8", "time": "30.1 s"},
     {"name": "Z-Image-Turbo", "id": "z-image-turbo", "page": "z-image-turbo", "only": "z_image_turbo", "weights": "12 GB", "steps": "4 or 8", "time": "16.8 s (4 steps)"}
@@ -15,6 +16,7 @@
     {"name": "FLUX.3 image klein Edit", "id": "flux3-image-klein-edit", "page": "flux3-image-klein-edit", "only": "flux3_image_klein", "inputs": "1–10", "steps": "16", "time": "65.8 s"},
     {"name": "Ideogram 4.6 dev Edit", "id": "ideogram-4.6-dev-edit", "page": "ideogram-4.6-dev", "only": "ideogram_4_6_dev", "inputs": "1–10", "steps": "1, 4, 8 or 12", "time": "70 s (12 steps)"},
     {"name": "Ming-Image 0.2 Design Edit", "id": "ming-image-0.2-edit", "page": "ming-image-0.2", "anchor": "edit-the-poster", "only": "ming_image_0_2", "inputs": "1", "steps": "12", "time": "93.8 s", "since": "v0.2.4"},
+    {"name": "MiniMax-H3-Image Edit", "id": "minimax-h3-image-edit", "page": "minimax-h3-image", "anchor": "edit-an-image", "only": "minimax_h3_image", "inputs": "1–2", "steps": "6", "time": "about 115 s (2048 × 2048)", "since": "v0.2.5"},
     {"name": "Qwen Image 2.1 Turbo Edit", "id": "qwen-image-2.1-turbo-edit", "page": "qwen-image-2.1-turbo-edit", "only": "qwen_image_2_1_turbo", "inputs": "1–10", "steps": "8", "time": "41.6 s"},
     {"name": "SeedVR2-3B", "id": "seedvr2-3B", "page": "seedvr2-3B", "note": "(upscaling)", "only": "seedvr2", "inputs": "1", "steps": "1", "time": "5.3 s"},
     {"name": "Kandinsky ImageSR 2.0", "id": "kandinsky-imagesr-2.0", "page": "kandinsky-imagesr-2.0", "note": "(upscaling ×1, ×2, ×4)", "only": "kandinsky_image_sr", "inputs": "1", "steps": "1", "time": "5 s", "since": "v0.2.3"}

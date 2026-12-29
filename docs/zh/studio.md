@@ -27,7 +27,7 @@ Studio 的界面是英文，本页保留了按钮和选项的英文名称。
 
 ## 使用 LoRA 风格
 
-在浏览器中选择风格即可。Ideogram、Ming-Image、SeedVR2-3B 和 Kandinsky ImageSR 2.0 只使用基础权重。
+在浏览器中选择风格即可。Ideogram、MiniMax-H3-Image、Ming-Image、SeedVR2-3B 和 Kandinsky ImageSR 2.0 只使用基础权重。
 
 要添加或删除风格，请编辑 `server_running/exe_models/<model>/loras.jsonc`，然后刷新页面。从 Civitai 下载大多需要 API 密钥，把它填在该文件的 `"civitai_token"` 字段中。
 
@@ -37,7 +37,7 @@ Studio 的界面是英文，本页保留了按钮和选项的英文名称。
 
 ## 速度和内存
 
-- **Keep denoising weights loaded**（保留去噪权重）默认开启，因此用相同的模型、尺寸和 LoRA 生成下一张图像时启动更快。对尺寸和时长相同的 LTX-Video 和 Wan2.2 视频也有效。它会在两次请求之间占用内存，例如 FLUX.2-klein-4B 约 8 GB，Wan2.2 约 7 GB，LTX-Video 约 3 GB。取消勾选后，每次请求结束都会释放内存。
+- **Keep denoising weights loaded**（保留去噪权重）默认开启，因此用相同的模型、尺寸和 LoRA 生成下一张图像时启动更快。对尺寸和时长相同的 LTX-Video 和 Wan2.2 视频也有效。它会在两次请求之间占用内存，例如 FLUX.2-klein-4B 约 8 GB，Wan2.2 约 7 GB，LTX-Video 约 3 GB。取消勾选后，每次请求结束都会释放内存。MiniMax-H3-Image 不支持这个选项，每生成一张图像都会重新读取权重。
 - **Live preview**（实时预览）在支持的模型上默认开启。可以在 **Advanced settings** 中关闭，不影响最终图像。
 - 如果开启了 **Keep denoising weights loaded**，点击 **Stop** 之后仍可继续使用已加载的权重。
 

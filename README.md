@@ -13,20 +13,20 @@
 
 ⚡ **Up to 4x faster than the built-in GPU.** Browser UI included, no Python or Docker, and your files stay on your PC.
 
-**[Download for Windows (v0.2.4)](https://github.com/jia1217/vigenflow/releases/download/v0.2.4/vgf_0.2.4_windows_amd64.zip)** · **[Download for Ubuntu (v0.2.4)](https://github.com/jia1217/vigenflow/releases/download/v0.2.4/vgf_0.2.4_ubuntu_amd64.zip)** · **[Docker (Ubuntu)](#-docker-or-podman-ubuntu)** · **[Docs](https://jia1217.github.io/vigenflow/)**<br>**[Get started](#-getting-started)** · **[Models](#-supported-models)** · **[Gallery](#-gallery)** · **[ComfyUI nodes](https://github.com/jia1217/ComfyUI-vigenflow)**
+**[Download for Windows (v0.2.5)](https://github.com/jia1217/vigenflow/releases/download/v0.2.5/vgf_0.2.5_windows_amd64.zip)** · **[Download for Ubuntu (v0.2.5)](https://github.com/jia1217/vigenflow/releases/download/v0.2.5/vgf_0.2.5_ubuntu_amd64.zip)** · **[Docker (Ubuntu)](#-docker-or-podman-ubuntu)** · **[Docs](https://jia1217.github.io/vigenflow/)**<br>**[Get started](#-getting-started)** · **[Models](#-supported-models)** · **[Gallery](#-gallery)** · **[ComfyUI nodes](https://github.com/jia1217/ComfyUI-vigenflow)**
 
 </div>
 
 ---
 
-## ✨ What's New in v0.2.4
+## ✨ What's New in v0.2.5
 
-- **Wan2.2 5B.** A new model in the **Video** group. Make a video of up to 5 seconds at 24 fps from a prompt, or from a prompt and a first frame.
-- **Ming-Image 0.2 Design.** A new model in the **Generation** group for posters, UI drafts and other designs with text. It can make images with a **transparent background**. Add one image to edit it.
-- **Keep denoising weights loaded** now works with LTX-Video, Wan2.2 and Ming-Image, so the next video or image is usually a few seconds faster.
-- **Stop** now works for Wan2.2 and LTX-Video videos.
+- **MiniMax-H3-Image.** A new model in the **Generation** group for large, detailed images of about 4 to 16 megapixels, up to 4736 × 3552. Add one or two images to edit them. Its license excludes the US, the EU, the UK and South Korea unless MiniMax gives you a license.
+- **Longer prompts.** Prompts now follow each model's official limit. MOSS-Image-SFT no longer fails with long prompts.
+- **Your own weights folder.** Set `weights_root` once and both the downloader and VigenFlow use it.
+- **The downloader now needs a model name.** Run `prepare_base.exe` with `--only`; without it, nothing is downloaded.
 
-See the [v0.2.4 release notes](https://github.com/jia1217/vigenflow/releases/tag/v0.2.4) for details, or the [update logs](docs/updated_logs.md) for changes in every version.
+See the [v0.2.5 release notes](https://github.com/jia1217/vigenflow/releases/tag/v0.2.5) for details, or the [update logs](docs/updated_logs.md) for changes in every version.
 
 <p align="center">
   <a href="assets/examples/v0.2.3/kandinsky-before-after.png"><img src="assets/examples/v0.2.3/kandinsky-before-after.png" width="100%" alt="VigenFlow Studio upscaling a 1024 × 704 cat photo ×2 with Kandinsky ImageSR 2.0. The before/after slider compares the input with the 2048 × 1408 result."></a><br>
@@ -49,6 +49,7 @@ Click a model name for its examples. The [Models page](https://jia1217.github.io
 | **[Ideogram 4.6 dev](docs/examples/ideogram-4.6-dev.md)** | `ideogram-4.6-dev` | 19 GiB | 1, 4, 8 or 12 | 56 s (12 steps) | ✅ | ✅ |
 | **[Krea 2 Turbo](docs/examples/krea2-turbo.md)** | `krea2-turbo` | 20.3 GB | 8 | 42.4 s | ✅ | ✅ |
 | **[Ming-Image 0.2 Design](docs/examples/ming-image-0.2.md)** | `ming-image-0.2` | 22.5 GB | 12 | 43.6 s | ✅ (v0.2.4) | ✅ (v0.2.4) |
+| **[MiniMax-H3-Image](docs/examples/minimax-h3-image.md)** | `minimax-h3-image` | 64 GiB, converted on your PC (reads about 93 GB) | 6 | about 60 s (2048 × 2048) | ✅ (v0.2.5) | ✅ (v0.2.5) |
 | **[MOSS-Image-SFT](docs/examples/moss-image-sft.md)** | `moss-image-sft` | 16 GB + LoRA | 4 | 12.6 s | ✅ | ✅ |
 | **[Qwen Image 2.1 Turbo](docs/examples/qwen-image-2.1-turbo.md)** | `qwen-image-2.1-turbo` | 19.6 GB | 8 | 30.1 s | ✅ | ✅ |
 | **[Z-Image-Turbo](docs/examples/z-image-turbo.md)** | `z-image-turbo` | 12 GB | 4 or 8 | 16.8 s (4 steps) | ✅ | ✅ |
@@ -61,6 +62,7 @@ Click a model name for its examples. The [Models page](https://jia1217.github.io
 | **[FLUX.3 image klein Edit](docs/examples/flux3-image-klein-edit.md)** | `flux3-image-klein-edit` | 1–10 | 16 | 65.8 s | ✅ | ✅ |
 | **[Ideogram 4.6 dev Edit](docs/examples/ideogram-4.6-dev.md)** | `ideogram-4.6-dev-edit` | 1–10 | 1, 4, 8 or 12 | 70 s (12 steps) | ✅ | ✅ |
 | **[Ming-Image 0.2 Design Edit](docs/examples/ming-image-0.2.md#edit-the-poster)** | `ming-image-0.2-edit` | 1 | 12 | 93.8 s | ✅ (v0.2.4) | ✅ (v0.2.4) |
+| **[MiniMax-H3-Image Edit](docs/examples/minimax-h3-image.md#edit-an-image)** | `minimax-h3-image-edit` | 1–2 | 6 | about 115 s (2048 × 2048) | ✅ (v0.2.5) | ✅ (v0.2.5) |
 | **[Qwen Image 2.1 Turbo Edit](docs/examples/qwen-image-2.1-turbo-edit.md)** | `qwen-image-2.1-turbo-edit` | 1–10 | 8 | 41.6 s | ✅ | ✅ |
 | **[SeedVR2-3B](docs/examples/seedvr2-3B.md)** (upscaling) | `seedvr2-3B` | 1 | 1 | 5.3 s | ✅ | ✅ |
 | **[Kandinsky ImageSR 2.0](docs/examples/kandinsky-imagesr-2.0.md)** (upscaling ×1, ×2, ×4) | `kandinsky-imagesr-2.0` | 1 | 1 | 5 s | ✅ (v0.2.3) | ✅ (v0.2.3) |
@@ -77,7 +79,7 @@ Each editing model uses the same download as its text-to-image model. In Studio,
 
 **Weights (BFP16)** is the download size. BFP16 is the block format the NPU uses.
 
-**Image times** are for one 1024 × 1024 image on a Ryzen AI 9 HX 370 with Ubuntu, without model loading. **Video times** are for LTX-Video (text / image to video) and Wan2.2 at their default size and length, and for a 5.17 s MiniMax-H3 video at 576 × 768 on Windows. See [how we measure](https://jia1217.github.io/vigenflow/performance).
+**Image times** are for one 1024 × 1024 image on a Ryzen AI 9 HX 370 with Ubuntu, without model loading. MiniMax-H3-Image is the exception: its times are for a 2048 × 2048 image and include loading. **Video times** are for LTX-Video (text / image to video) and Wan2.2 at their default size and length, and for a 5.17 s MiniMax-H3 video at 576 × 768 on Windows. See [how we measure](https://jia1217.github.io/vigenflow/performance).
 
 **Compared with AMD Ryzen AI Software 1.8** on the same PC: FLUX.2-klein-4B takes 7.7 s instead of about 10 s, and FLUX.1-schnell 18.2 s instead of about 23 s, with prompts up to twice as long. See the [full comparison](https://jia1217.github.io/vigenflow/performance#compared-with-amd-ryzen-ai-software-18).
 
@@ -128,7 +130,7 @@ prepare/prepare_base.exe --only flux2_klein_4B
 
 Open **http://127.0.0.1:11285/**.
 
-To download another model, change the name after `--only`; the [model tables](https://jia1217.github.io/vigenflow/models) list them. Without `--only`, the command downloads every model that is enabled in your package.
+To download another model, change the name after `--only`; the [model tables](https://jia1217.github.io/vigenflow/models) list them. Since v0.2.5, the command downloads nothing without `--only`.
 
 ### 3. Make an image
 
@@ -246,13 +248,14 @@ VigenFlow's source code uses the [Apache License 2.0](LICENSE). **Model weights 
 
 ### Model licenses
 
-Check [MODEL_LICENSES.md](MODEL_LICENSES.md) before using a model commercially. The downloader asks you to accept the terms for the following six models.
+Check [MODEL_LICENSES.md](MODEL_LICENSES.md) before using a model commercially. The downloader asks you to accept the terms for the following seven models.
 
 - **FLUX.3 image klein:** non-commercial use. You can use generated images commercially only if you and your affiliates have less than USD 5 million in annual revenue. See the [FLUX Kommunity License](https://bfl.ai/licensing).
 - **Ideogram 4.6 dev** uses the [Ideogram Non-Commercial Model Agreement](https://github.com/ideogram-oss/ideogram4.6/blob/main/model_licenses/LICENSE-IDEOGRAM-4-6-NON-COMMERCIAL). See section 2 for the US$1 million annual revenue threshold, affiliate rules and restrictions on commercial model services.
 - **Krea 2 Turbo:** limited commercial use. See the [Krea 2 Community License](https://www.krea.ai/krea-2-licensing).
 - **Qwen Image 2.1 Turbo:** research and evaluation only. Commercial use needs a separate license.
 - **MiniMax-H3:** no rights in the United States, the EU, the UK or South Korea unless MiniMax grants you a license. Elsewhere, its Acceptable Use Policy applies, commercial products must show "MiniMax H3", and more than US$20 million in revenue needs MiniMax's written permission. See the [MiniMax H3 Community License](https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/12253298adb81e36757eabebb81d2ba1c0cc70cc/LICENSE).
+- **MiniMax-H3-Image:** no rights in the United States, the EU, the UK or South Korea unless MiniMax grants you a license. Elsewhere, you need its written authorization above US$1 million in yearly revenue, or to offer the model as a hosted service. See the [MiniMax-H3-Image Community License](https://huggingface.co/MiniMaxAI/MiniMax-H3-Image/blob/8ced60068623def5b74b4d10558117cb61d6482d/LICENSE).
 - **LTX-Video 2B:** companies with US$10 million or more in annual revenue need a separate agreement with Lightricks for commercial use. See the [LTXV Open Weights License](https://huggingface.co/Lightricks/LTX-Video/blob/8984fa25007f376c1a299016d0957a37a2f797bb/LTX-Video-Open-Weights-License-0.X.txt).
 
 The other models use Apache-2.0 or MIT.

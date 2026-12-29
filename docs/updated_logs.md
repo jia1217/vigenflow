@@ -4,6 +4,15 @@
 
 The main changes in each VigenFlow release, newest first. Select a version to see its full release notes and downloads. Times are approximate, for one 1024 × 1024 image on the Ryzen AI 9 HX 370.
 
+## [v0.2.5](https://github.com/jia1217/vigenflow/releases/tag/v0.2.5)
+
+- **New:** [MiniMax-H3-Image](examples/minimax-h3-image.md), images of about 4 to 16 megapixels in six steps, and editing with one or two images. A 2048 × 2048 image takes about 60 s. `prepare_base.exe --only minimax_h3_image` converts the official files on your PC. The license grants no rights in the US, the EU, the UK or South Korea without a license from MiniMax.
+- **New:** `weights_root` in `prepare/prepare_models.jsonc` now also sets the folder VigenFlow reads, for all models. `--weights-root` does the same for one run.
+- **Improved:** longer prompts, up to each model's official limit. MOSS-Image-SFT no longer fails above 512 tokens.
+- **Changed:** `prepare_base.exe` downloads nothing without `--only`.
+- **Changed:** FLUX.2-klein-4B uses the official prompt template, so the same prompt and seed give a different image.
+- **Fixed:** FLUX.3 image klein can edit pictures of about 440 × 440 pixels or less.
+
 ## [v0.2.4](https://github.com/jia1217/vigenflow/releases/tag/v0.2.4)
 
 - **New:** Wan2.2 5B, text or image to video, up to 5 s at 24 fps. A 768 × 448, 2 s video takes about 34 s, including model loading. Opt-in download: `prepare_base.exe --only wan2_2_5B` (14.4 GB).

@@ -2,6 +2,30 @@
 
 These steps are for the ZIP packages. With Docker or Quick install, run the same install command again; see [Docker: updating](docker.md#updating-from-v023).
 
+## To v0.2.5
+
+1. Stop the old server.
+2. Extract v0.2.5 into its own folder, beside your `all_model_weights` folder, to reuse your existing downloads. Don't copy its files into an older VigenFlow folder. If you keep the weights somewhere else, [set `weights_root`](get-started.md#keep-the-weights-in-another-folder) in the new folder.
+3. If you added your own LoRAs, copy those entries into the same model's `loras.jsonc` file in v0.2.5.
+
+**The downloader now needs a model name.** Without `--only`, it downloads nothing. To update the weights you have, name them:
+
+::: code-group
+
+```powershell [Windows (PowerShell)]
+.\prepare\prepare_base.exe --only flux2_klein_4B,z_image_turbo
+```
+
+```bash [Ubuntu]
+prepare/prepare_base.exe --only flux2_klein_4B,z_image_turbo
+```
+
+:::
+
+**Your images can change.** FLUX.2-klein-4B now uses the model's official prompt template, so the same prompt and seed give a different image than in v0.2.4. FLUX.3 images can differ slightly.
+
+**To add MiniMax-H3-Image,** read [its page](examples/minimax-h3-image.md#download) first: its license excludes some countries, and the model is converted on your PC.
+
 ## To v0.2.4
 
 1. Stop the v0.2.3 server.

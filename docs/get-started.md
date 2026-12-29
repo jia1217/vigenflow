@@ -33,9 +33,9 @@ After the reboot, `xrt-smi examine` should list the NPU.
 
 ## Download VigenFlow
 
-Download the v0.2.4 package for your system and extract it:
+Download the v0.2.5 package for your system and extract it:
 
-**[Download for Windows (v0.2.4)](https://github.com/jia1217/vigenflow/releases/download/v0.2.4/vgf_0.2.4_windows_amd64.zip)** · **[Download for Ubuntu (v0.2.4)](https://github.com/jia1217/vigenflow/releases/download/v0.2.4/vgf_0.2.4_ubuntu_amd64.zip)**
+**[Download for Windows (v0.2.5)](https://github.com/jia1217/vigenflow/releases/download/v0.2.5/vgf_0.2.5_windows_amd64.zip)** · **[Download for Ubuntu (v0.2.5)](https://github.com/jia1217/vigenflow/releases/download/v0.2.5/vgf_0.2.5_ubuntu_amd64.zip)**
 
 Already have an older version? See [Upgrade](upgrading.md).
 
@@ -65,7 +65,7 @@ Then open Studio, the web UI, in your browser:
 | Ubuntu | **http://127.0.0.1:11285/** |
 
 ::: tip Use `--only` to choose a model
-Without it, the command downloads every model that is enabled in your package. Kandinsky ImageSR 2.0, LTX-Video, MiniMax-H3, Ming-Image and Wan2.2 are only downloaded when you name them. The [model tables](models.md) list the name for each one.
+Since v0.2.5, the command downloads nothing without it. To get several models, separate the names with commas: `--only flux2_klein_4B,z_image_turbo`. The [model tables](models.md) list the name for each one.
 :::
 
 ## Make an image
@@ -75,6 +75,32 @@ Without it, the command downloads every model that is enabled in your package. K
 3. Click **Generate image**.
 
 Press **Ctrl+C** in the terminal to stop VigenFlow.
+
+## Keep the weights in another folder
+
+By default, the weights go in an `all_model_weights` folder next to the extracted VigenFlow folder. Since v0.2.5, you can put them anywhere, for example on a larger drive. Open `prepare/prepare_models.jsonc` and change `weights_root`:
+
+```json
+"weights_root": "/data/vigenflow_weights",
+```
+
+On Windows, write the path with `/`, for example `"D:/vigenflow_weights"`. The downloader and VigenFlow both use this folder, for all models. Weights you already have are not moved: move the model folders there yourself.
+
+To use another folder for one run only, pass it to both programs. The downloader's option has an underscore and the server's has a hyphen:
+
+::: code-group
+
+```powershell [Windows (PowerShell)]
+.\prepare\prepare_base.exe --only flux2_klein_4B --weights_root D:\vigenflow_weights
+.\start_windows.bat --model flux2-klein-4B --weights-root D:\vigenflow_weights
+```
+
+```bash [Ubuntu]
+prepare/prepare_base.exe --only flux2_klein_4B --weights_root /data/vigenflow_weights
+./start.sh --model flux2-klein-4B --weights-root /data/vigenflow_weights
+```
+
+:::
 
 ## Next
 

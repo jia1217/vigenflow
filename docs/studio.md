@@ -25,7 +25,7 @@ To start from an image, add it under **First frame (optional)**. MiniMax-H3 also
 
 ## Use LoRA styles
 
-Select them in the browser. Ideogram, Ming-Image, SeedVR2-3B and Kandinsky ImageSR 2.0 use base weights only.
+Select them in the browser. Ideogram, MiniMax-H3-Image, Ming-Image, SeedVR2-3B and Kandinsky ImageSR 2.0 use base weights only.
 
 To add or remove styles, edit `server_running/exe_models/<model>/loras.jsonc`, then refresh the page. Most Civitai downloads need your API key in that file's `"civitai_token"` field.
 
@@ -35,7 +35,7 @@ Remove your API key from `loras.jsonc` before you share the file.
 
 ## Speed and memory
 
-- **Keep denoising weights loaded** is on by default, so the next image with the same model, size and LoRAs starts faster. It also works for LTX-Video and Wan2.2 videos of the same size and length. It uses memory between requests: for example, about 8 GB for FLUX.2-klein-4B, 7 GB for Wan2.2 and 3 GB for LTX-Video. Untick it to free the memory after every request.
+- **Keep denoising weights loaded** is on by default, so the next image with the same model, size and LoRAs starts faster. It also works for LTX-Video and Wan2.2 videos of the same size and length. It uses memory between requests: for example, about 8 GB for FLUX.2-klein-4B, 7 GB for Wan2.2 and 3 GB for LTX-Video. Untick it to free the memory after every request. MiniMax-H3-Image doesn't support it and reads its weights for each image.
 - **Live preview** is on by default for supported models. You can turn it off in **Advanced settings** without changing the final image.
 - If **Keep denoising weights loaded** is on, you can reuse the weights after clicking **Stop**.
 
