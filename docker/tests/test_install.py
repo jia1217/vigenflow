@@ -20,8 +20,9 @@ IDEOGRAM = 'ideogram_4_6_dev'
 KANDINSKY = 'kandinsky_image_sr'
 MING = 'ming_image_0_2'
 WAN = 'wan2_2_5B'
+H3_IMAGE = 'minimax_h3_image'
 ALL = {'flux2_klein_4B', 'z_image_turbo', 'flux1_schnell', KREA, QWEN, FLUX3, SEEDVR2, MOSS, LTX, H3, IDEOGRAM, KANDINSKY,
-       MING, WAN}
+       MING, WAN, H3_IMAGE}
 
 FAKE_DOCKER = r'''
 import json, os, pathlib, sys
@@ -43,7 +44,7 @@ elif args and args[0] == 'run' and 'prepare' in args:
     model = options[1]
     if model not in installed:
         licensed = ('qwen_image_2_1_turbo', 'krea2_turbo', 'flux3_image_klein',
-                    'ltx_video_2B', 'minimax_h3', 'ideogram_4_6_dev')
+                    'ltx_video_2B', 'minimax_h3', 'minimax_h3_image', 'ideogram_4_6_dev')
         if model in licensed and '--accept_license' not in options:
             sys.exit(1)  # no terminal to accept this model's terms
         installed.append(model)
@@ -57,7 +58,7 @@ elif args and args[0] == 'run' and '-d' in args:
 
 class InstallerTest(unittest.TestCase):
     def run_installer(self, models=None, *, krea=False, qwen=False, flux3=False, ltx=False, h3=False,
-                      ideogram=False, installed=(), old_webui=False, extra_env=None):
+                      h3_image=False, ideogram=False, installed=(), old_webui=False, extra_env=None):
         with tempfile.TemporaryDirectory(prefix='vgf-installer-test-') as tmp:
             root = Path(tmp)
             bindir = root / 'bin'
@@ -87,6 +88,7 @@ class InstallerTest(unittest.TestCase):
                        VIGENFLOW_ACCEPT_FLUX3_LICENSE='yes' if flux3 else 'no',
                        VIGENFLOW_ACCEPT_LTX_LICENSE='yes' if ltx else 'no',
                        VIGENFLOW_ACCEPT_MINIMAX_H3_LICENSE='yes' if h3 else 'no',
+                       VIGENFLOW_ACCEPT_MINIMAX_H3_IMAGE_LICENSE='yes' if h3_image else 'no',
                        VIGENFLOW_ACCEPT_IDEOGRAM_LICENSE='yes' if ideogram else 'no')
             env.pop('CIVITAI_TOKEN', None)
             env.pop('HF_TOKEN', None)
@@ -110,12 +112,14 @@ class InstallerTest(unittest.TestCase):
 
     def test_all_selects_every_model_once(self):
         result, _, prepares, starts = self.run_installer(
-            'all', krea=True, qwen=True, flux3=True, ltx=True, h3=True, ideogram=True)
+            'all', krea=True, qwen=True, flux3=True, ltx=True, h3=True, h3_image=True, ideogram=True)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual({args[1] for args in prepares}, ALL)
         self.assertEqual(len(prepares), len(ALL))
+        order = [args[1] for args in prepares]
+        self.assertLess(order.index(H3), order.index(H3_IMAGE))  # H3's encoders are reused
         self.assertEqual({args[1] for args in prepares if '--accept_license' in args},
-                         {KREA, QWEN, FLUX3, LTX, H3, IDEOGRAM})
+                         {KREA, QWEN, FLUX3, LTX, H3, H3_IMAGE, IDEOGRAM})
         self.assertEqual(starts, [['--model', 'z-image-turbo']])
 
     def test_krea_acceptance_does_not_accept_qwen(self):
@@ -199,6 +203,16 @@ class InstallerTest(unittest.TestCase):
         self.assertEqual(prepares, [['--only', H3, '--accept_license'], ['--only', LTX, '--accept_license'],
                                     ['--only', MOSS]])
         self.assertEqual(starts, [['--model', 'moss-image-sft']])
+
+    def test_minimax_h3_image_needs_its_own_acceptance_and_starts_as_an_image_model(self):
+        result, _, prepares, starts = self.run_installer(H3_IMAGE, h3=True, ideogram=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(prepares, [['--only', H3_IMAGE]])
+        self.assertEqual(starts, [])
+        result, _, prepares, starts = self.run_installer(H3 + ',' + H3_IMAGE, h3_image=True, installed=[H3])
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(prepares, [['--only', H3], ['--only', H3_IMAGE, '--accept_license']])
+        self.assertEqual(starts, [['--model', 'minimax-h3-image']])
 
     def test_ideogram_needs_its_own_acceptance(self):
         result, _, prepares, starts = self.run_installer(

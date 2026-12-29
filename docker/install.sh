@@ -13,12 +13,14 @@
 #                                                   seedvr2 = the SeedVR2-3B upscaler,
 #                                                   kandinsky_image_sr = the Kandinsky ImageSR 2.0 upscaler,
 #                                                   ltx_video_2B = LTX-Video, minimax_h3 = MiniMax H3 video,
-#                                                   ming_image_0_2 = Ming-Image 0.2 Design, wan2_2_5B = Wan2.2 video)
+#                                                   ming_image_0_2 = Ming-Image 0.2 Design, wan2_2_5B = Wan2.2 video,
+#                                                   minimax_h3_image = MiniMax-H3-Image)
 #   VIGENFLOW_ACCEPT_KREA_LICENSE=yes               accept Krea 2 Turbo's license (krea2_turbo)
 #   VIGENFLOW_ACCEPT_QWEN_LICENSE=yes               accept Qwen's license (qwen_image_2_1_turbo)
 #   VIGENFLOW_ACCEPT_FLUX3_LICENSE=yes              accept the FLUX.3 license (flux3_image_klein)
 #   VIGENFLOW_ACCEPT_LTX_LICENSE=yes                accept the LTX-Video license (ltx_video_2B)
 #   VIGENFLOW_ACCEPT_MINIMAX_H3_LICENSE=yes         accept the MiniMax H3 license (minimax_h3)
+#   VIGENFLOW_ACCEPT_MINIMAX_H3_IMAGE_LICENSE=yes   accept the MiniMax-H3-Image license (minimax_h3_image)
 #   VIGENFLOW_ACCEPT_IDEOGRAM_LICENSE=yes           accept the Ideogram 4.6 dev license (ideogram_4_6_dev)
 #   CIVITAI_TOKEN, HF_TOKEN                         passed to VigenFlow for LoRA downloads
 #   VIGENFLOW_IMAGE                                 another image
@@ -111,7 +113,8 @@ D="${DOCKER[*]}"  # for the commands printed at the end
 
 # --- Models -------------------------------------------------------------------------------------------
 ALL_MODELS=(flux2_klein_4B z_image_turbo krea2_turbo flux1_schnell qwen_image_2_1_turbo flux3_image_klein seedvr2
-            moss_image_sft ltx_video_2B minimax_h3 ideogram_4_6_dev kandinsky_image_sr ming_image_0_2 wan2_2_5B)
+            moss_image_sft ltx_video_2B minimax_h3 ideogram_4_6_dev kandinsky_image_sr ming_image_0_2 wan2_2_5B
+            minimax_h3_image)  # after minimax_h3, whose encoders it reuses
 MODELS="${VIGENFLOW_MODELS:-}"
 if [ -z "$MODELS" ]; then
     if [ -n "$TTY" ]; then
@@ -135,13 +138,18 @@ Which models do you want to download?
  12) Kandinsky ImageSR 2.0  5 GB  enhances (x1) or upscales (x2, x4) an image (not a text-to-image model)
  13) Ming-Image 0.2 Design  22.5 GB  posters, UI drafts and transparent backgrounds; also edits one image
  14) Wan2.2 5B         14.4 GB  text-to-video and image-to-video (MP4), about 4 min for a 5 s 1280x704 video
-  a) all fourteen      about 274 GB
+ 15) MiniMax-H3-Image    64 GiB  large images (about 4 to 16 megapixels), also edits with one or two images; about 60 s for
+                               2048x2048. Converted on your computer: reads about 93 GB, or 41 GB (24 GiB on disk) when
+                               MiniMax H3 is installed. Asks you to accept its own license, which grants no rights in the
+                               US, EU, UK or South Korea without MiniMax's approval:
+                               https://platform.minimax.io/console/license
+  a) all fifteen       about 300 GB
 EOF
     fi
     MODELS=""
     for choice in $(ask 'Type the numbers separated by spaces [1]:' 1); do
         case "$choice" in
-            1|2|3|4|5|6|7|8|9|10|11|12|13|14) MODELS="$MODELS,${ALL_MODELS[choice - 1]}" ;;
+            1|2|3|4|5|6|7|8|9|10|11|12|13|14|15) MODELS="$MODELS,${ALL_MODELS[choice - 1]}" ;;
             a|A|all) MODELS=all ;;
             *) die "Unknown choice: $choice" ;;
         esac
@@ -185,6 +193,9 @@ for m in "${SELECTED_MODELS[@]}"; do
             ;;
         minimax_h3)
             [ "${VIGENFLOW_ACCEPT_MINIMAX_H3_LICENSE:-}" = yes ] && PREPARE_ARGS+=(--accept_license)
+            ;;
+        minimax_h3_image)
+            [ "${VIGENFLOW_ACCEPT_MINIMAX_H3_IMAGE_LICENSE:-}" = yes ] && PREPARE_ARGS+=(--accept_license)
             ;;
         ideogram_4_6_dev)
             [ "${VIGENFLOW_ACCEPT_IDEOGRAM_LICENSE:-}" = yes ] && PREPARE_ARGS+=(--accept_license)

@@ -17,9 +17,9 @@ ARG BASE_IMAGE=ubuntu:24.04
 FROM ${BASE_IMAGE} AS package
 
 ARG XRT_PPA=ppa:lemonade-team/stable
-ARG VIGENFLOW_VERSION=0.2.4
+ARG VIGENFLOW_VERSION=0.2.5
 ARG PACKAGE_URL=https://github.com/jia1217/vigenflow/releases/download/v${VIGENFLOW_VERSION}/vgf_${VIGENFLOW_VERSION}_ubuntu_amd64.zip
-ARG PACKAGE_SHA256=7ac22ab0c362635ef4d9bc0f1b6fae5b7ed9583578abb1aeef2fa2931e0bce8e
+ARG PACKAGE_SHA256=3d5bc1b91f4b667074dc6296f81106e91eed2f6e70fc41bffcd7cd02993d828f
 ENV DEBIAN_FRONTEND=noninteractive
 
 # The XRT PPA is added here so that the runtime stage can copy its apt source.
@@ -44,7 +44,7 @@ RUN set -eu; \
 FROM ${BASE_IMAGE}
 
 LABEL org.opencontainers.image.title="VigenFlow"
-LABEL org.opencontainers.image.description="FLUX, Ideogram, Ming-Image, MOSS, Z-Image, Krea 2 and Qwen Image generation and editing with live preview, SeedVR2 and Kandinsky ImageSR upscaling, and Wan2.2, LTX-Video and MiniMax H3 (with sound) text-to-video and image-to-video on the AMD Ryzen AI NPU, with a built-in browser UI and an OpenAI-compatible API"
+LABEL org.opencontainers.image.description="FLUX, Ideogram, Ming-Image, MiniMax-H3-Image, MOSS, Z-Image, Krea 2 and Qwen Image generation and editing with live preview, SeedVR2 and Kandinsky ImageSR upscaling, and Wan2.2, LTX-Video and MiniMax H3 (with sound) text-to-video and image-to-video on the AMD Ryzen AI NPU, with a built-in browser UI and an OpenAI-compatible API"
 LABEL org.opencontainers.image.source="https://github.com/jia1217/vigenflow"
 LABEL org.opencontainers.image.licenses="Apache-2.0"
 
@@ -109,6 +109,7 @@ RUN set -eu; \
     test -d all_npu_files/moss_image_sft; \
     test -d all_npu_files/ltx_video_2B; \
     test -d all_npu_files/minimax_h3; \
+    test -d all_npu_files/minimax_h3_image; \
     test -d all_npu_files/kandinsky_image_sr; \
     test -d all_npu_files/ming_image_0_2; \
     test -d all_npu_files/wan2_2_5B; \
