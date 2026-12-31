@@ -9,7 +9,7 @@
 
 **Create, edit and upscale images, and make short videos, on your own PC with an AMD Ryzen AI NPU.**
 
-[![Join Discord](https://img.shields.io/badge/Join-Discord-5865F2?logo=discord&logoColor=white)](https://discord.gg/87DnMjsccu) [![Read the docs](https://img.shields.io/badge/Read-Docs-8257D4)](https://jia1217.github.io/vigenflow/)
+[![Join Discord](https://img.shields.io/badge/Join-Discord-5865F2?logo=discord&logoColor=white)](https://discord.gg/87DnMjsccu) [![Read the paper](https://img.shields.io/badge/arXiv-2612.45582-B31B1B?logo=arxiv&logoColor=white)](https://arxiv.org/abs/2612.45582) [![Read the docs](https://img.shields.io/badge/Read-Docs-8257D4)](https://jia1217.github.io/vigenflow/)
 
 ⚡ **Up to 4x faster than the built-in GPU.** Browser UI included, no Python or Docker, and your files stay on your PC.
 
@@ -232,7 +232,21 @@ Thank you to everyone who contributes! Special thanks to [@olwaht](https://githu
 
 ## 📚 Citation and Acknowledgement
 
-If you use VigenFlow in research, publications, benchmarks or projects built on its code, please cite it with GitHub's **Cite this repository** button or [CITATION.cff](CITATION.cff). Include the version or commit you used. If its implementation or design ideas help your work, we'd appreciate an acknowledgement and a link.
+Our paper explains how VigenFlow works: **[VigenFlow: A Full-Stack DiT Framework for Ryzen AI NPUs](https://arxiv.org/abs/2612.45582)**. If you use VigenFlow in research, publications or benchmarks, please cite it:
+
+```bibtex
+@misc{zhang2026vigenflow,
+  title         = {{VigenFlow}: A Full-Stack {DiT} Framework for {Ryzen AI} {NPUs}},
+  author        = {Yazhe Zhang and Shouyu Du and Zhenyu Xu and Miaoxiang Yu and Dingjiang Yan and Zhiheng Ni and Qing Yang and Tao Wei},
+  year          = {2026},
+  eprint        = {2612.45582},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.AR},
+  url           = {https://arxiv.org/abs/2612.45582}
+}
+```
+
+To cite the software itself, for example in projects built on its code, use GitHub's **Cite this repository** button or [CITATION.cff](CITATION.cff). Include the version or commit you used. If its implementation or design ideas help your work, we'd appreciate an acknowledgement and a link.
 
 If your project or product uses VigenFlow, please add this to its README, project page or product:
 
