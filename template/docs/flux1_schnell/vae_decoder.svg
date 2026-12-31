@@ -1,0 +1,170 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1196" viewBox="0 0 1000 1196" role="img" aria-labelledby="title desc">
+<title id="title">VAE decoder at 1024 × 1024</title>
+<desc id="desc">A first convolution, the mid block with attention, four up blocks and the output convolution, with the NPU design of each layer.</desc>
+<style>svg{color-scheme:light dark}text{font-family:Lato,"Segoe UI",Arial,sans-serif;font-size:15px;fill:#152e43}
+.page{fill:#fcfdfd}.h{font-size:26px;font-weight:800}.s{font-size:18px;font-weight:800}.t{font-weight:700}.d{font-size:13.5px;fill:#425c70}
+.code{font:600 14px "Liberation Mono",Consolas,monospace;fill:#1558a4}.cpu{fill:#964816}.end{text-anchor:end}.mid{text-anchor:middle}
+.npuBox{fill:#edf5ff;stroke:#acc9e8}.cpuBox{fill:#fff2e6;stroke:#e7b892}.group{fill:none;stroke:#7f98a8;stroke-dasharray:6 5}
+.line{fill:none;stroke:#516e82;stroke-width:1.7;stroke-linejoin:round}a text{text-decoration:underline;font-size:13.5px;fill:#03695f}a:hover text{font-weight:700}
+@media(prefers-color-scheme:dark){.page{fill:#101d29}text{fill:#f1f6fb}.d{fill:#bfd1df}.code{fill:#92c9ff}.cpu{fill:#ffc18f}.npuBox{fill:#182f46;stroke:#355a7e}.cpuBox{fill:#382a21;stroke:#865731}.line{stroke:#98b4c8}.group{stroke:#5c7688}a text{fill:#83e0cd}}</style>
+<defs><marker id="to" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path class="line" d="M2 1l6 4-6 4"/></marker></defs>
+<rect class="page" width="1000" height="1196"/>
+<text x="30" y="42" class="h">VAE decoder at 1024 × 1024</text>
+<text x="970" y="40" class="d end">Blue: NPU, input → output channels or M × K × N.  Orange: CPU, tensor size</text>
+<rect class="cpuBox" x="45" y="66" width="910" height="54" rx="9"/>
+<text x="59" y="88" class="t">Tokens to latent</text>
+<text x="941" y="88" class="code cpu end">CPU</text>
+<text x="59" y="109" class="d">4096 × 64 → 128 × 128 × 16</text>
+<a href="../../models/common/include/vae_decoder/vae_decoder.hpp"><title>models/common/include/vae_decoder/vae_decoder.hpp</title><text x="941" y="109" class="end">C++</text></a>
+<path class="line" marker-end="url(#to)" d="M500 120 L500 137"/>
+<rect class="npuBox" x="45" y="138" width="910" height="54" rx="9"/>
+<text x="59" y="160" class="t">First convolution</text>
+<text x="941" y="160" class="code end">pointwise</text>
+<text x="59" y="181" class="d">2 runs of 8192 × 512 × 1024.  A row holds the 3 × 3 × 16 inputs of one pixel</text>
+<a href="../../npu_designs/vae_decoder/pointwise/mm_own.cc"><title>npu_designs/vae_decoder/pointwise/mm_own.cc</title><text x="941" y="181" class="end">kernel</text></a>
+<a href="../../npu_designs/vae_decoder/pointwise/array.py"><title>npu_designs/vae_decoder/pointwise/array.py</title><text x="884.0" y="181" class="end">array</text></a>
+<a href="../../models/common/include/vae_decoder/vae_layers.hpp"><title>models/common/include/vae_decoder/vae_layers.hpp</title><text x="834.5" y="181" class="end">C++</text></a>
+<rect class="group" x="30" y="210" width="940" height="254" rx="14"/>
+<text x="46" y="235" class="s">Mid block, 128 × 128 × 512</text>
+<path class="line" marker-end="url(#to)" d="M500 192 L500 249"/>
+<rect class="npuBox" x="45" y="250" width="910" height="54" rx="9"/>
+<text x="59" y="272" class="t">Residual block</text>
+<text x="941" y="272" class="code end">conv_512</text>
+<text x="59" y="293" class="d">Two 3 × 3 convolutions, 512 → 512.  GroupNorm and SiLU on the CPU</text>
+<a href="../../npu_designs/vae_decoder/conv_512/mm_own.cc"><title>npu_designs/vae_decoder/conv_512/mm_own.cc</title><text x="941" y="293" class="end">kernel</text></a>
+<a href="../../npu_designs/vae_decoder/conv_512/array.py"><title>npu_designs/vae_decoder/conv_512/array.py</title><text x="884.0" y="293" class="end">array</text></a>
+<a href="../../models/common/include/vae_decoder/conv_arrays.hpp"><title>models/common/include/vae_decoder/conv_arrays.hpp</title><text x="834.5" y="293" class="end">C++</text></a>
+<path class="line" marker-end="url(#to)" d="M500 304 L500 321"/>
+<rect class="npuBox" x="45" y="322" width="435" height="54" rx="9"/>
+<text x="59" y="344" class="t">Q, K, V, scores and output</text>
+<text x="466" y="344" class="code end">pointwise</text>
+<text x="59" y="365" class="d">QK: 16384 × 512 × 16384</text>
+<a href="../../npu_designs/vae_decoder/pointwise/mm_own.cc"><title>npu_designs/vae_decoder/pointwise/mm_own.cc</title><text x="466" y="365" class="end">kernel</text></a>
+<a href="../../npu_designs/vae_decoder/pointwise/array.py"><title>npu_designs/vae_decoder/pointwise/array.py</title><text x="409.0" y="365" class="end">array</text></a>
+<a href="../../models/common/include/vae_decoder/vae_layers.hpp"><title>models/common/include/vae_decoder/vae_layers.hpp</title><text x="359.5" y="365" class="end">C++</text></a>
+<rect class="cpuBox" x="520" y="322" width="435" height="54" rx="9"/>
+<text x="534" y="344" class="t">Attention softmax</text>
+<text x="941" y="344" class="code cpu end">CPU</text>
+<text x="534" y="365" class="d">16384 × 16384</text>
+<a href="../../models/common/include/vae_decoder/vae_layers.hpp"><title>models/common/include/vae_decoder/vae_layers.hpp</title><text x="941" y="365" class="end">C++</text></a>
+<path class="line" marker-end="url(#to)" d="M480 342 L519 342"/>
+<path class="line" marker-end="url(#to)" d="M520 358 L481 358"/>
+<path class="line" marker-end="url(#to)" d="M262.5 376 L262.5 393"/>
+<rect class="npuBox" x="45" y="394" width="910" height="54" rx="9"/>
+<text x="59" y="416" class="t">Residual block</text>
+<text x="941" y="416" class="code end">conv_512</text>
+<text x="59" y="437" class="d">Two 3 × 3 convolutions, 512 → 512.  GroupNorm and SiLU on the CPU</text>
+<a href="../../npu_designs/vae_decoder/conv_512/mm_own.cc"><title>npu_designs/vae_decoder/conv_512/mm_own.cc</title><text x="941" y="437" class="end">kernel</text></a>
+<a href="../../npu_designs/vae_decoder/conv_512/array.py"><title>npu_designs/vae_decoder/conv_512/array.py</title><text x="884.0" y="437" class="end">array</text></a>
+<a href="../../models/common/include/vae_decoder/conv_arrays.hpp"><title>models/common/include/vae_decoder/conv_arrays.hpp</title><text x="834.5" y="437" class="end">C++</text></a>
+<rect class="group" x="30" y="488" width="465" height="180" rx="14"/>
+<text x="46" y="513" class="s">Up block 0, 128 × 128</text>
+<rect class="npuBox" x="45" y="528" width="435" height="54" rx="9"/>
+<text x="59" y="550" class="t">Residual block × 3</text>
+<text x="466" y="550" class="code end">conv_512</text>
+<text x="59" y="571" class="d">512 → 512, 6 convolutions</text>
+<a href="../../npu_designs/vae_decoder/conv_512/mm_own.cc"><title>npu_designs/vae_decoder/conv_512/mm_own.cc</title><text x="466" y="571" class="end">kernel</text></a>
+<a href="../../npu_designs/vae_decoder/conv_512/array.py"><title>npu_designs/vae_decoder/conv_512/array.py</title><text x="409.0" y="571" class="end">array</text></a>
+<a href="../../models/common/include/vae_decoder/conv_arrays.hpp"><title>models/common/include/vae_decoder/conv_arrays.hpp</title><text x="359.5" y="571" class="end">C++</text></a>
+<rect class="npuBox" x="45" y="600" width="435" height="54" rx="9"/>
+<text x="59" y="622" class="t">Upsample 2×, 3 × 3</text>
+<text x="466" y="622" class="code end">conv_512</text>
+<text x="59" y="643" class="d">256 × 256, 512 → 512</text>
+<a href="../../npu_designs/vae_decoder/conv_512/mm_own.cc"><title>npu_designs/vae_decoder/conv_512/mm_own.cc</title><text x="466" y="643" class="end">kernel</text></a>
+<a href="../../npu_designs/vae_decoder/conv_512/array.py"><title>npu_designs/vae_decoder/conv_512/array.py</title><text x="409.0" y="643" class="end">array</text></a>
+<a href="../../models/common/include/vae_decoder/conv_arrays.hpp"><title>models/common/include/vae_decoder/conv_arrays.hpp</title><text x="359.5" y="643" class="end">C++</text></a>
+<path class="line" marker-end="url(#to)" d="M262.5 582 L262.5 599"/>
+<rect class="group" x="505" y="488" width="465" height="180" rx="14"/>
+<text x="521" y="513" class="s">Up block 1, 256 × 256</text>
+<rect class="npuBox" x="520" y="528" width="435" height="54" rx="9"/>
+<text x="534" y="550" class="t">Residual block × 3</text>
+<text x="941" y="550" class="code end">conv_512</text>
+<text x="534" y="571" class="d">512 → 512, 6 convolutions</text>
+<a href="../../npu_designs/vae_decoder/conv_512/mm_own.cc"><title>npu_designs/vae_decoder/conv_512/mm_own.cc</title><text x="941" y="571" class="end">kernel</text></a>
+<a href="../../npu_designs/vae_decoder/conv_512/array.py"><title>npu_designs/vae_decoder/conv_512/array.py</title><text x="884.0" y="571" class="end">array</text></a>
+<a href="../../models/common/include/vae_decoder/conv_arrays.hpp"><title>models/common/include/vae_decoder/conv_arrays.hpp</title><text x="834.5" y="571" class="end">C++</text></a>
+<rect class="npuBox" x="520" y="600" width="435" height="54" rx="9"/>
+<text x="534" y="622" class="t">Upsample 2×, 3 × 3</text>
+<text x="941" y="622" class="code end">conv_512</text>
+<text x="534" y="643" class="d">512 × 512, 512 → 512</text>
+<a href="../../npu_designs/vae_decoder/conv_512/mm_own.cc"><title>npu_designs/vae_decoder/conv_512/mm_own.cc</title><text x="941" y="643" class="end">kernel</text></a>
+<a href="../../npu_designs/vae_decoder/conv_512/array.py"><title>npu_designs/vae_decoder/conv_512/array.py</title><text x="884.0" y="643" class="end">array</text></a>
+<a href="../../models/common/include/vae_decoder/conv_arrays.hpp"><title>models/common/include/vae_decoder/conv_arrays.hpp</title><text x="834.5" y="643" class="end">C++</text></a>
+<path class="line" marker-end="url(#to)" d="M737.5 582 L737.5 599"/>
+<rect class="group" x="30" y="698" width="465" height="324" rx="14"/>
+<text x="46" y="723" class="s">Up block 2, 512 × 512</text>
+<rect class="npuBox" x="45" y="738" width="435" height="54" rx="9"/>
+<text x="59" y="760" class="t">First residual block</text>
+<text x="466" y="760" class="code end">conv_256</text>
+<text x="59" y="781" class="d">512 → 256, then 256 → 256</text>
+<a href="../../npu_designs/vae_decoder/conv_256/mm_own.cc"><title>npu_designs/vae_decoder/conv_256/mm_own.cc</title><text x="466" y="781" class="end">kernel</text></a>
+<a href="../../npu_designs/vae_decoder/conv_256/array.py"><title>npu_designs/vae_decoder/conv_256/array.py</title><text x="409.0" y="781" class="end">array</text></a>
+<a href="../../models/common/include/vae_decoder/conv_arrays.hpp"><title>models/common/include/vae_decoder/conv_arrays.hpp</title><text x="359.5" y="781" class="end">C++</text></a>
+<rect class="npuBox" x="45" y="810" width="435" height="54" rx="9"/>
+<text x="59" y="832" class="t">Its shortcut and sum</text>
+<text x="466" y="832" class="code end">shortcut</text>
+<text x="59" y="853" class="d">262144 × 512 × 256</text>
+<a href="../../npu_designs/vae_decoder/shortcut/mm_own.cc"><title>npu_designs/vae_decoder/shortcut/mm_own.cc</title><text x="466" y="853" class="end">kernel</text></a>
+<a href="../../npu_designs/vae_decoder/shortcut/array.py"><title>npu_designs/vae_decoder/shortcut/array.py</title><text x="409.0" y="853" class="end">array</text></a>
+<a href="../../models/common/include/vae_decoder/vae_decoder.hpp"><title>models/common/include/vae_decoder/vae_decoder.hpp</title><text x="359.5" y="853" class="end">C++</text></a>
+<path class="line" marker-end="url(#to)" d="M262.5 792 L262.5 809"/>
+<rect class="npuBox" x="45" y="882" width="435" height="54" rx="9"/>
+<text x="59" y="904" class="t">Residual block × 2</text>
+<text x="466" y="904" class="code end">conv_256</text>
+<text x="59" y="925" class="d">256 → 256, 4 convolutions</text>
+<a href="../../npu_designs/vae_decoder/conv_256/mm_own.cc"><title>npu_designs/vae_decoder/conv_256/mm_own.cc</title><text x="466" y="925" class="end">kernel</text></a>
+<a href="../../npu_designs/vae_decoder/conv_256/array.py"><title>npu_designs/vae_decoder/conv_256/array.py</title><text x="409.0" y="925" class="end">array</text></a>
+<a href="../../models/common/include/vae_decoder/conv_arrays.hpp"><title>models/common/include/vae_decoder/conv_arrays.hpp</title><text x="359.5" y="925" class="end">C++</text></a>
+<path class="line" marker-end="url(#to)" d="M262.5 864 L262.5 881"/>
+<rect class="npuBox" x="45" y="954" width="435" height="54" rx="9"/>
+<text x="59" y="976" class="t">Upsample 2×, 3 × 3</text>
+<text x="466" y="976" class="code end">conv_256</text>
+<text x="59" y="997" class="d">1024 × 1024, 256 → 256</text>
+<a href="../../npu_designs/vae_decoder/conv_256/mm_own.cc"><title>npu_designs/vae_decoder/conv_256/mm_own.cc</title><text x="466" y="997" class="end">kernel</text></a>
+<a href="../../npu_designs/vae_decoder/conv_256/array.py"><title>npu_designs/vae_decoder/conv_256/array.py</title><text x="409.0" y="997" class="end">array</text></a>
+<a href="../../models/common/include/vae_decoder/conv_arrays.hpp"><title>models/common/include/vae_decoder/conv_arrays.hpp</title><text x="359.5" y="997" class="end">C++</text></a>
+<path class="line" marker-end="url(#to)" d="M262.5 936 L262.5 953"/>
+<rect class="group" x="505" y="698" width="465" height="324" rx="14"/>
+<text x="521" y="723" class="s">Up block 3, 1024 × 1024</text>
+<rect class="npuBox" x="520" y="738" width="435" height="54" rx="9"/>
+<text x="534" y="760" class="t">First residual block</text>
+<text x="941" y="760" class="code end">conv_128</text>
+<text x="534" y="781" class="d">256 → 128, then 128 → 128</text>
+<a href="../../npu_designs/vae_decoder/conv_128/mm_own.cc"><title>npu_designs/vae_decoder/conv_128/mm_own.cc</title><text x="941" y="781" class="end">kernel</text></a>
+<a href="../../npu_designs/vae_decoder/conv_128/array.py"><title>npu_designs/vae_decoder/conv_128/array.py</title><text x="884.0" y="781" class="end">array</text></a>
+<a href="../../models/common/include/vae_decoder/conv_arrays.hpp"><title>models/common/include/vae_decoder/conv_arrays.hpp</title><text x="834.5" y="781" class="end">C++</text></a>
+<rect class="npuBox" x="520" y="810" width="435" height="54" rx="9"/>
+<text x="534" y="832" class="t">Its shortcut and sum</text>
+<text x="941" y="832" class="code end">shortcut</text>
+<text x="534" y="853" class="d">1048576 × 256 × 128</text>
+<a href="../../npu_designs/vae_decoder/shortcut/mm_own.cc"><title>npu_designs/vae_decoder/shortcut/mm_own.cc</title><text x="941" y="853" class="end">kernel</text></a>
+<a href="../../npu_designs/vae_decoder/shortcut/array.py"><title>npu_designs/vae_decoder/shortcut/array.py</title><text x="884.0" y="853" class="end">array</text></a>
+<a href="../../models/common/include/vae_decoder/vae_decoder.hpp"><title>models/common/include/vae_decoder/vae_decoder.hpp</title><text x="834.5" y="853" class="end">C++</text></a>
+<path class="line" marker-end="url(#to)" d="M737.5 792 L737.5 809"/>
+<rect class="npuBox" x="520" y="882" width="435" height="54" rx="9"/>
+<text x="534" y="904" class="t">Residual block × 2</text>
+<text x="941" y="904" class="code end">conv_128</text>
+<text x="534" y="925" class="d">128 → 128, 4 convolutions</text>
+<a href="../../npu_designs/vae_decoder/conv_128/mm_own.cc"><title>npu_designs/vae_decoder/conv_128/mm_own.cc</title><text x="941" y="925" class="end">kernel</text></a>
+<a href="../../npu_designs/vae_decoder/conv_128/array.py"><title>npu_designs/vae_decoder/conv_128/array.py</title><text x="884.0" y="925" class="end">array</text></a>
+<a href="../../models/common/include/vae_decoder/conv_arrays.hpp"><title>models/common/include/vae_decoder/conv_arrays.hpp</title><text x="834.5" y="925" class="end">C++</text></a>
+<path class="line" marker-end="url(#to)" d="M737.5 864 L737.5 881"/>
+<path class="line" marker-end="url(#to)" d="M262.5 448 L262.5 487"/>
+<path class="line" marker-end="url(#to)" d="M495 578 L504 578"/>
+<path class="line" marker-end="url(#to)" d="M737.5 668 L737.5 683 L262.5 683 L262.5 697"/>
+<path class="line" marker-end="url(#to)" d="M495 824 L504 824"/>
+<path class="line" marker-end="url(#to)" d="M737.5 1022 L737.5 1043"/>
+<rect class="npuBox" x="45" y="1044" width="910" height="54" rx="9"/>
+<text x="59" y="1066" class="t">Output convolution</text>
+<text x="941" y="1066" class="code end">conv_128</text>
+<text x="59" y="1087" class="d">1024 × 1024, 128 → 3, padded to 128</text>
+<a href="../../npu_designs/vae_decoder/conv_128/mm_own.cc"><title>npu_designs/vae_decoder/conv_128/mm_own.cc</title><text x="941" y="1087" class="end">kernel</text></a>
+<a href="../../npu_designs/vae_decoder/conv_128/array.py"><title>npu_designs/vae_decoder/conv_128/array.py</title><text x="884.0" y="1087" class="end">array</text></a>
+<a href="../../models/common/include/vae_decoder/conv_arrays.hpp"><title>models/common/include/vae_decoder/conv_arrays.hpp</title><text x="834.5" y="1087" class="end">C++</text></a>
+<path class="line" marker-end="url(#to)" d="M500 1098 L500 1115"/>
+<rect class="cpuBox" x="45" y="1116" width="910" height="54" rx="9"/>
+<text x="59" y="1138" class="t">Write the image</text>
+<text x="941" y="1138" class="code cpu end">CPU</text>
+<text x="59" y="1159" class="d">1024 × 1024 × 3, PNG or BMP</text>
+<a href="../../models/common/src/vae_decoder.cpp"><title>models/common/src/vae_decoder.cpp</title><text x="941" y="1159" class="end">C++</text></a>
+</svg>

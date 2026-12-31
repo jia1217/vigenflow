@@ -1,0 +1,211 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="864" height="1184" viewBox="0 0 864 1184" role="img" aria-labelledby="title desc">
+  <title id="title">FLUX.1 Schnell — from prompt to image on NPU2</title>
+  <desc id="desc">CLIP-L and T5-XXL encode the same text prompt. Conditioning guides four denoising steps by default. Each step projects the current image tokens, runs 19 double-stream and 38 single-stream blocks, predicts velocity and updates the latent on the CPU. The VAE decoder uses a pointwise design for its attention, three convolution designs and a shortcut design. The diagram names all 13 NPU designs as in npu_designs/designs.py.</desc>
+  <defs>
+    <style>
+      svg { color-scheme: light dark }
+      text { font-family: Lato, "Segoe UI", Arial, sans-serif; font-variant-ligatures: none; font-size: 17px; fill: #152e43 }
+      .page { fill: #fcfdfd }
+      .rule { stroke: #d0dce2; stroke-width: 1 }
+      .heading { font-size: 33px; font-weight: 800; letter-spacing: -.6px }
+      .stage { font-size: 22px; font-weight: 800; letter-spacing: -.35px }
+      .label { font-size: 18px; font-weight: 700 }
+      .cap { font-size: 14px; font-weight: 800; letter-spacing: 1.35px }
+      .detail { font-size: 16px; fill: #425c70 }
+      .code { font: 600 16px "Liberation Mono", Consolas, monospace; fill: #1558a4 }
+      .npu { fill: #1558a4 }
+      .cpu { fill: #964816 }
+      .accent { fill: #03695f }
+      .device { fill: #edf5ff; stroke: #acc9e8; stroke-width: 1.2 }
+      .host { fill: #fff2e6; stroke: #e7b892; stroke-width: 1.1 }
+      .line, .branch, .cycle, .axis { fill: none; stroke: #516e82; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
+      .line { marker-end: url(#to) }
+      .cycle { stroke: #08766c; stroke-dasharray: 6 5; marker-end: url(#again) }
+      .axis { stroke: #08766c; marker-end: url(#again) }
+      .chip { stroke: #a75521; stroke-linejoin: round; stroke-width: 1.6; fill: none }
+      .art { stroke: #296eaf; stroke-linecap: round; stroke-linejoin: round; fill: none; stroke-width: 1.6 }
+      .blue-fill { fill: #b5d7f8 }
+      .teal-fill { fill: #bee8df }
+      .green-line { stroke: #08766c }
+      .center { text-anchor: middle }
+      .end { text-anchor: end }
+      @media (prefers-color-scheme: dark) {
+        .page { fill: #101d29 }
+        text { fill: #f1f6fb }
+        .detail { fill: #bfd1df }
+        .rule { stroke: #385166 }
+        .device { fill: #182f46; stroke: #355a7e }
+        .host { fill: #382a21; stroke: #865731 }
+        .npu, .code { fill: #92c9ff }
+        .cpu { fill: #ffc18f }
+        .accent { fill: #83e0cd }
+        .line, .branch { stroke: #98b4c8 }
+        .green-line, .cycle, .axis { stroke: #69ccba }
+        .art { stroke: #92c9ff }
+        .chip { stroke: #ffc18f }
+        .blue-fill { fill: #315c88 }
+        .teal-fill { fill: #24594e }
+      }
+    </style>
+    <marker id="to" markerWidth="11" markerHeight="12" refX="9" refY="6" orient="auto" markerUnits="userSpaceOnUse">
+      <path class="branch" d="M2 1l7 5-7 5"/>
+    </marker>
+    <marker id="again" markerWidth="11" markerHeight="12" refX="9" refY="6" orient="auto" markerUnits="userSpaceOnUse">
+      <path class="branch green-line" d="M2 1l7 5-7 5"/>
+    </marker>
+    <g id="cpu-tag">
+      <path class="chip" d="M3-13h13v13H3z M7-9h5v5H7z M0-10h3m-3 7h3m13-7h3m-3 7h3M6-16v3m7-3v3M6 0v3m7-3v3"/>
+      <text x="28" class="cap cpu">CPU</text>
+    </g>
+    <g id="grid" class="art">
+      <path class="blue-fill" d="M0 0h34v27H0z"/>
+      <path d="M0 9h34M0 18h34M11 0v27M23 0v27"/>
+    </g>
+  </defs>
+
+  <rect class="page" width="864" height="1184"/>
+  <text x="28" y="38" class="cap npu">FLUX.1 SCHNELL  /  NPU2</text>
+  <text x="28" y="79" class="heading">From prompt to image</text>
+  <text x="836" y="40" class="label npu end">13 NPU designs</text>
+  <text x="836" y="76" class="detail end">Default run  ·  1024 × 1024  ·  4 steps</text>
+  <path class="rule" d="M28 103H836M213 125V1154M28 283H193M28 436H193M28 790H193"/>
+
+  <!-- The prompt feeds two encoders. -->
+  <g id="text-encoders">
+    <text x="28" y="148" class="cap npu">01</text>
+    <text x="28" y="178" class="stage">Text encoders</text>
+    <use xlink:href="#cpu-tag" x="28" y="214"/>
+    <text x="28" y="240" class="detail">Tokenization and</text>
+    <text x="28" y="262" class="detail">text attention</text>
+
+    <text x="536" y="134" class="label center">Text prompt</text>
+    <path class="branch" d="M536 143v10"/>
+    <path class="line" d="M536 153H390q-10 0-10 10v9"/>
+    <path class="line" d="M536 153H682q10 0 10 10v9"/>
+
+    <rect class="device" x="236" y="180" width="288" height="78" rx="12"/>
+    <g class="art" transform="translate(255 202)">
+      <path d="M0 1h4m5 0h4m5 0h4m5 0h4M0 10h9m5 0h17M0 19h15m5 0h11"/>
+      <path class="blue-fill" d="M0 28h31v6H0z"/>
+    </g>
+    <text x="304" y="212" class="label">CLIP-L</text>
+    <text x="304" y="238" class="code">clip_nk256</text>
+    <rect class="device" x="548" y="180" width="288" height="78" rx="12"/>
+    <use xlink:href="#grid" x="569" y="205"/>
+    <text x="622" y="212" class="label">T5-XXL</text>
+    <text x="622" y="238" class="code">t5_bias</text>
+    <path class="line" d="M380 265v34"/>
+    <path class="line" d="M692 265v34"/>
+    <text class="detail" x="394" y="287">Pooled vector</text>
+    <text class="detail" x="706" y="287">256 tokens</text>
+  </g>
+
+  <!-- Reused configurations keep the same design name in both stages. -->
+  <g id="conditioning">
+    <text x="28" y="313" class="cap npu">02</text>
+    <text x="28" y="343" class="stage">Conditioning</text>
+    <use xlink:href="#cpu-tag" x="28" y="374"/>
+    <text x="28" y="399" class="detail">Combine vectors</text>
+    <text x="28" y="421" class="detail">and pack buffers</text>
+
+    <rect class="device" x="236" y="307" width="288" height="103" rx="12"/>
+    <text x="380" y="335" class="label center">CLIP + timesteps</text>
+    <text x="380" y="362" class="code center">mv_clip  ·  mv_num</text>
+    <text x="380" y="389" class="detail center">Modulation reuses <tspan class="code">t5_bias</tspan></text>
+    <rect class="device" x="548" y="307" width="288" height="103" rx="12"/>
+    <text x="692" y="335" class="label center">Project T5 tokens</text>
+    <text x="692" y="362" class="code center">input_projection  ·  MM2</text>
+    <text x="692" y="389" class="detail center">4096 → 3072 features</text>
+    <path class="branch" d="M380 418v12"/>
+    <path class="line" d="M692 418v2q0 10-10 10H271q-11 0-11 11v110"/>
+    <circle cx="380" cy="430" r="3" class="branch"/>
+  </g>
+
+  <!-- The Euler result returns to the image projection until the last step. -->
+  <g id="denoising">
+    <text x="28" y="470" class="cap npu">03</text>
+    <text x="28" y="500" class="stage">Denoiser</text>
+    <text x="28" y="530" class="label accent">57 blocks</text>
+    <text x="28" y="553" class="detail">per step</text>
+    <use xlink:href="#cpu-tag" x="28" y="598"/>
+    <text x="28" y="625" class="detail">Normalization,</text>
+    <text x="28" y="647" class="detail">rotary embeddings,</text>
+    <text x="28" y="669" class="detail">gating and</text>
+    <text x="28" y="691" class="detail">residuals</text>
+
+    <path class="line" d="M550 438v19"/>
+    <text x="564" y="453" class="detail">Initial noise</text>
+    <rect class="device" x="304" y="464" width="492" height="65" rx="12"/>
+    <text x="323" y="491" class="label">Project the current latent</text>
+    <text x="323" y="514" class="detail">4096 image tokens</text>
+    <text x="777" y="503" class="code end">input_projection · MM3</text>
+    <path class="line" d="M550 535v16"/>
+
+    <rect class="device" x="236" y="558" width="560" height="105" rx="12"/>
+    <g transform="translate(257 577)" class="art">
+      <path d="M0 0h38v10H0zM0 17h38v10H0z" class="blue-fill"/>
+      <path d="M8 0v10M17 0v10M26 0v10M8 17v10M17 17v10M26 17v10"/>
+    </g>
+    <text x="306" y="597" class="label" style="font-size:16px">19 double-stream blocks</text>
+    <path class="line" d="M496 590h38"/>
+    <g transform="translate(549 583)" class="art">
+      <path class="blue-fill" d="M0 0h37v15H0z"/>
+      <path d="M9 0v15M18 0v15M27 0v15"/>
+    </g>
+    <text x="597" y="597" class="label" style="font-size:16px">38 single-stream blocks</text>
+    <text x="256" y="638" class="code">block_gemm</text>
+    <text x="365" y="638" class="detail">linear layers</text>
+    <path class="branch" d="M493 632h12m-6-6v12"/>
+    <text x="531" y="638" class="code">attention</text>
+    <text x="630" y="638" class="detail">24 heads × 128</text>
+    <path class="line" d="M516 669v16"/>
+
+    <rect class="device" x="236" y="692" width="560" height="48" rx="12"/>
+    <text x="255" y="722" class="label">Predict velocity</text>
+    <text x="777" y="722" class="code end">output_projection</text>
+    <path class="line" d="M516 746v16"/>
+    <rect class="host" x="330" y="769" width="372" height="44" rx="22"/>
+    <text x="516" y="797" class="label cpu center">CPU  ·  Euler update of the latent</text>
+    <path class="cycle" d="M710 791H811q15 0 15-15V512q0-15-15-15h-8"/>
+    <text x="765" y="778" class="detail accent center">Next step</text>
+    <path class="line" d="M516 819v45"/>
+    <text x="532" y="839" class="detail">After the last step</text>
+  </g>
+
+  <!-- One decoder for every image size. -->
+  <g id="vae">
+    <text x="28" y="827" class="cap npu">04</text>
+    <text x="28" y="857" class="stage">VAE decoder</text>
+    <text x="28" y="889" class="detail">One decoder for</text>
+    <text x="28" y="911" class="detail">every image size</text>
+    <use xlink:href="#cpu-tag" x="28" y="1040"/>
+    <text x="28" y="1066" class="detail">Attention softmax</text>
+    <text x="28" y="1088" class="detail">and image encoding</text>
+
+    <rect x="236" y="872" width="560" height="78" rx="12" class="device"/>
+    <text x="255" y="904" class="label">Mid block</text>
+    <text x="255" y="930" class="detail">512 channels at the latent size</text>
+    <text x="777" y="904" class="code end">conv_512</text>
+    <text x="777" y="930" class="code end">pointwise (attention)</text>
+    <path class="line" d="M536 956v55"/>
+
+    <rect x="236" y="1019" width="600" height="94" rx="12" class="device"/>
+    <text x="253" y="1048" class="label">Up blocks</text>
+    <text x="352" y="1048" class="detail">4 blocks, three 2× upsamplings</text>
+    <text x="818" y="1048" class="code end">+ shortcut</text>
+    <text x="253" y="1087" class="code">conv_512</text>
+    <path class="line" d="M345 1081h120"/>
+    <text x="536" y="1087" class="code center">conv_256</text>
+    <path class="line" d="M584 1081h138"/>
+    <text x="818" y="1087" class="code end">conv_128</text>
+    <path class="line" d="M536 1119v12"/>
+    <g transform="translate(462 1139)">
+      <rect class="teal-fill" width="33" height="23" rx="3"/>
+      <circle cx="24" cy="6" r="3" class="accent"/>
+      <path class="branch green-line" d="M1 19 11 7l9 11 5-6 7 8"/>
+    </g>
+    <text x="505" y="1157" class="label accent">RGB image</text>
+  </g>
+
+</svg>

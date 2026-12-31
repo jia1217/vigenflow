@@ -1,0 +1,243 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1650" viewBox="0 0 1000 1650" role="img" aria-labelledby="title desc">
+<title id="title">Denoiser: one step</title>
+<desc id="desc">The latent is projected, passes 5 double-stream blocks with separate image and text layers and joint attention, then 20 single-stream blocks, then the final layer and the Euler update.</desc>
+<style>svg{color-scheme:light dark}text{font-family:Lato,"Segoe UI",Arial,sans-serif;font-size:15px;fill:#152e43}
+.page{fill:#fcfdfd}.h{font-size:26px;font-weight:800}.s{font-size:18px;font-weight:800}.t{font-weight:700}.d{font-size:13.5px;fill:#425c70}
+.code{font:600 14px "Liberation Mono",Consolas,monospace;fill:#1558a4}.cpu{fill:#964816}.end{text-anchor:end}.mid{text-anchor:middle}
+.npuBox{fill:#edf5ff;stroke:#acc9e8}.cpuBox{fill:#fff2e6;stroke:#e7b892}.group{fill:none;stroke:#7f98a8;stroke-dasharray:6 5}
+.line{fill:none;stroke:#516e82;stroke-width:1.7;stroke-linejoin:round}a text{text-decoration:underline;font-size:13.5px;fill:#03695f}a:hover text{font-weight:700}
+@media(prefers-color-scheme:dark){.page{fill:#101d29}text{fill:#f1f6fb}.d{fill:#bfd1df}.code{fill:#92c9ff}.cpu{fill:#ffc18f}.npuBox{fill:#182f46;stroke:#355a7e}.cpuBox{fill:#382a21;stroke:#865731}.line{stroke:#98b4c8}.group{stroke:#5c7688}a text{fill:#83e0cd}}</style>
+<defs><marker id="to" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path class="line" d="M2 1l6 4-6 4"/></marker></defs>
+<rect class="page" width="1000" height="1650"/>
+<text x="30" y="42" class="h">Denoiser: one step</text>
+<text x="970" y="40" class="d end">Blue: NPU, M × K × N with padding.  Orange: CPU, tensor size</text>
+<rect class="npuBox" x="45" y="66" width="435" height="54" rx="9"/>
+<text x="59" y="88" class="t">Image tokens to 3072 channels</text>
+<text x="466" y="88" class="code end">projection</text>
+<text x="59" y="109" class="d">4096 × 128 × 3072</text>
+<a href="../../npu_designs/denoiser/input_projection/mm_own.cc"><title>npu_designs/denoiser/input_projection/mm_own.cc</title><text x="466" y="109" class="end">kernel</text></a>
+<a href="../../npu_designs/denoiser/input_projection/array.py"><title>npu_designs/denoiser/input_projection/array.py</title><text x="409.0" y="109" class="end">array</text></a>
+<a href="../../models/flux2_klein_4B/src/denoiser.cpp"><title>models/flux2_klein_4B/src/denoiser.cpp</title><text x="359.5" y="109" class="end">C++</text></a>
+<rect class="npuBox" x="520" y="66" width="435" height="54" rx="9"/>
+<text x="534" y="88" class="t">Text tokens to 3072 channels</text>
+<text x="941" y="88" class="code end">projection</text>
+<text x="534" y="109" class="d">512 × 7680 × 3072, once</text>
+<a href="../../npu_designs/denoiser/input_projection/mm_own.cc"><title>npu_designs/denoiser/input_projection/mm_own.cc</title><text x="941" y="109" class="end">kernel</text></a>
+<a href="../../npu_designs/denoiser/input_projection/array.py"><title>npu_designs/denoiser/input_projection/array.py</title><text x="884.0" y="109" class="end">array</text></a>
+<a href="../../models/flux2_klein_4B/src/denoiser.cpp"><title>models/flux2_klein_4B/src/denoiser.cpp</title><text x="834.5" y="109" class="end">C++</text></a>
+<rect class="group" x="30" y="146" width="940" height="758" rx="14"/>
+<text x="46" y="171" class="s">Double-stream block × 5</text>
+<path class="line" marker-end="url(#to)" d="M262.5 120 L262.5 185"/>
+<rect class="cpuBox" x="45" y="186" width="435" height="54" rx="9"/>
+<text x="59" y="208" class="t">LayerNorm, scale and shift</text>
+<text x="466" y="208" class="code cpu end">CPU</text>
+<text x="59" y="229" class="d">Image stream, 4096 × 3072</text>
+<a href="../../models/flux2_klein_4B/include/denoiser/norm.hpp"><title>models/flux2_klein_4B/include/denoiser/norm.hpp</title><text x="466" y="229" class="end">C++</text></a>
+<rect class="npuBox" x="45" y="258" width="435" height="54" rx="9"/>
+<text x="59" y="280" class="t">Q, K, V</text>
+<text x="466" y="280" class="code end">atb_resident</text>
+<text x="59" y="301" class="d">4608 × 3072 × 3072 each</text>
+<a href="../../npu_designs/gemm/atb_acc_bfp16/mm_bfp.cc"><title>npu_designs/gemm/atb_acc_bfp16/mm_bfp.cc</title><text x="466" y="301" class="end">kernel</text></a>
+<a href="../../npu_designs/gemm/atb_acc_bfp16/array.py"><title>npu_designs/gemm/atb_acc_bfp16/array.py</title><text x="409.0" y="301" class="end">array</text></a>
+<a href="../../models/flux2_klein_4B/src/denoiser.cpp"><title>models/flux2_klein_4B/src/denoiser.cpp</title><text x="359.5" y="301" class="end">C++</text></a>
+<path class="line" marker-end="url(#to)" d="M262.5 240 L262.5 257"/>
+<rect class="cpuBox" x="45" y="330" width="435" height="54" rx="9"/>
+<text x="59" y="352" class="t">RMSNorm, RoPE, pack</text>
+<text x="466" y="352" class="code cpu end">CPU</text>
+<text x="59" y="373" class="d">4096 tokens, 24 heads × 128</text>
+<a href="../../models/flux2_klein_4B/include/denoiser/attention_pack.hpp"><title>models/flux2_klein_4B/include/denoiser/attention_pack.hpp</title><text x="466" y="373" class="end">C++</text></a>
+<path class="line" marker-end="url(#to)" d="M262.5 312 L262.5 329"/>
+<path class="line" marker-end="url(#to)" d="M262.5 384 L262.5 401"/>
+<path class="line" marker-end="url(#to)" d="M262.5 456 L262.5 473"/>
+<rect class="npuBox" x="45" y="474" width="435" height="54" rx="9"/>
+<text x="59" y="496" class="t">Output</text>
+<text x="466" y="496" class="code end">atb_resident</text>
+<text x="59" y="517" class="d">4608 × 3072 × 3072</text>
+<a href="../../npu_designs/gemm/atb_acc_bfp16/mm_bfp.cc"><title>npu_designs/gemm/atb_acc_bfp16/mm_bfp.cc</title><text x="466" y="517" class="end">kernel</text></a>
+<a href="../../npu_designs/gemm/atb_acc_bfp16/array.py"><title>npu_designs/gemm/atb_acc_bfp16/array.py</title><text x="409.0" y="517" class="end">array</text></a>
+<a href="../../models/flux2_klein_4B/src/denoiser.cpp"><title>models/flux2_klein_4B/src/denoiser.cpp</title><text x="359.5" y="517" class="end">C++</text></a>
+<rect class="cpuBox" x="45" y="546" width="435" height="54" rx="9"/>
+<text x="59" y="568" class="t">Gate, residual, LayerNorm, scale</text>
+<text x="466" y="568" class="code cpu end">CPU</text>
+<text x="59" y="589" class="d">4096 × 3072</text>
+<a href="../../models/flux2_klein_4B/include/denoiser/norm.hpp"><title>models/flux2_klein_4B/include/denoiser/norm.hpp</title><text x="466" y="589" class="end">C++</text></a>
+<path class="line" marker-end="url(#to)" d="M262.5 528 L262.5 545"/>
+<rect class="npuBox" x="45" y="618" width="435" height="54" rx="9"/>
+<text x="59" y="640" class="t">MLP up</text>
+<text x="466" y="640" class="code end">atb_resident</text>
+<text x="59" y="661" class="d">4608 × 3072 × 18432</text>
+<a href="../../npu_designs/gemm/atb_acc_bfp16/mm_bfp.cc"><title>npu_designs/gemm/atb_acc_bfp16/mm_bfp.cc</title><text x="466" y="661" class="end">kernel</text></a>
+<a href="../../npu_designs/gemm/atb_acc_bfp16/array.py"><title>npu_designs/gemm/atb_acc_bfp16/array.py</title><text x="409.0" y="661" class="end">array</text></a>
+<a href="../../models/flux2_klein_4B/src/denoiser.cpp"><title>models/flux2_klein_4B/src/denoiser.cpp</title><text x="359.5" y="661" class="end">C++</text></a>
+<path class="line" marker-end="url(#to)" d="M262.5 600 L262.5 617"/>
+<rect class="cpuBox" x="45" y="690" width="435" height="54" rx="9"/>
+<text x="59" y="712" class="t">SwiGLU</text>
+<text x="466" y="712" class="code cpu end">CPU</text>
+<text x="59" y="733" class="d">4096 × 18432 → 9216</text>
+<a href="../../models/flux2_klein_4B/include/denoiser/swiglu.hpp"><title>models/flux2_klein_4B/include/denoiser/swiglu.hpp</title><text x="466" y="733" class="end">C++</text></a>
+<path class="line" marker-end="url(#to)" d="M262.5 672 L262.5 689"/>
+<rect class="npuBox" x="45" y="762" width="435" height="54" rx="9"/>
+<text x="59" y="784" class="t">MLP down</text>
+<text x="466" y="784" class="code end">atb_streamed</text>
+<text x="59" y="805" class="d">4608 × 9216 × 3072</text>
+<a href="../../npu_designs/gemm/atb_acc_bfp16/mm_bfp.cc"><title>npu_designs/gemm/atb_acc_bfp16/mm_bfp.cc</title><text x="466" y="805" class="end">kernel</text></a>
+<a href="../../npu_designs/gemm/atb_acc_bfp16/array.py"><title>npu_designs/gemm/atb_acc_bfp16/array.py</title><text x="409.0" y="805" class="end">array</text></a>
+<a href="../../models/flux2_klein_4B/src/denoiser.cpp"><title>models/flux2_klein_4B/src/denoiser.cpp</title><text x="359.5" y="805" class="end">C++</text></a>
+<path class="line" marker-end="url(#to)" d="M262.5 744 L262.5 761"/>
+<rect class="cpuBox" x="45" y="834" width="435" height="54" rx="9"/>
+<text x="59" y="856" class="t">Gate and residual</text>
+<text x="466" y="856" class="code cpu end">CPU</text>
+<text x="59" y="877" class="d">4096 × 3072</text>
+<a href="../../models/flux2_klein_4B/include/denoiser/norm.hpp"><title>models/flux2_klein_4B/include/denoiser/norm.hpp</title><text x="466" y="877" class="end">C++</text></a>
+<path class="line" marker-end="url(#to)" d="M262.5 816 L262.5 833"/>
+<path class="line" marker-end="url(#to)" d="M737.5 120 L737.5 185"/>
+<rect class="cpuBox" x="520" y="186" width="435" height="54" rx="9"/>
+<text x="534" y="208" class="t">LayerNorm, scale and shift</text>
+<text x="941" y="208" class="code cpu end">CPU</text>
+<text x="534" y="229" class="d">Text stream, 512 × 3072</text>
+<a href="../../models/flux2_klein_4B/include/denoiser/norm.hpp"><title>models/flux2_klein_4B/include/denoiser/norm.hpp</title><text x="941" y="229" class="end">C++</text></a>
+<rect class="npuBox" x="520" y="258" width="435" height="54" rx="9"/>
+<text x="534" y="280" class="t">Q, K, V</text>
+<text x="941" y="280" class="code end">atb_resident</text>
+<text x="534" y="301" class="d">1536 × 3072 × 3072 each</text>
+<a href="../../npu_designs/gemm/atb_acc_bfp16/mm_bfp.cc"><title>npu_designs/gemm/atb_acc_bfp16/mm_bfp.cc</title><text x="941" y="301" class="end">kernel</text></a>
+<a href="../../npu_designs/gemm/atb_acc_bfp16/array.py"><title>npu_designs/gemm/atb_acc_bfp16/array.py</title><text x="884.0" y="301" class="end">array</text></a>
+<a href="../../models/flux2_klein_4B/src/denoiser.cpp"><title>models/flux2_klein_4B/src/denoiser.cpp</title><text x="834.5" y="301" class="end">C++</text></a>
+<path class="line" marker-end="url(#to)" d="M737.5 240 L737.5 257"/>
+<rect class="cpuBox" x="520" y="330" width="435" height="54" rx="9"/>
+<text x="534" y="352" class="t">RMSNorm, RoPE, pack</text>
+<text x="941" y="352" class="code cpu end">CPU</text>
+<text x="534" y="373" class="d">512 tokens, 24 heads × 128</text>
+<a href="../../models/flux2_klein_4B/include/denoiser/attention_pack.hpp"><title>models/flux2_klein_4B/include/denoiser/attention_pack.hpp</title><text x="941" y="373" class="end">C++</text></a>
+<path class="line" marker-end="url(#to)" d="M737.5 312 L737.5 329"/>
+<path class="line" marker-end="url(#to)" d="M737.5 384 L737.5 401"/>
+<path class="line" marker-end="url(#to)" d="M737.5 456 L737.5 473"/>
+<rect class="npuBox" x="520" y="474" width="435" height="54" rx="9"/>
+<text x="534" y="496" class="t">Output</text>
+<text x="941" y="496" class="code end">atb_resident</text>
+<text x="534" y="517" class="d">1536 × 3072 × 3072</text>
+<a href="../../npu_designs/gemm/atb_acc_bfp16/mm_bfp.cc"><title>npu_designs/gemm/atb_acc_bfp16/mm_bfp.cc</title><text x="941" y="517" class="end">kernel</text></a>
+<a href="../../npu_designs/gemm/atb_acc_bfp16/array.py"><title>npu_designs/gemm/atb_acc_bfp16/array.py</title><text x="884.0" y="517" class="end">array</text></a>
+<a href="../../models/flux2_klein_4B/src/denoiser.cpp"><title>models/flux2_klein_4B/src/denoiser.cpp</title><text x="834.5" y="517" class="end">C++</text></a>
+<rect class="cpuBox" x="520" y="546" width="435" height="54" rx="9"/>
+<text x="534" y="568" class="t">Gate, residual, LayerNorm, scale</text>
+<text x="941" y="568" class="code cpu end">CPU</text>
+<text x="534" y="589" class="d">512 × 3072</text>
+<a href="../../models/flux2_klein_4B/include/denoiser/norm.hpp"><title>models/flux2_klein_4B/include/denoiser/norm.hpp</title><text x="941" y="589" class="end">C++</text></a>
+<path class="line" marker-end="url(#to)" d="M737.5 528 L737.5 545"/>
+<rect class="npuBox" x="520" y="618" width="435" height="54" rx="9"/>
+<text x="534" y="640" class="t">MLP up</text>
+<text x="941" y="640" class="code end">atb_resident</text>
+<text x="534" y="661" class="d">1536 × 3072 × 18432</text>
+<a href="../../npu_designs/gemm/atb_acc_bfp16/mm_bfp.cc"><title>npu_designs/gemm/atb_acc_bfp16/mm_bfp.cc</title><text x="941" y="661" class="end">kernel</text></a>
+<a href="../../npu_designs/gemm/atb_acc_bfp16/array.py"><title>npu_designs/gemm/atb_acc_bfp16/array.py</title><text x="884.0" y="661" class="end">array</text></a>
+<a href="../../models/flux2_klein_4B/src/denoiser.cpp"><title>models/flux2_klein_4B/src/denoiser.cpp</title><text x="834.5" y="661" class="end">C++</text></a>
+<path class="line" marker-end="url(#to)" d="M737.5 600 L737.5 617"/>
+<rect class="cpuBox" x="520" y="690" width="435" height="54" rx="9"/>
+<text x="534" y="712" class="t">SwiGLU</text>
+<text x="941" y="712" class="code cpu end">CPU</text>
+<text x="534" y="733" class="d">512 × 18432 → 9216</text>
+<a href="../../models/flux2_klein_4B/include/denoiser/swiglu.hpp"><title>models/flux2_klein_4B/include/denoiser/swiglu.hpp</title><text x="941" y="733" class="end">C++</text></a>
+<path class="line" marker-end="url(#to)" d="M737.5 672 L737.5 689"/>
+<rect class="npuBox" x="520" y="762" width="435" height="54" rx="9"/>
+<text x="534" y="784" class="t">MLP down</text>
+<text x="941" y="784" class="code end">atb_streamed</text>
+<text x="534" y="805" class="d">768 × 9216 × 3072</text>
+<a href="../../npu_designs/gemm/atb_acc_bfp16/mm_bfp.cc"><title>npu_designs/gemm/atb_acc_bfp16/mm_bfp.cc</title><text x="941" y="805" class="end">kernel</text></a>
+<a href="../../npu_designs/gemm/atb_acc_bfp16/array.py"><title>npu_designs/gemm/atb_acc_bfp16/array.py</title><text x="884.0" y="805" class="end">array</text></a>
+<a href="../../models/flux2_klein_4B/src/denoiser.cpp"><title>models/flux2_klein_4B/src/denoiser.cpp</title><text x="834.5" y="805" class="end">C++</text></a>
+<path class="line" marker-end="url(#to)" d="M737.5 744 L737.5 761"/>
+<rect class="cpuBox" x="520" y="834" width="435" height="54" rx="9"/>
+<text x="534" y="856" class="t">Gate and residual</text>
+<text x="941" y="856" class="code cpu end">CPU</text>
+<text x="534" y="877" class="d">512 × 3072</text>
+<a href="../../models/flux2_klein_4B/include/denoiser/norm.hpp"><title>models/flux2_klein_4B/include/denoiser/norm.hpp</title><text x="941" y="877" class="end">C++</text></a>
+<path class="line" marker-end="url(#to)" d="M737.5 816 L737.5 833"/>
+<rect class="npuBox" x="45" y="402" width="910" height="54" rx="9"/>
+<text x="59" y="424" class="t">Joint attention</text>
+<text x="941" y="424" class="code end">attention</text>
+<text x="59" y="445" class="d">Q, K and V: 512 + 4096 = 4608 tokens.  24 heads × 128</text>
+<a href="../../npu_designs/denoiser/attention/atten_bfp.cc"><title>npu_designs/denoiser/attention/atten_bfp.cc</title><text x="941" y="445" class="end">kernel</text></a>
+<a href="../../npu_designs/denoiser/attention/array.py"><title>npu_designs/denoiser/attention/array.py</title><text x="884.0" y="445" class="end">array</text></a>
+<a href="../../runtime/ops/attention24.hpp"><title>runtime/ops/attention24.hpp</title><text x="834.5" y="445" class="end">C++</text></a>
+<rect class="group" x="30" y="934" width="940" height="470" rx="14"/>
+<text x="46" y="959" class="s">Single-stream block × 20</text>
+<path class="line" marker-end="url(#to)" d="M262.5 888 L262.5 973"/>
+<path class="line" marker-end="url(#to)" d="M737.5 888 L737.5 973"/>
+<rect class="cpuBox" x="45" y="974" width="910" height="54" rx="9"/>
+<text x="59" y="996" class="t">LayerNorm, scale and shift</text>
+<text x="941" y="996" class="code cpu end">CPU</text>
+<text x="59" y="1017" class="d">Text and image tokens together, 4608 × 3072.  One input for both branches</text>
+<a href="../../models/flux2_klein_4B/include/denoiser/norm.hpp"><title>models/flux2_klein_4B/include/denoiser/norm.hpp</title><text x="941" y="1017" class="end">C++</text></a>
+<path class="line" marker-end="url(#to)" d="M262.5 1028 L262.5 1045"/>
+<path class="line" marker-end="url(#to)" d="M737.5 1028 L737.5 1045"/>
+<rect class="npuBox" x="45" y="1046" width="435" height="54" rx="9"/>
+<text x="59" y="1068" class="t">Q, K, V</text>
+<text x="466" y="1068" class="code end">atb_resident</text>
+<text x="59" y="1089" class="d">4608 × 3072 × 3072 each</text>
+<a href="../../npu_designs/gemm/atb_acc_bfp16/mm_bfp.cc"><title>npu_designs/gemm/atb_acc_bfp16/mm_bfp.cc</title><text x="466" y="1089" class="end">kernel</text></a>
+<a href="../../npu_designs/gemm/atb_acc_bfp16/array.py"><title>npu_designs/gemm/atb_acc_bfp16/array.py</title><text x="409.0" y="1089" class="end">array</text></a>
+<a href="../../models/flux2_klein_4B/src/denoiser.cpp"><title>models/flux2_klein_4B/src/denoiser.cpp</title><text x="359.5" y="1089" class="end">C++</text></a>
+<rect class="cpuBox" x="45" y="1118" width="435" height="54" rx="9"/>
+<text x="59" y="1140" class="t">RMSNorm, RoPE, pack</text>
+<text x="466" y="1140" class="code cpu end">CPU</text>
+<text x="59" y="1161" class="d">4608 tokens, 24 heads × 128</text>
+<a href="../../models/flux2_klein_4B/include/denoiser/attention_pack.hpp"><title>models/flux2_klein_4B/include/denoiser/attention_pack.hpp</title><text x="466" y="1161" class="end">C++</text></a>
+<path class="line" marker-end="url(#to)" d="M262.5 1100 L262.5 1117"/>
+<rect class="npuBox" x="45" y="1190" width="435" height="54" rx="9"/>
+<text x="59" y="1212" class="t">Attention</text>
+<text x="466" y="1212" class="code end">attention</text>
+<text x="59" y="1233" class="d">4608 tokens, 24 heads</text>
+<a href="../../npu_designs/denoiser/attention/atten_bfp.cc"><title>npu_designs/denoiser/attention/atten_bfp.cc</title><text x="466" y="1233" class="end">kernel</text></a>
+<a href="../../npu_designs/denoiser/attention/array.py"><title>npu_designs/denoiser/attention/array.py</title><text x="409.0" y="1233" class="end">array</text></a>
+<a href="../../runtime/ops/attention24.hpp"><title>runtime/ops/attention24.hpp</title><text x="359.5" y="1233" class="end">C++</text></a>
+<path class="line" marker-end="url(#to)" d="M262.5 1172 L262.5 1189"/>
+<rect class="npuBox" x="520" y="1046" width="435" height="54" rx="9"/>
+<text x="534" y="1068" class="t">MLP up</text>
+<text x="941" y="1068" class="code end">atb_resident</text>
+<text x="534" y="1089" class="d">4608 × 3072 × 18432</text>
+<a href="../../npu_designs/gemm/atb_acc_bfp16/mm_bfp.cc"><title>npu_designs/gemm/atb_acc_bfp16/mm_bfp.cc</title><text x="941" y="1089" class="end">kernel</text></a>
+<a href="../../npu_designs/gemm/atb_acc_bfp16/array.py"><title>npu_designs/gemm/atb_acc_bfp16/array.py</title><text x="884.0" y="1089" class="end">array</text></a>
+<a href="../../models/flux2_klein_4B/src/denoiser.cpp"><title>models/flux2_klein_4B/src/denoiser.cpp</title><text x="834.5" y="1089" class="end">C++</text></a>
+<rect class="cpuBox" x="520" y="1118" width="435" height="54" rx="9"/>
+<text x="534" y="1140" class="t">SwiGLU</text>
+<text x="941" y="1140" class="code cpu end">CPU</text>
+<text x="534" y="1161" class="d">4608 × 18432 → 9216</text>
+<a href="../../models/flux2_klein_4B/include/denoiser/swiglu.hpp"><title>models/flux2_klein_4B/include/denoiser/swiglu.hpp</title><text x="941" y="1161" class="end">C++</text></a>
+<path class="line" marker-end="url(#to)" d="M737.5 1100 L737.5 1117"/>
+<path class="line" marker-end="url(#to)" d="M262.5 1244 L262.5 1261"/>
+<path class="line" marker-end="url(#to)" d="M737.5 1172 L737.5 1261"/>
+<rect class="npuBox" x="45" y="1262" width="910" height="54" rx="9"/>
+<text x="59" y="1284" class="t">Output of both branches</text>
+<text x="941" y="1284" class="code end">atb_streamed</text>
+<text x="59" y="1305" class="d">4608 × 12288 × 3072.  K is attention 3072 + MLP 9216</text>
+<a href="../../npu_designs/gemm/atb_acc_bfp16/mm_bfp.cc"><title>npu_designs/gemm/atb_acc_bfp16/mm_bfp.cc</title><text x="941" y="1305" class="end">kernel</text></a>
+<a href="../../npu_designs/gemm/atb_acc_bfp16/array.py"><title>npu_designs/gemm/atb_acc_bfp16/array.py</title><text x="884.0" y="1305" class="end">array</text></a>
+<a href="../../models/flux2_klein_4B/src/denoiser.cpp"><title>models/flux2_klein_4B/src/denoiser.cpp</title><text x="834.5" y="1305" class="end">C++</text></a>
+<path class="line" marker-end="url(#to)" d="M500 1316 L500 1333"/>
+<rect class="cpuBox" x="45" y="1334" width="910" height="54" rx="9"/>
+<text x="59" y="1356" class="t">Gate and residual</text>
+<text x="941" y="1356" class="code cpu end">CPU</text>
+<text x="59" y="1377" class="d">4608 × 3072</text>
+<a href="../../models/flux2_klein_4B/include/denoiser/norm.hpp"><title>models/flux2_klein_4B/include/denoiser/norm.hpp</title><text x="941" y="1377" class="end">C++</text></a>
+<path class="line" marker-end="url(#to)" d="M500 1388 L500 1425"/>
+<rect class="cpuBox" x="45" y="1426" width="910" height="54" rx="9"/>
+<text x="59" y="1448" class="t">Final LayerNorm, scale and shift</text>
+<text x="941" y="1448" class="code cpu end">CPU</text>
+<text x="59" y="1469" class="d">4096 × 3072, image tokens only</text>
+<a href="../../models/flux2_klein_4B/include/denoiser/norm.hpp"><title>models/flux2_klein_4B/include/denoiser/norm.hpp</title><text x="941" y="1469" class="end">C++</text></a>
+<rect class="npuBox" x="45" y="1498" width="910" height="54" rx="9"/>
+<text x="59" y="1520" class="t">Velocity</text>
+<text x="941" y="1520" class="code end">output_projection</text>
+<text x="59" y="1541" class="d">4096 × 3072 × 512, 128 columns used</text>
+<a href="../../npu_designs/denoiser/output_projection/mm_own.cc"><title>npu_designs/denoiser/output_projection/mm_own.cc</title><text x="941" y="1541" class="end">kernel</text></a>
+<a href="../../npu_designs/denoiser/output_projection/array.py"><title>npu_designs/denoiser/output_projection/array.py</title><text x="884.0" y="1541" class="end">array</text></a>
+<a href="../../models/flux2_klein_4B/src/denoiser.cpp"><title>models/flux2_klein_4B/src/denoiser.cpp</title><text x="834.5" y="1541" class="end">C++</text></a>
+<path class="line" marker-end="url(#to)" d="M500.0 1480 L500.0 1497"/>
+<rect class="cpuBox" x="45" y="1570" width="910" height="54" rx="9"/>
+<text x="59" y="1592" class="t">Euler update of the latent</text>
+<text x="941" y="1592" class="code cpu end">CPU</text>
+<text x="59" y="1613" class="d">4096 × 128.  Then the next step, or the VAE decoder</text>
+<a href="../../models/common/include/ops/bf16.hpp"><title>models/common/include/ops/bf16.hpp</title><text x="941" y="1613" class="end">C++</text></a>
+<path class="line" marker-end="url(#to)" d="M500.0 1552 L500.0 1569"/>
+</svg>

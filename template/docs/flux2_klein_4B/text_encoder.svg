@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="942" viewBox="0 0 1000 942" role="img" aria-labelledby="title desc">
+<title id="title">Text encoder: Qwen3</title>
+<desc id="desc">The tokenizer and token embedding, then 27 layers. The outputs of layers 9, 18 and 27 form the text features.</desc>
+<style>svg{color-scheme:light dark}text{font-family:Lato,"Segoe UI",Arial,sans-serif;font-size:15px;fill:#152e43}
+.page{fill:#fcfdfd}.h{font-size:26px;font-weight:800}.s{font-size:18px;font-weight:800}.t{font-weight:700}.d{font-size:13.5px;fill:#425c70}
+.code{font:600 14px "Liberation Mono",Consolas,monospace;fill:#1558a4}.cpu{fill:#964816}.end{text-anchor:end}.mid{text-anchor:middle}
+.npuBox{fill:#edf5ff;stroke:#acc9e8}.cpuBox{fill:#fff2e6;stroke:#e7b892}.group{fill:none;stroke:#7f98a8;stroke-dasharray:6 5}
+.line{fill:none;stroke:#516e82;stroke-width:1.7;stroke-linejoin:round}a text{text-decoration:underline;font-size:13.5px;fill:#03695f}a:hover text{font-weight:700}
+@media(prefers-color-scheme:dark){.page{fill:#101d29}text{fill:#f1f6fb}.d{fill:#bfd1df}.code{fill:#92c9ff}.cpu{fill:#ffc18f}.npuBox{fill:#182f46;stroke:#355a7e}.cpuBox{fill:#382a21;stroke:#865731}.line{stroke:#98b4c8}.group{stroke:#5c7688}a text{fill:#83e0cd}}</style>
+<defs><marker id="to" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path class="line" d="M2 1l6 4-6 4"/></marker></defs>
+<rect class="page" width="1000" height="942"/>
+<text x="30" y="42" class="h">Text encoder: Qwen3</text>
+<text x="970" y="40" class="d end">Blue: NPU, M × K × N with padding.  Orange: CPU, tensor size</text>
+<rect class="cpuBox" x="45" y="66" width="435" height="54" rx="9"/>
+<text x="59" y="88" class="t">Tokenizer, chat template</text>
+<text x="466" y="88" class="code cpu end">CPU</text>
+<text x="59" y="109" class="d">512 tokens, with padding</text>
+<a href="../../models/common/include/text_encoder/qwen3_tokenizer.hpp"><title>models/common/include/text_encoder/qwen3_tokenizer.hpp</title><text x="466" y="109" class="end">C++</text></a>
+<rect class="cpuBox" x="520" y="66" width="435" height="54" rx="9"/>
+<text x="534" y="88" class="t">Token embedding</text>
+<text x="941" y="88" class="code cpu end">CPU</text>
+<text x="534" y="109" class="d">512 × 2560</text>
+<a href="../../models/common/include/text_encoder/qwen3_ops.hpp"><title>models/common/include/text_encoder/qwen3_ops.hpp</title><text x="941" y="109" class="end">C++</text></a>
+<path class="line" marker-end="url(#to)" d="M480 93 L519 93"/>
+<rect class="group" x="30" y="146" width="940" height="690" rx="14"/>
+<text x="46" y="171" class="s">Qwen3 layer × 27</text>
+<path class="line" marker-end="url(#to)" d="M737.5 120 L737.5 132 L500 132 L500 185"/>
+<rect class="cpuBox" x="45" y="186" width="910" height="54" rx="9"/>
+<text x="59" y="208" class="t">RMSNorm</text>
+<text x="941" y="208" class="code cpu end">CPU</text>
+<text x="59" y="229" class="d">512 × 2560</text>
+<a href="../../models/common/include/text_encoder/qwen3_ops.hpp"><title>models/common/include/text_encoder/qwen3_ops.hpp</title><text x="941" y="229" class="end">C++</text></a>
+<rect class="npuBox" x="45" y="258" width="910" height="54" rx="9"/>
+<text x="59" y="280" class="t">Q, K, V</text>
+<text x="941" y="280" class="code end">qwen3_nk512</text>
+<text x="59" y="301" class="d">Q: 512 × 2560 × 4096.  K and V: 512 × 2560 × 1024 each</text>
+<a href="../../npu_designs/gemm/bfp16_acc_bf16/mm_own.cc"><title>npu_designs/gemm/bfp16_acc_bf16/mm_own.cc</title><text x="941" y="301" class="end">kernel</text></a>
+<a href="../../npu_designs/gemm/bfp16_acc_bf16/array.py"><title>npu_designs/gemm/bfp16_acc_bf16/array.py</title><text x="884.0" y="301" class="end">array</text></a>
+<a href="../../models/common/include/text_encoder/qwen3_encoder.hpp"><title>models/common/include/text_encoder/qwen3_encoder.hpp</title><text x="834.5" y="301" class="end">C++</text></a>
+<path class="line" marker-end="url(#to)" d="M500.0 240 L500.0 257"/>
+<rect class="cpuBox" x="45" y="330" width="910" height="54" rx="9"/>
+<text x="59" y="352" class="t">RMSNorm and rotary embedding of Q and K</text>
+<text x="941" y="352" class="code cpu end">CPU</text>
+<text x="59" y="373" class="d">32 query heads and 8 key heads × 128</text>
+<a href="../../models/common/include/text_encoder/qwen3_ops.hpp"><title>models/common/include/text_encoder/qwen3_ops.hpp</title><text x="941" y="373" class="end">C++</text></a>
+<path class="line" marker-end="url(#to)" d="M500.0 312 L500.0 329"/>
+<rect class="cpuBox" x="45" y="402" width="910" height="54" rx="9"/>
+<text x="59" y="424" class="t">Causal attention</text>
+<text x="941" y="424" class="code cpu end">CPU</text>
+<text x="59" y="445" class="d">512 tokens, 32 heads × 128.  Four query heads share one key and value head</text>
+<a href="../../models/common/include/text_encoder/qwen3_ops.hpp"><title>models/common/include/text_encoder/qwen3_ops.hpp</title><text x="941" y="445" class="end">C++</text></a>
+<path class="line" marker-end="url(#to)" d="M500.0 384 L500.0 401"/>
+<rect class="npuBox" x="45" y="474" width="910" height="54" rx="9"/>
+<text x="59" y="496" class="t">Output</text>
+<text x="941" y="496" class="code end">qwen3_nk512</text>
+<text x="59" y="517" class="d">512 × 4096 × 3072, 2560 columns used, add residual</text>
+<a href="../../npu_designs/gemm/bfp16_acc_bf16/mm_own.cc"><title>npu_designs/gemm/bfp16_acc_bf16/mm_own.cc</title><text x="941" y="517" class="end">kernel</text></a>
+<a href="../../npu_designs/gemm/bfp16_acc_bf16/array.py"><title>npu_designs/gemm/bfp16_acc_bf16/array.py</title><text x="884.0" y="517" class="end">array</text></a>
+<a href="../../models/common/include/text_encoder/qwen3_encoder.hpp"><title>models/common/include/text_encoder/qwen3_encoder.hpp</title><text x="834.5" y="517" class="end">C++</text></a>
+<path class="line" marker-end="url(#to)" d="M500.0 456 L500.0 473"/>
+<rect class="cpuBox" x="45" y="546" width="910" height="54" rx="9"/>
+<text x="59" y="568" class="t">RMSNorm</text>
+<text x="941" y="568" class="code cpu end">CPU</text>
+<text x="59" y="589" class="d">512 × 2560</text>
+<a href="../../models/common/include/text_encoder/qwen3_ops.hpp"><title>models/common/include/text_encoder/qwen3_ops.hpp</title><text x="941" y="589" class="end">C++</text></a>
+<path class="line" marker-end="url(#to)" d="M500.0 528 L500.0 545"/>
+<path class="line" marker-end="url(#to)" d="M262.5 600 L262.5 617"/>
+<path class="line" marker-end="url(#to)" d="M737.5 600 L737.5 617"/>
+<rect class="npuBox" x="45" y="618" width="435" height="54" rx="9"/>
+<text x="59" y="640" class="t">MLP up</text>
+<text x="466" y="640" class="code end">qwen3_nk512</text>
+<text x="59" y="661" class="d">512 × 2560 × 10240</text>
+<a href="../../npu_designs/gemm/bfp16_acc_bf16/mm_own.cc"><title>npu_designs/gemm/bfp16_acc_bf16/mm_own.cc</title><text x="466" y="661" class="end">kernel</text></a>
+<a href="../../npu_designs/gemm/bfp16_acc_bf16/array.py"><title>npu_designs/gemm/bfp16_acc_bf16/array.py</title><text x="409.0" y="661" class="end">array</text></a>
+<a href="../../models/common/include/text_encoder/qwen3_encoder.hpp"><title>models/common/include/text_encoder/qwen3_encoder.hpp</title><text x="359.5" y="661" class="end">C++</text></a>
+<rect class="npuBox" x="520" y="618" width="435" height="54" rx="9"/>
+<text x="534" y="640" class="t">MLP gate, with SiLU</text>
+<text x="941" y="640" class="code end">qwen3_nk512</text>
+<text x="534" y="661" class="d">512 × 2560 × 10240</text>
+<a href="../../npu_designs/gemm/bfp16_acc_bf16/mm_own.cc"><title>npu_designs/gemm/bfp16_acc_bf16/mm_own.cc</title><text x="941" y="661" class="end">kernel</text></a>
+<a href="../../npu_designs/gemm/bfp16_acc_bf16/array.py"><title>npu_designs/gemm/bfp16_acc_bf16/array.py</title><text x="884.0" y="661" class="end">array</text></a>
+<a href="../../models/common/include/text_encoder/qwen3_encoder.hpp"><title>models/common/include/text_encoder/qwen3_encoder.hpp</title><text x="834.5" y="661" class="end">C++</text></a>
+<path class="line" marker-end="url(#to)" d="M262.5 672 L262.5 689"/>
+<path class="line" marker-end="url(#to)" d="M737.5 672 L737.5 689"/>
+<rect class="cpuBox" x="45" y="690" width="910" height="54" rx="9"/>
+<text x="59" y="712" class="t">Up × gate</text>
+<text x="941" y="712" class="code cpu end">CPU</text>
+<text x="59" y="733" class="d">512 × 9728</text>
+<a href="../../models/common/include/ops/bf16.hpp"><title>models/common/include/ops/bf16.hpp</title><text x="941" y="733" class="end">C++</text></a>
+<path class="line" marker-end="url(#to)" d="M500 744 L500 761"/>
+<rect class="npuBox" x="45" y="762" width="910" height="54" rx="9"/>
+<text x="59" y="784" class="t">MLP down</text>
+<text x="941" y="784" class="code end">qwen3_nk512</text>
+<text x="59" y="805" class="d">512 × 9728 × 3072, 2560 columns used, add residual</text>
+<a href="../../npu_designs/gemm/bfp16_acc_bf16/mm_own.cc"><title>npu_designs/gemm/bfp16_acc_bf16/mm_own.cc</title><text x="941" y="805" class="end">kernel</text></a>
+<a href="../../npu_designs/gemm/bfp16_acc_bf16/array.py"><title>npu_designs/gemm/bfp16_acc_bf16/array.py</title><text x="884.0" y="805" class="end">array</text></a>
+<a href="../../models/common/include/text_encoder/qwen3_encoder.hpp"><title>models/common/include/text_encoder/qwen3_encoder.hpp</title><text x="834.5" y="805" class="end">C++</text></a>
+<path class="line" marker-end="url(#to)" d="M500 816 L500 857"/>
+<rect class="cpuBox" x="45" y="858" width="910" height="54" rx="9"/>
+<text x="59" y="880" class="t">Outputs of layers 9, 18 and 27, side by side</text>
+<text x="941" y="880" class="code cpu end">CPU</text>
+<text x="59" y="901" class="d">512 × 7680, to the denoiser</text>
+<a href="../../models/flux2_klein_4B/src/text_encoder.cpp"><title>models/flux2_klein_4B/src/text_encoder.cpp</title><text x="941" y="901" class="end">C++</text></a>
+</svg>
