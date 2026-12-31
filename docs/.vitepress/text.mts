@@ -16,6 +16,8 @@ export const en = {
   video: 'Video',
   benchmarks: 'Benchmarks',
   performance: 'How we measure',
+  develop: 'Develop',
+  buildOn: 'Build on VigenFlow',
   help: 'Help',
   troubleshooting: 'Troubleshooting',
 }
@@ -35,6 +37,8 @@ export const zh: typeof en = {
   video: '视频',
   benchmarks: '基准测试',
   performance: '测试方法',
+  develop: '开发',
+  buildOn: '基于 VigenFlow 开发',
   help: '帮助',
   troubleshooting: '故障排查',
 }
