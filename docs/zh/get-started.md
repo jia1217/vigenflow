@@ -107,3 +107,4 @@ prepare/prepare_base.exe --only flux2_klein_4B --weights_root /data/vigenflow_we
 - [使用 Studio](studio.md)：编辑、放大、制作视频、添加 LoRA 风格。
 - [模型](models.md)：比较大小、速度和许可证。
 - [故障排查](troubleshooting.md)：遇到问题时查看。
+- [基于 VigenFlow 开发](develop.md)：查看三个模型的源代码，或加入自己的模型。

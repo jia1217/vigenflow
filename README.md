@@ -240,7 +240,7 @@ The [template](template/README.md) folder has the full design of **FLUX.1-schnel
 
 **Help make it more useful:** port a model, speed up a kernel, test another Ryzen AI processor or improve the guides. Ask questions on [Discord](https://discord.gg/87DnMjsccu).
 
-The source runs on Ubuntu. The other models currently come as ready-to-run programs.
+The [Build on VigenFlow](https://jia1217.github.io/vigenflow/develop) page is a short introduction. The source runs on Ubuntu. The other models currently come as ready-to-run programs.
 
 ---
 
@@ -248,13 +248,15 @@ The source runs on Ubuntu. The other models currently come as ready-to-run progr
 
 Bug reports, ideas, code, documentation and hardware tests are all welcome. Open an [issue](https://github.com/jia1217/vigenflow/issues) or a [pull request](https://github.com/jia1217/vigenflow/pulls).
 
+To change the source, start with the [contributing guide](template/CONTRIBUTING.md).
+
 Thank you to everyone who contributes! Special thanks to [@olwaht](https://github.com/olwaht), who designed the Vigen Studio web UI and its multi-reference editing.
 
 ---
 
 ## 📚 Citation and Acknowledgement
 
-Our paper explains how VigenFlow works: **[VigenFlow: A Full-Stack DiT Framework for Ryzen AI NPUs](https://arxiv.org/abs/2612.45582)**. If you use VigenFlow in research, publications or benchmarks, please cite it:
+Our paper explains how VigenFlow works: **[VigenFlow: A Full-Stack DiT Framework for Ryzen AI NPUs](https://arxiv.org/abs/2612.45582)**. [Differences from the paper](template/docs/paper.md) shows where each design is in the source. If you use VigenFlow in research, publications or benchmarks, please cite the paper:
 
 ```bibtex
 @misc{zhang2026vigenflow,

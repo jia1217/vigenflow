@@ -34,6 +34,10 @@ features:
     details: 从提示词或首帧开始。MiniMax-H3 还能生成声音。
     link: /zh/models#视频
     linkText: 视频模型
+  - title: 基于源代码开发
+    details: 查看三个模型的完整设计，包括每个 NPU 核心上的代码，或加入自己的模型。
+    link: /zh/develop
+    linkText: 基于 VigenFlow 开发
 ---
 
 <p class="home-note">用时是在 Ryzen AI 9 HX 370 和 Ubuntu 上生成一张图像的时间，不含模型加载。图中画面是 FLUX.2-klein-4B 的真实结果和去噪步骤，播放速度与这台电脑的实际速度相近，显示的提示词有删减。更多图像见<a href="./gallery.md">示例图库</a>。</p>

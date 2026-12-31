@@ -34,6 +34,10 @@ features:
     details: Start from a prompt or a first frame. MiniMax-H3 also adds sound.
     link: /models#video
     linkText: Video models
+  - title: Build on the source
+    details: Read the full design of three models, down to the code on each NPU core, or add your own.
+    link: /develop
+    linkText: Build on VigenFlow
 ---
 
 <p class="home-note">Time for one image on a Ryzen AI 9 HX 370 with Ubuntu, after the model has loaded. The pictures are real results and denoising steps from FLUX.2-klein-4B, with shortened prompts, shown at about the speed of that PC. See the <a href="./gallery.md">gallery</a> for more.</p>

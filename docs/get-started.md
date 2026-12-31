@@ -107,3 +107,4 @@ prepare/prepare_base.exe --only flux2_klein_4B --weights_root /data/vigenflow_we
 - [Use Studio](studio.md): edit, upscale, make videos and add LoRA styles.
 - [Models](models.md): compare sizes, speeds and licenses.
 - [Troubleshooting](troubleshooting.md): if something didn't work.
+- [Build on VigenFlow](develop.md): read the source of three models or add your own.
