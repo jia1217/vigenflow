@@ -15,6 +15,8 @@
 
 **[Download for Windows (v0.2.5)](https://github.com/jia1217/vigenflow/releases/download/v0.2.5/vgf_0.2.5_windows_amd64.zip)** · **[Download for Ubuntu (v0.2.5)](https://github.com/jia1217/vigenflow/releases/download/v0.2.5/vgf_0.2.5_ubuntu_amd64.zip)** · **[Docker (Ubuntu)](#-docker-or-podman-ubuntu)** · **[Docs](https://jia1217.github.io/vigenflow/)**<br>**[Get started](#-getting-started)** · **[Models](#-supported-models)** · **[Gallery](#-gallery)** · **[ComfyUI nodes](https://github.com/jia1217/ComfyUI-vigenflow)**
 
+🔓 **VigenFlow is open source: bring your own DiT model to the NPU.** Study the full design of three models, from the C++ pipeline to the code on each NPU core, then build on it.<br>**[Explore the source](template/README.md)** · **[Add your own model](template/docs/add_a_model.md)** · **[Contribute](template/CONTRIBUTING.md)**
+
 </div>
 
 ---
@@ -222,6 +224,26 @@ Which model should come next? Vote in [issue #4](https://github.com/jia1217/vige
 
 ---
 
+## 🔓 Build on VigenFlow
+
+The [template](template/README.md) folder has the full design of **FLUX.1-schnell**, **FLUX.2-klein-4B** (with editing) and **Z-Image-Turbo**. You can read, change and rebuild every layer:
+
+| Layer | What you get |
+| --- | --- |
+| **Pipeline** | C++ code for the text encoder, denoiser and VAE |
+| **Runtime** | Buffers, program launches and instructions for new image sizes |
+| **[NPU arrays](template/npu_designs/README.md)** | Python designs that place the cores and move the data |
+| **[NPU kernels](template/npu_designs/README.md)** | C++ code for each core, built with AMD's open-source Peano compiler |
+| **Guides** | Each module of [FLUX.1](template/docs/flux1_schnell.md), [FLUX.2](template/docs/flux2_klein_4B.md) and [Z-Image](template/docs/z_image_turbo.md), linked to its C++ code, array and kernel |
+
+**Bring your own model.** Many image and video models are diffusion transformers (DiTs) made of the same parts: matrix products, attention and a VAE. The template has working NPU designs for them, so you don't start from zero. [Add your own model](template/docs/add_a_model.md) shows the steps, with Z-Image-Turbo as the example.
+
+**Help make it more useful:** port a model, speed up a kernel, test another Ryzen AI processor or improve the guides. Ask questions on [Discord](https://discord.gg/87DnMjsccu).
+
+The source runs on Ubuntu. The other models currently come as ready-to-run programs.
+
+---
+
 ## 🤝 Contributing
 
 Bug reports, ideas, code, documentation and hardware tests are all welcome. Open an [issue](https://github.com/jia1217/vigenflow/issues) or a [pull request](https://github.com/jia1217/vigenflow/pulls).
@@ -258,7 +280,7 @@ Powered by [VigenFlow](https://github.com/jia1217/vigenflow)
 
 ## 📄 License
 
-VigenFlow's source code uses the [Apache License 2.0](LICENSE). **Model weights and LoRAs have their own licenses**, including the BFP16 weights; see [MODEL_LICENSES.md](MODEL_LICENSES.md). Third-party libraries are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+VigenFlow's source code uses the [Apache License 2.0](LICENSE). **Model weights and LoRAs have their own licenses**, including the BFP16 weights; see [MODEL_LICENSES.md](MODEL_LICENSES.md). Third-party libraries are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), and those of the template in [its own list](template/THIRD_PARTY_NOTICES.md).
 
 ### Model licenses
 

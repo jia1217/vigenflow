@@ -1,0 +1,151 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1380" viewBox="0 0 1000 1380" role="img" aria-labelledby="title desc">
+<title id="title">Denoiser: one step</title>
+<desc id="desc">The caption is projected and passes 2 blocks once. In every step the latent is projected and passes 2 blocks, then image and caption pass 30 blocks together, then the final layer and the Euler update. All blocks have the same layers.</desc>
+<style>svg{color-scheme:light dark}text{font-family:Lato,"Segoe UI",Arial,sans-serif;font-size:15px;fill:#152e43}
+.page{fill:#fcfdfd}.h{font-size:26px;font-weight:800}.s{font-size:18px;font-weight:800}.t{font-weight:700}.d{font-size:13.5px;fill:#425c70}
+.code{font:600 14px "Liberation Mono",Consolas,monospace;fill:#1558a4}.cpu{fill:#964816}.end{text-anchor:end}.mid{text-anchor:middle}
+.npuBox{fill:#edf5ff;stroke:#acc9e8}.cpuBox{fill:#fff2e6;stroke:#e7b892}.group{fill:none;stroke:#7f98a8;stroke-dasharray:6 5}
+.line{fill:none;stroke:#516e82;stroke-width:1.7;stroke-linejoin:round}a text{text-decoration:underline;font-size:13.5px;fill:#03695f}a:hover text{font-weight:700}
+@media(prefers-color-scheme:dark){.page{fill:#101d29}text{fill:#f1f6fb}.d{fill:#bfd1df}.code{fill:#92c9ff}.cpu{fill:#ffc18f}.npuBox{fill:#182f46;stroke:#355a7e}.cpuBox{fill:#382a21;stroke:#865731}.line{stroke:#98b4c8}.group{stroke:#5c7688}a text{fill:#83e0cd}}</style>
+<defs><marker id="to" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path class="line" d="M2 1l6 4-6 4"/></marker></defs>
+<rect class="page" width="1000" height="1380"/>
+<text x="30" y="42" class="h">Denoiser: one step</text>
+<text x="970" y="40" class="d end">Blue: NPU, M × K × N with padding.  Orange: CPU, tensor size</text>
+<rect class="group" x="30" y="60" width="460" height="204" rx="14"/>
+<text x="46" y="85" class="s">Every step</text>
+<rect class="group" x="510" y="60" width="460" height="204" rx="14"/>
+<text x="526" y="85" class="s">Once per image</text>
+<rect class="npuBox" x="45" y="98" width="435" height="54" rx="9"/>
+<text x="59" y="120" class="t">Image tokens to 3840 channels</text>
+<text x="466" y="120" class="code end">z_image_projection</text>
+<text x="59" y="141" class="d">4096 × 64 × 4096</text>
+<a href="../../npu_designs/denoiser/input_projection/mm_own.cc"><title>npu_designs/denoiser/input_projection/mm_own.cc</title><text x="466" y="141" class="end">kernel</text></a>
+<a href="../../npu_designs/denoiser/input_projection/array.py"><title>npu_designs/denoiser/input_projection/array.py</title><text x="409.0" y="141" class="end">array</text></a>
+<a href="../../models/z_image_turbo/src/denoiser.cpp"><title>models/z_image_turbo/src/denoiser.cpp</title><text x="359.5" y="141" class="end">C++</text></a>
+<rect class="npuBox" x="45" y="180" width="435" height="54" rx="9"/>
+<text x="59" y="202" class="t">Block × 2, image tokens</text>
+<text x="466" y="202" class="code end">NPU and CPU</text>
+<text x="59" y="223" class="d">4096 tokens. Layers below</text>
+<a href="../../models/z_image_turbo/src/denoiser.cpp"><title>models/z_image_turbo/src/denoiser.cpp</title><text x="466" y="223" class="end">C++</text></a>
+<path class="line" marker-end="url(#to)" d="M262.5 152 L262.5 179"/>
+<rect class="npuBox" x="520" y="98" width="435" height="54" rx="9"/>
+<text x="534" y="120" class="t">Caption to 3840 channels</text>
+<text x="941" y="120" class="code end">z_image_projection</text>
+<text x="534" y="141" class="d">512 × 2560 × 4096</text>
+<a href="../../npu_designs/denoiser/input_projection/mm_own.cc"><title>npu_designs/denoiser/input_projection/mm_own.cc</title><text x="941" y="141" class="end">kernel</text></a>
+<a href="../../npu_designs/denoiser/input_projection/array.py"><title>npu_designs/denoiser/input_projection/array.py</title><text x="884.0" y="141" class="end">array</text></a>
+<a href="../../models/z_image_turbo/src/denoiser.cpp"><title>models/z_image_turbo/src/denoiser.cpp</title><text x="834.5" y="141" class="end">C++</text></a>
+<rect class="npuBox" x="520" y="180" width="435" height="54" rx="9"/>
+<text x="534" y="202" class="t">Block × 2, caption, no modulation</text>
+<text x="941" y="202" class="code end">NPU and CPU</text>
+<text x="534" y="223" class="d">512 tokens. Layers below</text>
+<a href="../../models/z_image_turbo/src/denoiser.cpp"><title>models/z_image_turbo/src/denoiser.cpp</title><text x="941" y="223" class="end">C++</text></a>
+<path class="line" marker-end="url(#to)" d="M737.5 152 L737.5 179"/>
+<path class="line" marker-end="url(#to)" d="M262.5 234 L262.5 293"/>
+<path class="line" marker-end="url(#to)" d="M737.5 234 L737.5 293"/>
+<rect class="npuBox" x="45" y="294" width="910" height="54" rx="9"/>
+<text x="59" y="316" class="t">Block × 30, image and caption together</text>
+<text x="941" y="316" class="code end">NPU and CPU</text>
+<text x="59" y="337" class="d">4096 + 512 = 4608 tokens. Layers below</text>
+<a href="../../models/z_image_turbo/src/denoiser.cpp"><title>models/z_image_turbo/src/denoiser.cpp</title><text x="941" y="337" class="end">C++</text></a>
+<path class="line" marker-end="url(#to)" d="M500 348 L500 369"/>
+<rect class="cpuBox" x="45" y="370" width="910" height="54" rx="9"/>
+<text x="59" y="392" class="t">Final LayerNorm and scale</text>
+<text x="941" y="392" class="code cpu end">CPU</text>
+<text x="59" y="413" class="d">4096 × 3840, image tokens only</text>
+<a href="../../models/z_image_turbo/include/denoiser/norm.hpp"><title>models/z_image_turbo/include/denoiser/norm.hpp</title><text x="941" y="413" class="end">C++</text></a>
+<rect class="npuBox" x="45" y="442" width="910" height="54" rx="9"/>
+<text x="59" y="464" class="t">Velocity</text>
+<text x="941" y="464" class="code end">z_image_projection</text>
+<text x="59" y="485" class="d">4096 × 3840 × 512, 64 columns used</text>
+<a href="../../npu_designs/denoiser/input_projection/mm_own.cc"><title>npu_designs/denoiser/input_projection/mm_own.cc</title><text x="941" y="485" class="end">kernel</text></a>
+<a href="../../npu_designs/denoiser/input_projection/array.py"><title>npu_designs/denoiser/input_projection/array.py</title><text x="884.0" y="485" class="end">array</text></a>
+<a href="../../models/z_image_turbo/src/denoiser.cpp"><title>models/z_image_turbo/src/denoiser.cpp</title><text x="834.5" y="485" class="end">C++</text></a>
+<path class="line" marker-end="url(#to)" d="M500.0 424 L500.0 441"/>
+<rect class="cpuBox" x="45" y="514" width="910" height="54" rx="9"/>
+<text x="59" y="536" class="t">Euler update of the latent</text>
+<text x="941" y="536" class="code cpu end">CPU</text>
+<text x="59" y="557" class="d">4096 × 64.  Then the next step, or the VAE decoder</text>
+<a href="../../models/z_image_turbo/src/denoiser.cpp"><title>models/z_image_turbo/src/denoiser.cpp</title><text x="941" y="557" class="end">C++</text></a>
+<path class="line" marker-end="url(#to)" d="M500.0 496 L500.0 513"/>
+<rect class="cpuBox" x="45" y="638" width="910" height="54" rx="9"/>
+<text x="59" y="660" class="t">RMSNorm, scale</text>
+<text x="941" y="660" class="code cpu end">CPU</text>
+<text x="59" y="681" class="d">4608 × 3840</text>
+<a href="../../models/z_image_turbo/include/denoiser/norm.hpp"><title>models/z_image_turbo/include/denoiser/norm.hpp</title><text x="941" y="681" class="end">C++</text></a>
+<rect class="npuBox" x="45" y="710" width="910" height="54" rx="9"/>
+<text x="59" y="732" class="t">Q, K, V</text>
+<text x="941" y="732" class="code end">z_image_nk512</text>
+<text x="59" y="753" class="d">4608 × 4096 × 4096 each, 3840 used</text>
+<a href="../../npu_designs/gemm/bfp16_acc_bf16/mm_own.cc"><title>npu_designs/gemm/bfp16_acc_bf16/mm_own.cc</title><text x="941" y="753" class="end">kernel</text></a>
+<a href="../../npu_designs/gemm/bfp16_acc_bf16/array.py"><title>npu_designs/gemm/bfp16_acc_bf16/array.py</title><text x="884.0" y="753" class="end">array</text></a>
+<a href="../../models/z_image_turbo/src/denoiser.cpp"><title>models/z_image_turbo/src/denoiser.cpp</title><text x="834.5" y="753" class="end">C++</text></a>
+<path class="line" marker-end="url(#to)" d="M500.0 692 L500.0 709"/>
+<rect class="cpuBox" x="45" y="782" width="910" height="54" rx="9"/>
+<text x="59" y="804" class="t">RMSNorm and rotary embedding of Q and K</text>
+<text x="941" y="804" class="code cpu end">CPU</text>
+<text x="59" y="825" class="d">30 heads × 128</text>
+<a href="../../models/z_image_turbo/include/denoiser/attention_pack.hpp"><title>models/z_image_turbo/include/denoiser/attention_pack.hpp</title><text x="941" y="825" class="end">C++</text></a>
+<path class="line" marker-end="url(#to)" d="M500.0 764 L500.0 781"/>
+<rect class="npuBox" x="45" y="854" width="910" height="54" rx="9"/>
+<text x="59" y="876" class="t">Attention</text>
+<text x="941" y="876" class="code end">attention</text>
+<text x="59" y="897" class="d">Q, K and V: 4608 tokens.  30 heads × 128</text>
+<a href="../../npu_designs/denoiser/attention/atten_bfp.cc"><title>npu_designs/denoiser/attention/atten_bfp.cc</title><text x="941" y="897" class="end">kernel</text></a>
+<a href="../../npu_designs/denoiser/attention/array.py"><title>npu_designs/denoiser/attention/array.py</title><text x="884.0" y="897" class="end">array</text></a>
+<a href="../../runtime/ops/attention24.hpp"><title>runtime/ops/attention24.hpp</title><text x="834.5" y="897" class="end">C++</text></a>
+<path class="line" marker-end="url(#to)" d="M500.0 836 L500.0 853"/>
+<rect class="npuBox" x="45" y="926" width="910" height="54" rx="9"/>
+<text x="59" y="948" class="t">Output</text>
+<text x="941" y="948" class="code end">z_image_nk512</text>
+<text x="59" y="969" class="d">4608 × 4096 × 4096</text>
+<a href="../../npu_designs/gemm/bfp16_acc_bf16/mm_own.cc"><title>npu_designs/gemm/bfp16_acc_bf16/mm_own.cc</title><text x="941" y="969" class="end">kernel</text></a>
+<a href="../../npu_designs/gemm/bfp16_acc_bf16/array.py"><title>npu_designs/gemm/bfp16_acc_bf16/array.py</title><text x="884.0" y="969" class="end">array</text></a>
+<a href="../../models/z_image_turbo/src/denoiser.cpp"><title>models/z_image_turbo/src/denoiser.cpp</title><text x="834.5" y="969" class="end">C++</text></a>
+<path class="line" marker-end="url(#to)" d="M500.0 908 L500.0 925"/>
+<rect class="cpuBox" x="45" y="998" width="910" height="54" rx="9"/>
+<text x="59" y="1020" class="t">RMSNorm, gate, residual, then RMSNorm and scale for the MLP</text>
+<text x="941" y="1020" class="code cpu end">CPU</text>
+<text x="59" y="1041" class="d">4608 × 3840</text>
+<a href="../../models/z_image_turbo/include/denoiser/norm.hpp"><title>models/z_image_turbo/include/denoiser/norm.hpp</title><text x="941" y="1041" class="end">C++</text></a>
+<path class="line" marker-end="url(#to)" d="M500.0 980 L500.0 997"/>
+<path class="line" marker-end="url(#to)" d="M262.5 1052 L262.5 1069"/>
+<path class="line" marker-end="url(#to)" d="M737.5 1052 L737.5 1069"/>
+<rect class="npuBox" x="45" y="1070" width="435" height="54" rx="9"/>
+<text x="59" y="1092" class="t">MLP up</text>
+<text x="466" y="1092" class="code end">z_image_nk512</text>
+<text x="59" y="1113" class="d">4608 × 4096 × 10240</text>
+<a href="../../npu_designs/gemm/bfp16_acc_bf16/mm_own.cc"><title>npu_designs/gemm/bfp16_acc_bf16/mm_own.cc</title><text x="466" y="1113" class="end">kernel</text></a>
+<a href="../../npu_designs/gemm/bfp16_acc_bf16/array.py"><title>npu_designs/gemm/bfp16_acc_bf16/array.py</title><text x="409.0" y="1113" class="end">array</text></a>
+<a href="../../models/z_image_turbo/src/denoiser.cpp"><title>models/z_image_turbo/src/denoiser.cpp</title><text x="359.5" y="1113" class="end">C++</text></a>
+<rect class="npuBox" x="520" y="1070" width="435" height="54" rx="9"/>
+<text x="534" y="1092" class="t">MLP gate</text>
+<text x="941" y="1092" class="code end">z_image_nk512</text>
+<text x="534" y="1113" class="d">4608 × 4096 × 10240</text>
+<a href="../../npu_designs/gemm/bfp16_acc_bf16/mm_own.cc"><title>npu_designs/gemm/bfp16_acc_bf16/mm_own.cc</title><text x="941" y="1113" class="end">kernel</text></a>
+<a href="../../npu_designs/gemm/bfp16_acc_bf16/array.py"><title>npu_designs/gemm/bfp16_acc_bf16/array.py</title><text x="884.0" y="1113" class="end">array</text></a>
+<a href="../../models/z_image_turbo/src/denoiser.cpp"><title>models/z_image_turbo/src/denoiser.cpp</title><text x="834.5" y="1113" class="end">C++</text></a>
+<path class="line" marker-end="url(#to)" d="M262.5 1124 L262.5 1141"/>
+<path class="line" marker-end="url(#to)" d="M737.5 1124 L737.5 1141"/>
+<rect class="cpuBox" x="45" y="1142" width="910" height="54" rx="9"/>
+<text x="59" y="1164" class="t">SwiGLU: up × SiLU(gate)</text>
+<text x="941" y="1164" class="code cpu end">CPU</text>
+<text x="59" y="1185" class="d">4608 × 10240</text>
+<a href="../../models/z_image_turbo/include/denoiser/swiglu.hpp"><title>models/z_image_turbo/include/denoiser/swiglu.hpp</title><text x="941" y="1185" class="end">C++</text></a>
+<rect class="npuBox" x="45" y="1214" width="910" height="54" rx="9"/>
+<text x="59" y="1236" class="t">MLP down</text>
+<text x="941" y="1236" class="code end">z_image_nk512</text>
+<text x="59" y="1257" class="d">4608 × 10240 × 4096</text>
+<a href="../../npu_designs/gemm/bfp16_acc_bf16/mm_own.cc"><title>npu_designs/gemm/bfp16_acc_bf16/mm_own.cc</title><text x="941" y="1257" class="end">kernel</text></a>
+<a href="../../npu_designs/gemm/bfp16_acc_bf16/array.py"><title>npu_designs/gemm/bfp16_acc_bf16/array.py</title><text x="884.0" y="1257" class="end">array</text></a>
+<a href="../../models/z_image_turbo/src/denoiser.cpp"><title>models/z_image_turbo/src/denoiser.cpp</title><text x="834.5" y="1257" class="end">C++</text></a>
+<path class="line" marker-end="url(#to)" d="M500.0 1196 L500.0 1213"/>
+<rect class="cpuBox" x="45" y="1286" width="910" height="54" rx="9"/>
+<text x="59" y="1308" class="t">RMSNorm, gate, residual</text>
+<text x="941" y="1308" class="code cpu end">CPU</text>
+<text x="59" y="1329" class="d">4608 × 3840</text>
+<a href="../../models/z_image_turbo/include/denoiser/norm.hpp"><title>models/z_image_turbo/include/denoiser/norm.hpp</title><text x="941" y="1329" class="end">C++</text></a>
+<path class="line" marker-end="url(#to)" d="M500.0 1268 L500.0 1285"/>
+<rect class="group" x="30" y="598" width="940" height="758" rx="14"/>
+<text x="46" y="623" class="s">The layers of a block, with the shapes of the 30 joint blocks</text>
+</svg>

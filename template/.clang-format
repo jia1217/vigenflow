@@ -1,0 +1,13 @@
+BasedOnStyle: Google
+Language: Cpp
+Standard: Latest
+IndentWidth: 4
+ColumnLimit: 120
+AccessModifierOffset: -4
+SortIncludes: Never
+IndentPPDirectives: None
+AllowShortFunctionsOnASingleLine: Inline
+AllowShortLoopsOnASingleLine: true
+AllowShortIfStatementsOnASingleLine: WithoutElse
+ReflowComments: false
+DerivePointerAlignment: false
